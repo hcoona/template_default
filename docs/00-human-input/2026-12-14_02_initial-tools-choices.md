@@ -1,5 +1,7 @@
 # 2026-12-14 Tool Choices
 
+## 2026-12-14 Wave 1
+
 At present, I am mainly considering the languages and tools that I personally use heavily.
 
 For languages, the primary focus is supporting C#, Python, and TypeScript/JavaScript.
@@ -17,3 +19,9 @@ Upgrades of locked dependencies are handled and automated by self-hosted Renovat
 Use jdx HK for commit hook management, and run the same hooks in CI as well to ensure consistency between local environments and CI.
 
 Commit messages should also be managed and checked with HK, following the Conventional Commits specification, with titles kept in APA style (not AP style).
+
+## 2026-12-14 Wave 2
+
+We should use apple/pkl to solve the consistency problem of generating multiple files from a single configuration, though HK may be needed for additional checks and guarantees.
+
+.gitattributes should include all of our file extensions to ensure consistency when handling these files across different environments.
