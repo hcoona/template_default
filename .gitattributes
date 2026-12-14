@@ -1,0 +1,5 @@
+*.md text eol=auto
+*.json text eol=auto
+.gitattributes text eol=lf
+.gitignore text eol=lf
+.editorconfig text eol=lf
