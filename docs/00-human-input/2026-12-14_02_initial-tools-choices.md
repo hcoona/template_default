@@ -25,3 +25,7 @@ Commit messages should also be managed and checked with HK, following the Conven
 We should use apple/pkl to solve the consistency problem of generating multiple files from a single configuration, though HK may be needed for additional checks and guarantees.
 
 .gitattributes should include all of our file extensions to ensure consistency when handling these files across different environments.
+
+## 2026-12-14 Wave 3
+
+We should use github.com/microsoft/apm for agent/skill/... management. If we write new skills, they should be placed into the src directory as a formal project in the repository. Then they can be discovered and managed by apm consistently across the repository or installed by the other repositories as needed.
