@@ -3,11 +3,11 @@
 Run `mise exec -- uv run --locked pytest review-adr/tests` from the
 repository root. This test uses Git and the [locked APM CLI](../../mise.lock).
 It creates temporary producer and consumer repositories, checks each
-deployment against the [source skill](../src/review-adr/.apm/skills/review-adr/SKILL.md)
-and tests the effect of a source edit on frozen installs. The consumer
-loads a second package ending in `src`. Check both skills after installation
-and replay because [APM #6544](https://github.com/microsoft/apm/issues/6544)
-can leave one missing despite a successful exit.
+deployment against its source and replays the lock in a fresh consumer.
+Editing a test leaves the lock valid. Editing the [skill](../src/review-adr/SKILL.md)
+must fail a frozen install and preserve the previous deployment.
+The consumer also installs a classic APM package rooted at `src` to
+exercise both layouts together.
 
 ## Review behavior
 

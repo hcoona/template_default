@@ -24,12 +24,18 @@ def test_workspace_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
 
     subprocess.run(["apm", "install", "--frozen"], cwd=workspace, check=True)
     for name in skills:
-        deployed = Path(".agents/skills") / name / "SKILL.md"
-        source = ROOT / name / "src" / name / ".apm/skills" / name / "SKILL.md"
-        assert (workspace / deployed).read_bytes() == source.read_bytes()
-        subprocess.run(
-            ["git", "check-ignore", "-q", deployed], cwd=workspace, check=True
-        )
+        source = ROOT / name / "src" / name
+        deployed = workspace / ".agents/skills" / name
+        expected = {"SKILL.md", "apm.yml"}
+        assert {p.name for p in deployed.iterdir()} == expected
+        for filename in expected:
+            file = deployed / filename
+            assert file.read_bytes() == (source / filename).read_bytes()
+            subprocess.run(
+                ["git", "check-ignore", "-q", file.relative_to(workspace)],
+                cwd=workspace,
+                check=True,
+            )
     subprocess.run(["apm", "audit", "--ci"], cwd=workspace, check=True)
     assert (workspace / "apm.lock.yaml").read_bytes() == (
         ROOT / "apm.lock.yaml"

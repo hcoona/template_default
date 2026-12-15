@@ -11,7 +11,9 @@ supply the IDs used across the repository.
 ```text
 repoCatalog.pkl
 review-adr/
-    src/review-adr/apm.yml
+    src/review-adr/
+        apm.yml
+        SKILL.md
     tests/test_install.py
 eng/
     docs/
@@ -19,8 +21,8 @@ eng/
     verification/
 ```
 
-The source package and tests of `review-adr` share an owner. The extra
-directory under its `src/` works around an [APM collision](apm-packages.md#source-and-consumer).
+The [skill bundle](apm-packages.md#source-and-consumer) and the tests
+of `review-adr` share an owner. Only the bundle goes to consumers.
 The planned engineering CLI currently has [requirements and a model](../../eng/docs/README.md).
 Register its owning `.csproj` when that file exists.
 

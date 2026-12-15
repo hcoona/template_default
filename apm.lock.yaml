@@ -6,27 +6,31 @@ dependencies:
 - repo_url: _local/review-adr
   name: review-adr
   version: 0.1.0
-  package_type: apm_package
+  package_type: hybrid
   deployed_files:
   - .agents/skills/review-adr
   - .agents/skills/review-adr/SKILL.md
+  - .agents/skills/review-adr/apm.yml
   deployed_file_hashes:
     .agents/skills/review-adr/SKILL.md: sha256:4366ce7045870208e4257e00fede4aa6303a0f6ae866f16dc78b20f0f5bcf6b4
+    .agents/skills/review-adr/apm.yml: sha256:4a7e0ce41006bee668ca1efd79525b1f41f8a5bd0ce3bd68f5fe6d8afd5fff20
   source: local
   local_path: ./review-adr/src/review-adr
-  content_hash: sha256:06ce54045c16f962d7dd56214f8bafaa3285ea1b09fb095a6d4f36dc7a8f386c
+  content_hash: sha256:a8b2ca3b5e9a1891dedc2caf0bba59835d14f8263856a604046a90eb1841e678
 - repo_url: _local/review-docs
   name: review-docs
   version: 0.1.0
-  package_type: apm_package
+  package_type: hybrid
   deployed_files:
   - .agents/skills/review-docs
   - .agents/skills/review-docs/SKILL.md
+  - .agents/skills/review-docs/apm.yml
   deployed_file_hashes:
     .agents/skills/review-docs/SKILL.md: sha256:f183de6895eaf5566ce7f1c2a1bcdeb196c06ca71bc9e3be2635f72d401cff01
+    .agents/skills/review-docs/apm.yml: sha256:d2815592b8c9a7ff3526506c18b168b5533052f735b27c36cd63b436cc0caba0
   source: local
   local_path: ./review-docs/src/review-docs
-  content_hash: sha256:67c889ca626e274aa0bb7f6a9ced2be0af204d84edb9ffb1b5854eebc6e0c64c
+  content_hash: sha256:3ab345c05eb758a2891696d2ea0dfd7a1d60ea46d0cb51706df764652d394a3c
 deployments:
 - kind: project-relative
   target: agent-skills
@@ -48,6 +52,15 @@ deployments:
   content_hash: sha256:4366ce7045870208e4257e00fede4aa6303a0f6ae866f16dc78b20f0f5bcf6b4
 - kind: project-relative
   target: agent-skills
+  value: .agents/skills/review-adr/apm.yml
+  runtime: null
+  scope: project
+  owners:
+  - ./review-adr/src/review-adr
+  active_owner: ./review-adr/src/review-adr
+  content_hash: sha256:4a7e0ce41006bee668ca1efd79525b1f41f8a5bd0ce3bd68f5fe6d8afd5fff20
+- kind: project-relative
+  target: agent-skills
   value: .agents/skills/review-docs
   runtime: null
   scope: project
@@ -64,3 +77,12 @@ deployments:
   - ./review-docs/src/review-docs
   active_owner: ./review-docs/src/review-docs
   content_hash: sha256:f183de6895eaf5566ce7f1c2a1bcdeb196c06ca71bc9e3be2635f72d401cff01
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/review-docs/apm.yml
+  runtime: null
+  scope: project
+  owners:
+  - ./review-docs/src/review-docs
+  active_owner: ./review-docs/src/review-docs
+  content_hash: sha256:d2815592b8c9a7ff3526506c18b168b5533052f735b27c36cd63b436cc0caba0

@@ -17,7 +17,7 @@ Compare `eng context review-adr/src/review-adr/apm.yml` with
 | Fail to evaluate the catalog after reading an apparently valid entry | Do not name an owner. A later declaration could invalidate uniqueness. |
 | Change the native name without moving any files | The source and suite both follow the new ID. |
 | Add a native project inside a suite as a fixture | The fixture creates no independent owner. |
-| Install the skill in the workspace | Both lookups still identify the authored package. |
+| Install the skill in the workspace | Both lookups still identify the authored package. The copy at `.agents/skills/review-adr/apm.yml` adds no owner. |
 | Change the outer directory name, catalog key and workspace path | The test lookup follows the move. The native ID stays `review-adr`. |
 | Delete the package entry but keep the suite | No attribution to a missing project or the workspace. |
 | Add another project claiming `review-adr` | Neither project is a unique owner for the test. |

@@ -26,7 +26,7 @@ explain which files enter the compile list.
 
 Use temporary copies of the [package](../review-adr/src/review-adr/)
 and [tests](../review-adr/tests/). In one copy keep the current layout.
-In the other, move the package's `apm.yml` and `.apm/` to the project
+In the other, move the package's `apm.yml` and `SKILL.md` to the project
 root. Give each copy a fresh [local consumer](../docs/02-architecture/apm-packages.md#second-workspace)
 pointing to the package directory.
 
@@ -34,10 +34,13 @@ Run `apm install --no-frozen` and then `apm install --frozen`. Both
 should pass. Append a comment to one file and retry the frozen install.
 Restore the file before the next case. The lock should stay unchanged.
 
-| Package directory | Edit `tests/test_install.py` | Edit the authored `SKILL.md` |
-| --- | --- | --- |
-| Project root | Snapshot mismatch | Snapshot mismatch |
-| `src/review-adr/` | Pass | Snapshot mismatch |
+| Package directory | Consumer receives `tests/test_install.py` | Edit the test | Edit the authored `SKILL.md` |
+| --- | --- | --- | --- |
+| Project root | Yes | Snapshot mismatch | Snapshot mismatch |
+| `src/review-adr/` | No | Pass | Snapshot mismatch |
+
+The [consumer test](../review-adr/tests/test_install.py) covers the
+`src/review-adr/` case.
 
 ## Python and Node.js archives
 

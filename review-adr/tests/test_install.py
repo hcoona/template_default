@@ -7,10 +7,17 @@ from pathlib import Path
 import pytest
 
 
-def check_deployment(workspace: Path, package: Path, name: str) -> None:
-    source = package / ".apm/skills" / name / "SKILL.md"
-    installed = workspace / ".agents/skills" / name / "SKILL.md"
-    assert installed.read_bytes() == source.read_bytes()
+def contents(directory: Path) -> dict[Path, bytes]:
+    return {
+        file.relative_to(directory): file.read_bytes()
+        for file in directory.rglob("*")
+        if file.is_file()
+    }
+
+
+def check_deployment(workspace: Path, bundle: Path) -> None:
+    installed = workspace / ".agents/skills" / bundle.name
+    assert contents(installed) == contents(bundle)
 
 
 @pytest.mark.apm
@@ -24,15 +31,18 @@ def test_frozen_replay(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     package = producer / "review-adr/src/review-adr"
     shutil.copytree(Path(__file__).resolve().parents[1] / "src/review-adr", package)
-    # A second local dependency ending in src catches the collision in APM #6544.
+    test_file = producer / "review-adr/tests/test_install.py"
+    test_file.parent.mkdir()
+    shutil.copyfile(__file__, test_file)
+    # A consumer may also depend on a classic APM package rooted at src.
     other = producer / "other/src"
-    skill = other / ".apm/skills/review-other/SKILL.md"
-    skill.parent.mkdir(parents=True)
+    other_skill = other / ".apm/skills/review-other"
+    other_skill.mkdir(parents=True)
     (other / "apm.yml").write_text(
         "name: review-other\nversion: 0.1.0\ndescription: A second local skill.\n",
         encoding="utf-8",
     )
-    skill.write_text(
+    (other_skill / "SKILL.md").write_text(
         "---\nname: review-other\ndescription: Exercise a second local package.\n---\n\n# Review\n",
         encoding="utf-8",
     )
@@ -52,24 +62,25 @@ dependencies:
     lock = (consumer / "apm.lock.yaml").read_bytes()
     for filename in ("apm.yml", "apm.lock.yaml"):
         shutil.copyfile(consumer / filename, replay / filename)
+    test_file.write_bytes(test_file.read_bytes() + b"\n# Test-only change.\n")
     subprocess.run(["apm", "install", "--frozen"], cwd=replay, check=True)
     for workspace in (consumer, replay):
-        check_deployment(workspace, package, "review-adr")
-        check_deployment(workspace, other, "review-other")
+        check_deployment(workspace, package)
+        check_deployment(workspace, other_skill)
     assert (replay / "apm.lock.yaml").read_bytes() == lock
 
-    source = package / ".apm/skills/review-adr/SKILL.md"
-    original = source.read_bytes()
-    source.write_bytes(original + b"\nCheck the scope.\n")
+    source = package / "SKILL.md"
+    original = contents(replay / ".agents/skills")
+    source.write_bytes(source.read_bytes() + b"\nCheck the scope.\n")
     failed = subprocess.run(
         ["apm", "install", "--frozen"], cwd=replay, capture_output=True, text=True
     )
     assert failed.returncode != 0
     assert "content differs from its locked snapshot" in failed.stdout + failed.stderr
     assert (replay / "apm.lock.yaml").read_bytes() == lock
-    assert (replay / ".agents/skills/review-adr/SKILL.md").read_bytes() == original
+    assert contents(replay / ".agents/skills") == original
 
     subprocess.run(["apm", "install", "--no-frozen"], cwd=replay, check=True)
     subprocess.run(["apm", "install", "--frozen"], cwd=replay, check=True)
-    check_deployment(replay, package, "review-adr")
-    check_deployment(replay, other, "review-other")
+    check_deployment(replay, package)
+    check_deployment(replay, other_skill)
