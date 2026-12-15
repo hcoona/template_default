@@ -24,3 +24,4 @@ We may need to distinguish the dimensions for projects, for the reason they may 
 
 1. Private vs Public
 2. Source vs Test
+3. App vs Library, github.com/microsoft/apm Package, etc.
