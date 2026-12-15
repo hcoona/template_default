@@ -1,71 +1,69 @@
 --------------------------- MODULE CheckOwnership ---------------------------
 EXTENDS ProjectOwnership, Naturals
 
-VARIABLES projects, testRoots
+VARIABLES scopes, testRoots
 
-Ids == {"a", "b"}
-LayoutRoots == {"parent", "nested"}
-Sources == [layoutRoot : LayoutRoots, visibility : {"public", "private"},
-            pathId : Ids, id : Ids]
-TestPaths == [layoutRoot : LayoutRoots, id : Ids]
+Roots == {"Checkout", "Checkout/Client", "Other"}
+Projects == [slot : {1, 2}, kind : {"project"}, root : Roots,
+             id : {"Checkout", "@example/client", ""}]
+Group == [slot |-> 0, kind |-> "group", root |-> "Checkout", id |-> "Checkout"]
 
-Init == projects = {} /\ testRoots = {}
+Init == scopes = {} /\ testRoots = {}
 
-\* Edits generate snapshots between calls. One declaration per source path.
-AddProject ==
-    /\ Cardinality(projects) < 2
-    /\ \E p \in Sources :
-        /\ \A q \in projects :
-            <<p.layoutRoot, p.visibility, p.pathId>> #
-            <<q.layoutRoot, q.visibility, q.pathId>>
-        /\ projects' = projects \cup {p}
+\* Slots preserve competing claims even if all other fields match.
+AddScope ==
+    /\ \E s \in Projects \cup {Group} :
+        /\ \A other \in scopes : other.slot # s.slot
+        /\ scopes' = scopes \cup {s}
     /\ UNCHANGED testRoots
 
-RemoveProject ==
-    /\ \E p \in projects : projects' = projects \ {p}
+RemoveScope ==
+    /\ \E s \in scopes : scopes' = scopes \ {s}
     /\ UNCHANGED testRoots
 
 ToggleTestRoot ==
-    /\ \E t \in TestPaths :
-        testRoots' = IF t \in testRoots THEN testRoots \ {t} ELSE testRoots \cup {t}
-    /\ UNCHANGED projects
+    /\ \E root \in Roots :
+        testRoots' = IF root \in testRoots THEN testRoots \ {root}
+                     ELSE testRoots \cup {root}
+    /\ UNCHANGED scopes
 
-Next == AddProject \/ RemoveProject \/ ToggleTestRoot
+Next == AddScope \/ RemoveScope \/ ToggleTestRoot
 
-\* Check results directly against the input facts, including invalid cases.
+Identity(s) == <<s.kind, s.id>>
+
 NoFalseOwner ==
-    \A t \in testRoots :
-        \A p \in PossibleOwners(projects, t) :
-            /\ {q \in projects : q.id = t.id} = {p}
-            /\ p.layoutRoot = t.layoutRoot
-            /\ p.pathId = t.id
+    \A root \in testRoots :
+        \A s \in PossibleOwners(scopes, root) :
+            /\ s.id # ""
+            /\ {t \in scopes : t.root = root} = {s}
+            /\ {t \in scopes : Identity(t) = Identity(s)} = {s}
 
 VerificationMatchesRules ==
-    Passes(projects, testRoots) <=>
-        /\ Cardinality({p.id : p \in projects}) = Cardinality(projects)
-        /\ \A p \in projects : p.pathId = p.id
-        /\ \A t \in testRoots :
-            \E p \in projects : p.layoutRoot = t.layoutRoot /\ p.id = t.id
+    Passes(scopes, testRoots) <=>
+        /\ \A s \in scopes : s.id # ""
+        /\ Cardinality({s.root : s \in scopes}) = Cardinality(scopes)
+        /\ Cardinality({Identity(s) : s \in scopes}) = Cardinality(scopes)
+        /\ \A root \in testRoots : \E s \in scopes : s.root = root
 
 PairedLookups ==
-    Passes(projects, testRoots) =>
-        /\ \A t \in testRoots :
-            \E p \in projects : PossibleOwners(projects, t) = {p}
-        /\ \A p \in projects :
-            SourceTestRoots(p, testRoots) =
-                {t \in testRoots : PossibleOwners(projects, t) = {p}}
+    Passes(scopes, testRoots) =>
+        /\ \A root \in testRoots :
+            \E s \in scopes : PossibleOwners(scopes, root) = {s}
+        /\ \A s \in scopes :
+            SourceTestRoots(s, testRoots) =
+                {root \in testRoots : PossibleOwners(scopes, root) = {s}}
 
-\* Deliberately wrong alternatives used only by the negative configurations.
-IgnoreLayoutRoot(ps, t) ==
-    LET owners == {p \in ps : p.id = t.id}
-    IN  IF Cardinality(owners) = 1 THEN {p \in owners : p.pathId = p.id} ELSE {}
+\* Mutations checked by separate negative configurations.
+MatchPathAsId(ss, root) == {s \in ss : s.id = root}
 
-PerRootConflicts(ps) ==
-    {p \in ps : \E q \in ps \ {p} : TestRoot(q) = TestRoot(p)}
+PerRootConflicts(ss) ==
+    {s \in ss : \E t \in ss \ {s} : s.root = t.root}
 
-RequireTests(ps, ts) ==
-    /\ Misplaced(ps) = {} /\ Conflicts(ps) = {}
-    /\ ts = {TestRoot(p) : p \in ps}
+IgnoreMissingEntry(ss) == {}
 
-HideTestRoots(p, ts) == {}
+RequireTests(ss, ts) ==
+    /\ Unresolved(ss) = {} /\ Conflicts(ss) = {}
+    /\ ts = {s.root : s \in ss}
+
+HideTestRoots(s, ts) == {}
 =============================================================================

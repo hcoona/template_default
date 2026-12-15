@@ -38,8 +38,9 @@ check_model FallBackToParent 12 'Invariant NestedScopes is violated by the initi
 
 cd ../eng/verification
 model=CheckOwnership
-check_model CheckOwnership 0 ', 2064 distinct states found, 0 states left on queue.'
-check_model IgnoreLayoutRoot 12 'Invariant NoFalseOwner is violated.'
+check_model CheckOwnership 0 ', 1600 distinct states found, 0 states left on queue.'
+check_model MatchPathAsId 12 'Invariant NoFalseOwner is violated.'
 check_model PerRootConflicts 12 'Invariant VerificationMatchesRules is violated.'
+check_model IgnoreMissingEntry 12 'Invariant VerificationMatchesRules is violated.'
 check_model RequireTests 12 'Invariant VerificationMatchesRules is violated.'
 check_model HideTestRoots 12 'Invariant PairedLookups is violated.'

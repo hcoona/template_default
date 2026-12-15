@@ -17,7 +17,7 @@ The [group model](../specs/ProjectGroups.tla) separates direct membership,
 the owner of a requirement and the projects exercised by a test. It
 assumes that each test project in the example has one governing scope.
 
-| Draft requirement | Property | Error exposed by the negative case |
+| Requirement | Property | Error exposed by the negative case |
 | --- | --- | --- |
 | [GROUP-001](../docs/03-requirements/project-groups.md#group-001) | `DirectMembership` checks both lookup directions and flags competing claims. | [AllowTwoGroups](AllowTwoGroups.cfg) silently accepts two direct groups. |
 | [GROUP-002](../docs/03-requirements/project-groups.md#group-002) | `SharedRequirement` links participants to a shared requirement and distinguishes the checks for each guarantee. | [MatchParticipants](MatchParticipants.cfg) assigns the same checks to distinct requirements with identical participants. |
@@ -50,5 +50,6 @@ have already been identified.
 
 ## Project locations
 
-The [eng baseline](../eng/verification/README.md) checks the earlier
-ID-based placement rules. The catalog changes those assumptions.
+The [eng model](../eng/verification/README.md) checks project and group
+lookups using registered roots, native IDs and owner-local test paths.
+It covers 1,600 snapshots, including missing entries and conflicting claims.

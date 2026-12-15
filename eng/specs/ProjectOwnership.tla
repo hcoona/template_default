@@ -1,33 +1,30 @@
 -------------------------- MODULE ProjectOwnership --------------------------
 EXTENDS FiniteSets
 
-\* One stable checkout. A project has a native id and a directory pathId.
-\* A test root is identified by its layout root and the ID in its path.
-TestRoot(p) == [layoutRoot |-> p.layoutRoot, id |-> p.id]
+\* A registration has a distinct slot, a root, and a typed identity.
+\* The empty ID represents a registered project with no usable native entry.
+\* A test root is represented by the directory immediately above tests/.
+Unresolved(scopes) == {s \in scopes : s.id = ""}
 
-\* ENG-001. Positive answers allowed for a test lookup. On a conforming
-\* checkout the owner is required. On invalid input the caller may get
-\* no answer even when this particular test root has a unique owner.
-PossibleOwners(projects, root) ==
-    LET claims == {p \in projects : p.id = root.id}
-    IN  IF Cardinality(claims) = 1
-        THEN {p \in claims : p.layoutRoot = root.layoutRoot /\ p.pathId = p.id}
-        ELSE {}
+Conflicts(scopes) ==
+    {s \in scopes : \E other \in scopes \ {s} :
+        \/ other.root = s.root
+        \/ /\ other.kind = s.kind
+           /\ other.id = s.id
+           /\ s.id # ""}
 
-\* Existing test roots reported for a source lookup in a valid checkout.
-SourceTestRoots(p, testRoots) == {TestRoot(p)} \cap testRoots
+\* ENG-001. A positive answer needs a unique registration and identity.
+\* On an unrelated error the command can still withhold this answer.
+PossibleOwners(scopes, root) ==
+    {s \in scopes : s.root = root} \ (Unresolved(scopes) \cup Conflicts(scopes))
 
-\* ENG-002. IDs are unique repository-wide. Test paths are relative to the layout root.
-Misplaced(projects) == {p \in projects : p.pathId # p.id}
+SourceTestRoots(scope, testRoots) == {scope.root} \cap testRoots
 
-Conflicts(projects) ==
-    {p \in projects : \E q \in projects \ {p} : q.id = p.id}
+\* ENG-002. A group owns tests without needing a source entry.
+Orphans(scopes, testRoots) == testRoots \ {s.root : s \in scopes}
 
-Orphans(projects, testRoots) ==
-    testRoots \ {TestRoot(p) : p \in projects}
-
-Passes(projects, testRoots) ==
-    /\ Misplaced(projects) = {}
-    /\ Conflicts(projects) = {}
-    /\ Orphans(projects, testRoots) = {}
+Passes(scopes, testRoots) ==
+    /\ Unresolved(scopes) = {}
+    /\ Conflicts(scopes) = {}
+    /\ Orphans(scopes, testRoots) = {}
 =============================================================================
