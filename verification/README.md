@@ -69,4 +69,5 @@ Run the Pkl example separately for declaration shape.
 
 The [eng model](../eng/verification/README.md) checks project and group
 lookups using registered roots, native IDs and owner-local test paths.
-It covers 1,600 snapshots, including missing entries and conflicting claims.
+It covers 3,200 snapshots, including partial input, missing entries and
+conflicting claims.

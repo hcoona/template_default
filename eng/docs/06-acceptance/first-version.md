@@ -14,6 +14,9 @@ Compare `eng context review-adr/src/review-adr/apm.yml` with
 | --- | --- |
 | Source and test | Both identify project `review-adr` and `review-adr/tests/`. The test lookup points to the suite's `README.md`. |
 | Remove the suite | The package still has an owner and no existing suite. |
+| Fail to evaluate the catalog after reading an apparently valid entry | Do not name an owner. A later declaration could invalidate uniqueness. |
+| Change the native name without moving any files | The source and suite both follow the new ID. |
+| Add a native project inside a suite as a fixture | The fixture creates no independent owner. |
 | Install the skill in the workspace | Both lookups still identify the authored package. |
 | Change the outer directory name, catalog key and workspace path | The test lookup follows the move. The native ID stays `review-adr`. |
 | Delete the package entry but keep the suite | No attribution to a missing project or the workspace. |
@@ -31,6 +34,9 @@ Run `eng verify projects` for [repository verification](../03-requirements/first
 
 | Case | Expected observation |
 | --- | --- |
+| Evaluate an explicit empty catalog in an otherwise empty checkout | No missing entry or owner is reported. |
+| Fail to evaluate the catalog in that same checkout | Verification cannot succeed. Identify the catalog failure. |
+| Resolve an entry outside the registered project or a root outside the checkout | Report the invalid declaration. |
 | Original example with or without installation or tests | Verification succeeds. The workspace and deployed skill add no source owners. |
 | Change the package name to an unused native ID | The new ID resolves. Keeping the directory name is valid. |
 | Register the same root independently and under a group | Report the competing registrations. |
@@ -51,8 +57,17 @@ and no existing `eng` installation. Install the package as a .NET tool.
 Run the source and test lookups and repository verification using the
 installed executable. Expect the original results above.
 
-For the proposed local development case, make an observable edit to
-the tool and rebuild it without committing, changing the package version
-or publishing it. After installing that build, the executable must show
-the edited behavior. An unchanged version string alone cannot establish
-which build ran.
+For the proposed local development case, package two distinguishable
+builds at the same version. Build B contains an uncommitted edit.
+Use a local package source with no publication. Observe the running
+command independently of what the installer printed.
+
+| Observation | Verdict for the local update |
+| --- | --- |
+| Run build A, then request B and observe B | The edit is visible. Repeat both command checks. |
+| Request B but still observe A | Stale installation, even if the installer reported success. |
+| Observe only the shared version or fail to launch | The update has not been demonstrated. |
+
+The [installation probe](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#confirmation)
+exercises the distinction with a prototype. The actual package and
+choice of local update procedure remain open.

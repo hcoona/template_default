@@ -44,7 +44,9 @@ check_model DefaultPrivate 12 'Invariant PerUseAudience is violated.'
 
 cd ../eng/verification
 model=CheckOwnership
-check_model CheckOwnership 0 ', 1600 distinct states found, 0 states left on queue.'
+check_model CheckOwnership 0 ', 3200 distinct states found, 0 states left on queue.'
+check_model TrustPartialCatalog 12 'Invariant NoFalseOwner is violated.'
+check_model AcceptUnreadableCatalog 12 'Invariant VerificationMatchesRules is violated.'
 check_model MatchPathAsId 12 'Invariant NoFalseOwner is violated.'
 check_model PerRootConflicts 12 'Invariant VerificationMatchesRules is violated.'
 check_model IgnoreMissingEntry 12 'Invariant VerificationMatchesRules is violated.'

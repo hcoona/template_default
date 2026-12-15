@@ -1,14 +1,14 @@
 --------------------------- MODULE CheckOwnership ---------------------------
 EXTENDS ProjectOwnership, Naturals
 
-VARIABLES scopes, testRoots
+VARIABLES complete, scopes, testRoots
 
 Roots == {"Checkout", "Checkout/Client", "Other"}
 Projects == [slot : {1, 2}, kind : {"project"}, root : Roots,
              id : {"Checkout", "@example/client", ""}]
 Group == [slot |-> 0, kind |-> "group", root |-> "Checkout", id |-> "Checkout"]
 
-Init == scopes = {} /\ testRoots = {}
+Init == complete = TRUE /\ scopes = {} /\ testRoots = {}
 
 \* Slots preserve competing claims even if all other fields match.
 AddScope ==
@@ -27,41 +27,56 @@ ToggleTestRoot ==
                      ELSE testRoots \cup {root}
     /\ UNCHANGED scopes
 
-Next == AddScope \/ RemoveScope \/ ToggleTestRoot
+Next ==
+    \/ /\ (AddScope \/ RemoveScope \/ ToggleTestRoot)
+       /\ UNCHANGED complete
+    \/ /\ complete' = ~complete
+       /\ UNCHANGED <<scopes, testRoots>>
 
 Identity(s) == <<s.kind, s.id>>
 
 NoFalseOwner ==
-    \A root \in testRoots :
-        \A s \in PossibleOwners(scopes, root) :
+    \A root \in Roots :
+        \A s \in PossibleOwners(complete, scopes, root) :
+            /\ complete
             /\ s.id # ""
             /\ {t \in scopes : t.root = root} = {s}
             /\ {t \in scopes : Identity(t) = Identity(s)} = {s}
 
 VerificationMatchesRules ==
-    Passes(scopes, testRoots) <=>
+    Passes(complete, scopes, testRoots) <=>
+        /\ complete
         /\ \A s \in scopes : s.id # ""
         /\ Cardinality({s.root : s \in scopes}) = Cardinality(scopes)
         /\ Cardinality({Identity(s) : s \in scopes}) = Cardinality(scopes)
         /\ \A root \in testRoots : \E s \in scopes : s.root = root
 
 PairedLookups ==
-    Passes(scopes, testRoots) =>
+    Passes(complete, scopes, testRoots) =>
         /\ \A root \in testRoots :
-            \E s \in scopes : PossibleOwners(scopes, root) = {s}
+            \E s \in scopes : PossibleOwners(complete, scopes, root) = {s}
         /\ \A s \in scopes :
-            SourceTestRoots(s, testRoots) =
-                {root \in testRoots : PossibleOwners(scopes, root) = {s}}
+            /\ PossibleOwners(complete, scopes, s.root) = {s}
+            /\ SourceTestRoots(s, testRoots) =
+                {root \in testRoots : PossibleOwners(complete, scopes, root) = {s}}
 
 \* Mutations checked by separate negative configurations.
-MatchPathAsId(ss, root) == {s \in ss : s.id = root}
+MatchPathAsId(ready, ss, root) == {s \in ss : ready /\ s.id = root}
+
+TrustPartialCatalog(ready, ss, root) ==
+    {s \in ss : s.root = root} \ (Unresolved(ss) \cup Conflicts(ss))
+
+AcceptUnreadableCatalog(ready, ss, ts) ==
+    /\ Unresolved(ss) = {} /\ Conflicts(ss) = {}
+    /\ Orphans(ss, ts) = {}
 
 PerRootConflicts(ss) ==
     {s \in ss : \E t \in ss \ {s} : s.root = t.root}
 
 IgnoreMissingEntry(ss) == {}
 
-RequireTests(ss, ts) ==
+RequireTests(ready, ss, ts) ==
+    /\ ready
     /\ Unresolved(ss) = {} /\ Conflicts(ss) = {}
     /\ ts = {s.root : s \in ss}
 
