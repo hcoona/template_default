@@ -12,7 +12,7 @@ supply the IDs used across the repository.
 repoCatalog.pkl
 review-adr/
     src/review-adr/apm.yml
-    tests/install.sh
+    tests/test_install.py
 eng/
     docs/
     specs/

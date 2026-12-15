@@ -30,7 +30,8 @@ with [mise](https://mise.jdx.dev/) installed.
 
 ```sh
 mise trust mise.toml
-mise install --locked apm dotnet hk pkl
+mise install --locked apm dotnet hk pkl python uv
+mise exec -- uv sync --locked
 mise exec -- hk install --mise
 mise exec -- hk check --all
 ```
@@ -40,7 +41,11 @@ message, run `mise exec -- hk run commit-msg <file>`. See
 [repository checks](docs/01-governance/repository-checks.md) for coverage
 and the parts that still need review.
 
-The [ownership models](verification/README.md) use TLC and run separately.
+Use `mise exec -- uv run --locked -m scripts --help` for
+[repository commands](docs/01-governance/repository-checks.md#repository-scripts).
+Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script
+and APM tests. Install the [TLC tools](verification/README.md) to run
+the full suite with `mise exec -- uv run --locked pytest`.
 
 ## Agent skills
 

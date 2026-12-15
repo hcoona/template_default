@@ -3,12 +3,12 @@
 ## Run from the repository root
 
 ```sh
-mise install --locked java github:tlaplus/tlaplus
-mise exec -- sh verification/check-ownership.sh
+mise install --locked python uv java github:tlaplus/tlaplus
+mise exec -- uv run --locked pytest -m tlc
 ```
 
-The [runner](check-ownership.sh) checks the three finite models below.
-It requires TLC to exhaust each ordinary configuration's state space
+The [TLC tests](test_ownership.py) cover the three finite models below.
+They require TLC to exhaust each ordinary configuration's state space
 and each deliberately faulty configuration to fail on the named invariant.
 
 ## Project groups

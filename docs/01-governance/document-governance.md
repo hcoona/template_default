@@ -80,8 +80,11 @@ Follow the [template ownership rules](../02-architecture/documentation-layout.md
 Keep authoring prompts with the template, task-specific guidance in the
 relevant skill and pointers to the applicable rules in agent instructions.
 
-For future automation, put deterministic checks in `eng` and use the same
-checks from local hooks and CI. Reviewers judge whether a proposal preserves
+Put checks that depend on project ownership in the
+[engineering CLI](../../eng/docs/README.md#intent-and-constraints). Use
+[repository scripts](repository-checks.md#repository-scripts) for checks
+specific to this checkout, such as the ADR index. Run the same checks in
+local hooks and CI. Reviewers judge whether a proposal preserves
 the intent of the source. Changes to acceptance criteria, assumptions or
 verification strength should call out their effect on existing guarantees.
 

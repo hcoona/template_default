@@ -9,4 +9,6 @@ apm = "0.40"
 hk = "2"
 java = "temurin-25"
 pkl = "0.33"
+python = "3.15"
+uv = "0.13"
 "github:tlaplus/tlaplus" = { version = "1", asset_pattern = "tla2tools.jar" }

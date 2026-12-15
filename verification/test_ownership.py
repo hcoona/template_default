@@ -1,0 +1,83 @@
+"""Run TLC on each finite model and on each intentionally faulty variant."""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.tlc
+
+
+@pytest.fixture(scope="module")
+def tla_jar() -> Path:
+    location = subprocess.check_output(
+        ["mise", "where", "github:tlaplus/tlaplus"], cwd=ROOT, text=True
+    ).strip()
+    return Path(location) / "tla2tools.jar"
+
+
+@pytest.mark.parametrize(
+    ("scope", "model", "config", "expected"),
+    [
+        (".", "CheckProjectGroups", "CheckProjectGroups", 8192),
+        (".", "CheckProjectGroups", "AllowTwoGroups", "DirectMembership"),
+        (".", "CheckProjectGroups", "MatchParticipants", "SharedRequirement"),
+        (".", "CheckProjectGroups", "OwnershipAsCoverage", "OwnershipAndCoverage"),
+        (".", "CheckProjectGroups", "FallBackToParent", "NestedScopes"),
+        (".", "CheckCatalogReview", "CheckCatalogReview", 648),
+        (".", "CheckCatalogReview", "CompareByPath", "RevisionComparison"),
+        (".", "CheckCatalogReview", "AssumeEmpty", "RevisionComparison"),
+        (".", "CheckCatalogReview", "DefaultPrivate", "PerUseAudience"),
+        ("eng", "CheckOwnership", "CheckOwnership", 3200),
+        ("eng", "CheckOwnership", "TrustPartialCatalog", "NoFalseOwner"),
+        (
+            "eng",
+            "CheckOwnership",
+            "AcceptUnreadableCatalog",
+            "VerificationMatchesRules",
+        ),
+        ("eng", "CheckOwnership", "MatchPathAsId", "NoFalseOwner"),
+        ("eng", "CheckOwnership", "PerRootConflicts", "VerificationMatchesRules"),
+        ("eng", "CheckOwnership", "IgnoreMissingEntry", "VerificationMatchesRules"),
+        ("eng", "CheckOwnership", "RequireTests", "VerificationMatchesRules"),
+        ("eng", "CheckOwnership", "HideTestRoots", "PairedLookups"),
+    ],
+)
+def test_tlc(
+    scope: str,
+    model: str,
+    config: str,
+    expected: int | str,
+    tla_jar: Path,
+    tmp_path: Path,
+) -> None:
+    result = subprocess.run(
+        [
+            "java",
+            "-XX:+UseParallelGC",
+            "-DTLA-Library=../specs",
+            "-cp",
+            str(tla_jar),
+            "tlc2.TLC",
+            "-metadir",
+            str(tmp_path / "states"),
+            "-config",
+            f"{config}.cfg",
+            f"{model}.tla",
+        ],
+        cwd=ROOT / scope / "verification",
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    if isinstance(expected, int):
+        assert result.returncode == 0, result.stdout
+        assert (
+            f", {expected} distinct states found, 0 states left on queue."
+            in result.stdout
+        )
+    else:
+        assert result.returncode == 12, result.stdout
+        suffix = " by the initial state:" if config == "FallBackToParent" else "."
+        assert f"Invariant {expected} is violated{suffix}" in result.stdout

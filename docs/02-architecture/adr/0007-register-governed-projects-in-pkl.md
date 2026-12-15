@@ -108,7 +108,7 @@ Check the [catalog](../../../repoCatalog.pkl) against the
 [layout rules](../repository-layout.md#project-placement). Run the
 [catalog probes](../../../verification/project-catalog/README.md),
 [acceptance cases](../../06-acceptance/project-groups.md#group-005) and
-[APM installation checks](../../../verification/check-apm.sh). The schema
+[APM installation checks](../apm-packages.md#install-and-update). The schema
 checks the declaration shape. Native lookup, reconciliation and generated
 policy coverage still need end-to-end checks.
 

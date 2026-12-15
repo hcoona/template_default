@@ -13,4 +13,4 @@ its effect on a reader and the smallest correction.
 | Attribute the proposed layer numbering to the human author of the [workflow discussion](../../docs/01-governance/traceability.md#from-intent-to-acceptance). | Distinguish the human goal from the assistant proposal. Correct the attribution in the draft. |
 | Cite the ownership model as proof that the installed CLI rejects path escapes. | Identify the [unverified boundary](../../eng/verification/README.md#coverage) and keep the claim as an acceptance case. |
 
-Check installation separately with the [workspace test](../../verification/check-apm.sh).
+Check installation separately with the [workspace test](../../verification/test_apm.py).

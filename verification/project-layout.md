@@ -34,7 +34,7 @@ Run `apm install --no-frozen` and then `apm install --frozen`. Both
 should pass. Append a comment to one file and retry the frozen install.
 Restore the file before the next case. The lock should stay unchanged.
 
-| Package directory | Edit `tests/install.sh` | Edit the authored `SKILL.md` |
+| Package directory | Edit `tests/test_install.py` | Edit the authored `SKILL.md` |
 | --- | --- | --- |
 | Project root | Snapshot mismatch | Snapshot mismatch |
 | `src/review-adr/` | Pass | Snapshot mismatch |

@@ -1,6 +1,6 @@
 # Engineering CLI
 
-Which project owns [this installation test](../../review-adr/tests/install.sh)?
+Which project owns [this installation test](../../review-adr/tests/test_install.py)?
 The [catalog](../../repoCatalog.pkl) selects an authored package. The
 workspace has its own manifest and installing the package creates
 additional copies. A contributor needs to distinguish the owner from

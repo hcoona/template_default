@@ -2,14 +2,33 @@ amends "hk:/Config.pkl"
 
 import "hk:/Builtins.pkl"
 
+local script = List("uv", "run", "--locked", "--no-dev", "-m", "scripts")
+local pythonFiles = List("scripts/**/*.py", "verification/**/*.py",
+    "review-adr/tests/**/*.py", "pyproject.toml", "uv.lock")
+
 local fileChecks = new Mapping<String, Step> {
     ["conflict-markers"] = Builtins.check_merge_conflict
     ["trailing-whitespace"] = Builtins.trailing_whitespace
     ["final-newline"] = (Builtins.newlines) {
         exclude = List("**/.gitkeep")
     }
+    ["script-policy"] {
+        check = new Command { argv = script + List("script-policy") }
+    }
     ["adr-index"] {
-        check = "pkl eval verification/adr-index.pkl"
+        check = new Command { argv = script + List("adr-index") }
+    }
+    ["ruff-check"] {
+        glob = pythonFiles
+        check = "uv run --locked ruff check"
+    }
+    ["ruff-format"] {
+        glob = pythonFiles
+        check = "uv run --locked ruff format --check"
+    }
+    ["pyrefly"] {
+        glob = pythonFiles
+        check = "uv run --locked pyrefly check"
     }
     ["project-catalog"] {
         check = "pkl eval -f json repoCatalog.pkl"
@@ -32,7 +51,7 @@ hooks {
             ["title-case"] {
                 depends = List("conventional-commit")
                 check = new Command {
-                    argv = List("pkl", "eval", "-p", "file={{commit_msg_file}}", "verification/commit-title.pkl")
+                    argv = script + List("commit-title", "--", "{{commit_msg_file}}")
                 }
             }
         }
