@@ -80,7 +80,9 @@ contains an application with an internal build helper.
 | Place a scoped Node.js package in a directory named `Client` | The native ID retains its scope. It contributes no extra group. |
 | Remove the application's native entry but leave the helper | Report the missing entry. The helper cannot supply a replacement identity. |
 | Give two projects the Python names `order.parser` and `Order_Parser` | Reject the collision after normalization even across different groups. |
-| Add a native candidate outside known owners | Surface it for classification. A manifest alone establishes no support commitment. |
+| Add an independent project at the top level or inside the application | Register its entry in the same change. The nested project retains its own ID and tests. |
+| Give the helper an independent support commitment without adding a file | Register the existing entry. A filename comparison alone cannot reveal the change in responsibility. |
+| Add a native declaration whose role is unknown | Report the exact declaration for classification. A manifest alone establishes no support commitment. |
 
 Use the [CLI acceptance cases](../../eng/docs/06-acceptance/first-version.md#eng-002)
 for the behavior of a single checkout.
@@ -101,7 +103,7 @@ Use the same valid base with a registered client for each variation.
 | --- | --- |
 | Move the client to another group, preserving its native ID | Membership changes. The client keeps its ID and tests. No removal is reported. |
 | Change only the library audience or a publication flag | No ID is added or removed. |
-| Drop the client's registration while keeping its files inside a registered parent | Comparing inventories surfaces the missing ID even if the parent still covers all paths. |
+| Drop the client's registration while keeping its files inside a registered parent | A comparison of complete owner inventories surfaces the missing ID. Discovery still has to account for the remaining manifest. |
 | Change only the native ID | The prior ID disappears and a new one appears. Establish rename intent separately. |
 | Fail to read one of the two catalogs or resolve a registered entry | The comparison is inconclusive. Do not report all prior projects as removed. |
 | Successfully resolve an explicitly empty candidate inventory | All prior IDs are absent. The comparison says nothing about whether the removals were intentional. |

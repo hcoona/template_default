@@ -43,6 +43,7 @@ from the lookup result and the verification verdict.
 | Remove the registered `review-docs` manifest, keeping its registration | Return the same answer and warn about the missing entry. | Fail and identify the missing entry. |
 | Keep the `review-docs` manifest readable but remove its required name | Return the same answer and warn about the invalid declaration. | Fail and identify the missing name. |
 | Add `Unowned/tests/test_example.py` | Return the same answer and warn about the orphan. Querying the orphan itself must fail. | Fail and identify the test root. |
+| Add an unexplained `review-adr/Client/package.json` | Retain the known owner with a warning. A direct lookup of the new manifest reports the gap without naming an owner. | Fail and identify the nested manifest. |
 | Give `review-docs` the native ID `review-adr` | Fail without an owner because the ID is ambiguous. | Fail and identify both claims. |
 | A read error leaves the second project's ID unknown | Fail without an owner because the second claim cannot be ruled out. | Fail and identify the unreadable input. |
 
@@ -66,6 +67,24 @@ Run `eng verify projects` for [repository verification](../03-requirements/first
 Check that two native test projects under Orders create no new source
 IDs. Compare the [catalog cases](../../../docs/06-acceptance/project-groups.md#group-005)
 including scoped names and Python normalization.
+
+### Discovery
+
+Compare [authored declarations](../03-requirements/first-version.md#discovery)
+with registered entries on disk. Keep both review skills registered
+unless a row says otherwise.
+
+| Variation | Expected observation |
+| --- | --- |
+| Check the [workspace manifest](../../../apm.yml), [automation environment](../../../pyproject.toml) and both skill manifests | Four authored declarations, two project IDs. Report the supporting role of each root manifest. |
+| Install both skills and repeat | The installed manifests introduce no new candidates or duplicate IDs. |
+| Add `Client/package.json` with a unique name and `"private": true`, then repeat inside a registered project | Both placements fail until the declaration is accounted for. Check before staging and again after committing. |
+| Give `Client/package.json` a unique name and register it as the entry for `Client` | Verification succeeds and the native name supplies the ID. |
+| Use the registered entry to configure a workspace too | The project keeps its ID. Configuring a workspace adds no owner. |
+| Use an identical manifest as a documented fixture in an owned test | The fixture contributes no ID. Its explanation does not cover a copy outside the fixture. |
+| Classify a registered entry as a helper with no independent contract | Fail and identify the conflicting classifications. |
+| Keep an installed copy after deleting its registered source manifest | Report the missing source. The copy cannot satisfy the registration. |
+| Fail to enumerate part of the checkout | Report the affected scope and fail. Do not infer that an unobserved file was deleted. |
 
 ## ENG-003
 

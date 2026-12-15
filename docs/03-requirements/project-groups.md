@@ -75,11 +75,21 @@ by varying one boundary at a time.
 
 ### Discovery
 
-In a stable checkout, distinguish registered source projects from workspace
-manifests, helpers, test projects and installed copies. A project needs a
-usable native entry. A group needs no product. A missing entry, competing
-root or duplicate ID prevents a clean verification result. An unexplained
-native candidate needs review. Its presence alone establishes no new owner.
+Use [project registration](../02-architecture/repository-layout.md#project-placement)
+to determine which source projects are independent. A group needs no product.
+A missing entry, competing root or duplicate ID prevents a clean result.
+
+Look for native declarations independently of the catalog, including inside
+registered projects. Each declaration needs one ownership classification.
+It supplies a registered project's identity or serves only a supporting
+role, such as a workspace manifest, helper, test project or fixture.
+A registered entry can also configure a workspace. Installed copies add
+no owners. A candidate's location under an existing owner alone cannot
+explain it.
+
+The maintainer decides whether an ambiguous candidate has an independent
+contract. The [CLI proposal](../../eng/docs/03-requirements/first-version.md#discovery)
+defines the result while that question is open.
 
 ### Support commitments
 
@@ -91,12 +101,13 @@ Project selection alone cannot identify individual build inputs.
 
 ### Comparing revisions
 
-Compare two complete, valid inventories by native Project ID. A change
-of path, group or audience alone must not report removal. Surface IDs
-that disappear, including those of children whose files remain under
-a parent. Report an inconclusive comparison if either inventory cannot
-be established. A single checkout cannot prove that a registration was
-removed.
+Compare two complete, valid inventories of registered owners by native
+Project ID. An unexplained file can require review even when both sets
+of registered IDs are known. Changing only the path, group or audience
+must not report a removal. Surface IDs that disappear, including those
+of children whose files remain under a parent. Report an inconclusive
+comparison if either inventory cannot be established. A single checkout
+cannot prove that a registration was removed.
 
 Check the [three sets of cases](../06-acceptance/project-groups.md#group-005).
 The [catalog model](../../verification/README.md#project-discovery)

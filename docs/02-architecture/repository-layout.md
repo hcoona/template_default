@@ -28,10 +28,13 @@ Register its owning `.csproj` when that file exists.
 
 ## Project placement
 
-1. Give each independently supported project one directory. In
-   [the catalog](../../repoCatalog.pkl), use its repository-relative path
-   as a key under `projects`. For a group, put its path under `groups`
-   and key each member by its path relative to the group.
+1. Register every independently governed source project exactly once in
+   [the catalog](../../repoCatalog.pkl) in the change that introduces it.
+   This includes private and nested projects and helpers that gain an
+   [independent contract](../01-governance/project-classification.md#delivery-contract).
+   Use the repository-relative project directory as a key under `projects`.
+   For a group, put its path under `groups` and key each member by its
+   path relative to the group.
 2. Set `entry` to the owning native declaration relative to the project.
    Use the ecosystem's layout inside that directory. Keep helper build
    targets, workspace manifests, deployed copies and test runners out of
@@ -58,15 +61,16 @@ The current catalog supports one level of groups.
 
 Nested projects [inherit enclosing rules](../01-governance/document-governance.md#scope-and-inheritance).
 An invalid child entry leaves its ownership unresolved. Do not assign its
-tests to a parent. A copy of a project under a suite is a fixture.
+tests to a parent. A project copy used as test input is a fixture.
 
 ## Planned automation
 
-The [engineering CLI requirements](../../eng/docs/03-requirements/first-version.md)
-cover native identity checks, discovery and owner lookups. The
-[active checks](../01-governance/repository-checks.md) have narrower
-coverage. Review unexplained source entries and compare registered owners
-across revisions when moving or removing projects.
+The [current hook](../01-governance/repository-checks.md#before-a-commit)
+checks the shape of declarations. The [engineering CLI draft](../../eng/docs/03-requirements/first-version.md#eng-002)
+proposes a separate check for omissions. During review, check added or repurposed
+manifests against the [discovery rules](../03-requirements/project-groups.md#discovery)
+and [compare owners](../03-requirements/project-groups.md#comparing-revisions)
+when moving or removing projects.
 
 ## Sources
 

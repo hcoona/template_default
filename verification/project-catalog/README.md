@@ -36,6 +36,25 @@ member. This **passes** the sample type checks. The two keys occur in
 different maps. Final root and identity checks need the combined inventory.
 The relative path constraint alone cannot establish filesystem containment.
 
+## Probe for missed registrations
+
+In a temporary checkout with the [local tools](../../README.md#local-checks),
+run `mise exec -- hk check --all` on each variation starting from the
+unchanged catalog. Compare the current hook with the [proposed discovery
+check](../../eng/docs/06-acceptance/first-version.md#discovery).
+
+| Variation | Current catalog check | Expected `eng verify projects` |
+| --- | --- | --- |
+| Leave both skills registered and the root workspace files in place | Pass | Pass with two source projects |
+| Add an unexplained `Client/package.json` | Pass | Report the file and fail |
+| Add the same file under `review-adr/Client/` instead | Pass | Report the nested file and fail |
+| Delete `review-adr/src/review-adr/apm.yml` | Pass | Report the missing entry and fail |
+
+For each added file use `{"name":"local-client","version":"1.0.0","private":true}`
+with a final newline. Run the check before and after staging the file.
+The rendered catalog stays identical in all four cases. Only a separate
+observation of the checkout can distinguish them.
+
 ## Check native discovery
 
 Rendering the sample does not read the native files. Use these inputs

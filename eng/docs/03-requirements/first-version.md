@@ -40,7 +40,9 @@ An unresolved child cannot pass its tests to a parent. Exercising another
 project does not change test ownership. A workspace manifest and a known
 [deployed copy](../../../docs/02-architecture/apm-packages.md#source-and-consumer)
 have identifiable roles without a project or group owner. Report that
-role for a direct query. An orphaned test is a lookup failure.
+role for a direct query. An orphaned test is a lookup failure. A direct
+query for an [unexplained declaration](#discovery) must identify the
+gap without assigning it to the enclosing project.
 
 ### Guidance
 
@@ -60,10 +62,32 @@ and ownerless test roots. Report the affected declarations or directories
 and distinguish an unusable catalog from individual defects. Verification
 must not succeed in either case.
 
-Surface unexplained native candidates for review without promoting them
-to project owners. A valid owner can have no tests. On a conforming
-checkout each existing suite must resolve through ENG-001 to its unique
-owner.
+A valid owner can have no tests. On a conforming checkout each existing
+suite must resolve through ENG-001 to its unique owner.
+
+### Discovery
+
+Compare registered entries with an independent inventory of authored
+`*.csproj`, `pyproject.toml`, `package.json` and `apm.yml` files. Include
+nested declarations, tracked files and non-ignored local additions.
+Check the whole snapshot so a missed registration remains visible after
+the introducing change.
+
+For each candidate, identify the exact registered entry or the evidence
+that it has [only a supporting role](../../../docs/03-requirements/project-groups.md#discovery).
+A workspace, build helper, test or fixture can share a manifest format
+with a source project. Require evidence specific to that file or its
+verified use. A parent registration, a directory name or a private flag
+alone cannot explain it. Exclude known installed and generated copies
+from authored inputs.
+
+Fail verification for an unexplained declaration, a registered entry
+also classified as supporting only, or an incomplete scan.
+Identify the path or unreadable scope. Report an
+incomplete scan separately from a complete scan that found no candidates.
+Only registered projects contribute Project IDs. A gap elsewhere in
+discovery leaves an established local answer available with a warning,
+unless it could hide a competing registered claim.
 
 Check the [verification cases](../06-acceptance/first-version.md#eng-002)
 independently of agreement between commands.
@@ -83,9 +107,9 @@ in a clean environment.
 
 - Which other shared paths and guidance sources should ENG-001 recognize
   beyond the [initial cases](#guidance)?
-- Which native formats should the first implementation support? How
-  should it distinguish a helper from a candidate needing review, and
-  how should it find orphan test roots outside known scopes?
+- Which native facts suffice to establish a supporting role? How should
+  a reviewed classification be recorded when those facts are ambiguous?
+  How should orphan test roots outside known scopes be recognized?
 - What diagnostic detail should distinguish unsupported or unreadable
   inputs from invalid declarations? What happens if the checkout changes
   during a command?
