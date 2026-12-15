@@ -1,6 +1,7 @@
 # Project group acceptance scenarios
 
-These examples describe the expected ownership and discovery outcomes. They specify no directory or manifest format.
+These scenarios describe ownership and discovery independently of the
+catalog syntax. Each variation starts from its stated example.
 
 Use a hypothetical `Checkout` group with two private applications,
 `Orders` and `Billing`, a public library `Checkout.Client`, and a private
@@ -71,12 +72,36 @@ Start each variation with a group that runs a Node.js workspace. Its
 client exposes a public library and an internal command. The group also
 contains an application with an internal build helper.
 
+### Discovery
+
 | Variation | Expected observation |
 | --- | --- |
-| Give the workspace a package name and the helper its own build project | Only the client and application are independent projects. Their owning native declarations are identifiable. |
-| Place a scoped Node.js package in a directory named `Client` | The native ID retains the scope. It contributes no extra group. |
-| Make the library internal | Public library checks stop selecting it. The command keeps its policy. Source and test paths stay fixed. |
-| Omit the audience of a supported entry point | A check requiring that information reports a gap. No private classification or publishing authority follows. |
+| Give the workspace a package name and the helper its own build project | Only the client and application are independent projects. Each has one owning entry. |
+| Place a scoped Node.js package in a directory named `Client` | The native ID retains its scope. It contributes no extra group. |
 | Remove the application's native entry but leave the helper | Report the missing entry. The helper cannot supply a replacement identity. |
 | Give two projects the Python names `order.parser` and `Order_Parser` | Reject the collision after normalization even across different groups. |
-| Remove a project's declaration while retaining its files | A comparison against the earlier inventory surfaces the removed Project ID. A fresh checkout alone cannot establish prior intent. |
+| Add a native candidate outside known owners | Surface it for classification. A manifest alone establishes no support commitment. |
+
+Use the [CLI acceptance cases](../../eng/docs/06-acceptance/first-version.md#eng-002)
+for the behavior of a single checkout.
+
+### Support commitments
+
+| Variation | Expected observation |
+| --- | --- |
+| Change only the client's library audience to private | The client leaves the public library selection. Its command stays private. ID, group, source and test locations stay fixed. |
+| Omit the library audience and retain the private command | A policy requiring the library's audience reports missing information. The command and any publishing flags cannot fill that gap. |
+| Change only the publication setting | Neither support commitment changes. |
+
+### Comparing revisions
+
+Use the same valid base with a registered client for each variation.
+
+| Candidate revision | Expected observation |
+| --- | --- |
+| Move the client to another group, preserving its native ID | Membership changes. The client keeps its ID and tests. No removal is reported. |
+| Change only the library audience or a publication flag | No ID is added or removed. |
+| Drop the client's registration while keeping its files inside a registered parent | Comparing inventories surfaces the missing ID even if the parent still covers all paths. |
+| Change only the native ID | The prior ID disappears and a new one appears. Establish rename intent separately. |
+| Fail to read one of the two catalogs or resolve a registered entry | The comparison is inconclusive. Do not report all prior projects as removed. |
+| Successfully resolve an explicitly empty candidate inventory | All prior IDs are absent. The comparison says nothing about whether the removals were intentional. |

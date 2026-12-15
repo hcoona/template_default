@@ -28,13 +28,19 @@ check_model() {
     fi
 }
 
-# Both scopes keep their model in ../specs relative to the configuration.
+# Each scope keeps its models in ../specs relative to the configuration.
 model=CheckProjectGroups
 check_model CheckProjectGroups 0 ', 8192 distinct states found, 0 states left on queue.'
 check_model AllowTwoGroups 12 'Invariant DirectMembership is violated.'
 check_model MatchParticipants 12 'Invariant SharedRequirement is violated.'
 check_model OwnershipAsCoverage 12 'Invariant OwnershipAndCoverage is violated.'
 check_model FallBackToParent 12 'Invariant NestedScopes is violated by the initial state:'
+
+model=CheckCatalogReview
+check_model CheckCatalogReview 0 ', 648 distinct states found, 0 states left on queue.'
+check_model CompareByPath 12 'Invariant RevisionComparison is violated.'
+check_model AssumeEmpty 12 'Invariant RevisionComparison is violated.'
+check_model DefaultPrivate 12 'Invariant PerUseAudience is violated.'
 
 cd ../eng/verification
 model=CheckOwnership

@@ -1,40 +1,34 @@
 # Project groups
 
-A Project Group gives related projects a scope in which to state and verify shared behavior. A useful question
-for a reviewer is which scope promises the behavior if the implementation
-moves between projects.
+A Project Group gives related projects a scope in which to state and
+verify shared behavior. A reviewer should be able to identify whose
+promise is under test even if the implementation moves between projects.
 
-The [behavior model](../../specs/ProjectGroups.tla) and its
-[verification cases](../../verification/README.md#project-groups) exercise
-ownership independently of the directory layout.
+The [acceptance scenarios](../06-acceptance/project-groups.md) describe
+observable outcomes. The [verification guide](../../verification/README.md)
+distinguishes model coverage, tool experiments and remaining checks.
 
 ## Intent and constraints
 
-- [Directory Structure and Project Group](../00-human-input/2026-12-14_04_directory-structure-project-group.md)
-  raises grouping across source categories in paragraph 2, multiple test
-  projects and overlapping coverage in paragraph 3, and shared requirements,
-  documentation, acceptance criteria and TLA+ specifications in paragraph 4.
-- Agent summary of the 2026-12-15 chat review. The maintainer expects a
-  project normally to belong to at most one group and asked for distinct
-  terms for ownership and directory layout. In the follow-up they preferred
-  the agent's option B, with tests local to each owner, and asked to explore
-  a recursive layout. They then proposed a flat tree, questioned encoding
-  classifications in paths and allowed explicit metadata where needed.
-  They named JSON as an example and also welcomed Pkl. No file format or
-  registration scheme was prescribed.
-- Agent summary of the maintainer's subsequent 2026-12-15 acceptance in
-  chat. They agreed to the flat layout with owner-local tests, a Pkl
-  catalog, native identities and independent support commitments. The
-  detailed verification cases below are derived from that decision.
+[Directory structure, Wave 1](../00-human-input/2026-12-14_04_directory-structure-project-group.md#2026-12-14-wave-1),
+paragraphs 2–4, describes groups spanning project categories, overlapping
+test coverage and shared specifications. [Wave 2](../00-human-input/2026-12-14_04_directory-structure-project-group.md#2026-12-14-wave-2)
+asks whether metadata can change independently of paths.
+
+Agent summary of the 2026-12-15 review. The maintainer expects at most
+one direct group per project, proposed a flat tree and accepted the
+agent's proposals for [owner-local tests](../02-architecture/adr/0005-keep-tests-with-their-owner.md)
+and a [Pkl catalog](../02-architecture/adr/0007-register-governed-projects-in-pkl.md)
+with native IDs and separate support commitments.
 
 ## GROUP-001
 
 A project may stand alone or have one direct group. A reviewer can find
 the group from the project and its members from the group, even across
-different kinds and visibility levels. Competing direct memberships need
+different uses and audiences. Competing direct memberships need
 resolution. A dependency, shared test or joint release confers no membership.
 
-Changing membership alone preserves [native Project IDs](../02-architecture/adr/0003-use-native-project-identities.md#decision)
+Changing membership alone preserves [native Project IDs](../01-governance/project-classification.md#project-identity)
 and leaves [release and publishing](../01-governance/project-classification.md#releases-and-publishing)
 decisions independent. Check the [membership scenarios](../06-acceptance/project-groups.md#group-001)
 in both directions.
@@ -58,43 +52,59 @@ from which projects the suite exercises. One owner can have several
 native test projects. Each can exercise several source projects, and
 several tests can exercise the same source project.
 
-A group can own a suite for a shared requirement. A project's own integration test can still involve other
-projects. Compare [tests with identical participants](../06-acceptance/project-groups.md#group-003)
+A group can own a suite for a shared requirement. A project's own
+integration test can still involve other projects. Compare
+[tests with identical participants](../06-acceptance/project-groups.md#group-003)
 to check that ownership follows the guarantee.
 
 ## GROUP-004
 
-Given a stable checkout, a reviewer can
-find the owner of a requirement, model, verification input or test at any
-supported depth. Asking for a scope's own artifacts excludes those of its
-children. An invalid child declaration must never cause its tests to be
-attributed to an ancestor.
+Given a stable checkout, a reviewer can find the owner of a requirement,
+model, verification input or test at any supported depth. Asking for a
+scope's own artifacts excludes those of its children. An invalid child
+declaration must never cause its tests to be attributed to an ancestor.
 
-A nested project keeps its own identity and classification. It shares its
-parent's direct group, if any. Reclassifying the project preserves these
-ownership relationships even when paths change. A build or package must
-not pick up tests or child implementations solely because of nesting.
+A nested project keeps its own identity and support commitments. It shares its
+parent's direct group, if any. Changing a support commitment leaves
+ownership and paths intact. A build or package must not pick up tests
+or child implementations solely because of nesting.
 Check [nested ownership and isolation](../06-acceptance/project-groups.md#group-004)
 by varying one boundary at a time.
 
 ## GROUP-005
 
-In a stable checkout, a reviewer can
-distinguish the projects governed independently from a workspace, build
-helpers, test projects and installed copies. Identify the native source
-of each Project ID. Competing claims, missing entries and collisions must
-be visible. A review comparing two revisions can identify a project that
-left governance even if its files still exist.
+### Discovery
 
-A change to one support commitment should leave the project's identity,
-membership, paths and unrelated commitments intact. A tool selecting a
-policy must distinguish an unknown commitment from an explicit private
-one. Check the [discovery and policy cases](../06-acceptance/project-groups.md#group-005).
+In a stable checkout, distinguish registered source projects from workspace
+manifests, helpers, test projects and installed copies. A project needs a
+usable native entry. A group needs no product. A missing entry, competing
+root or duplicate ID prevents a clean verification result. An unexplained
+native candidate needs review. Its presence alone establishes no new owner.
+
+### Support commitments
+
+Identify the audience separately for each supported use. Changing one
+commitment leaves the project's identity, membership, paths and other
+commitments intact. A check requiring an undeclared audience must expose
+the gap. A missing value grants no private or public classification.
+Project selection alone cannot identify individual build inputs.
+
+### Comparing revisions
+
+Compare two complete, valid inventories by native Project ID. A change
+of path, group or audience alone must not report removal. Surface IDs
+that disappear, including those of children whose files remain under
+a parent. Report an inconclusive comparison if either inventory cannot
+be established. A single checkout cannot prove that a registration was
+removed.
+
+Check the [three sets of cases](../06-acceptance/project-groups.md#group-005).
+The [catalog model](../../verification/README.md#project-discovery)
+covers commitments and comparisons after discovery.
 
 ## Decisions still open
 
 - Is a hierarchy of groups needed? If so, an ancestor would be reachable
   through the direct group. The current scenarios need only one level.
 - If one test project contains suites for different owners, what determines
-  its placement? The draft addresses separate test projects and leaves
-  that case open.
+  its placement? The current examples use one owner per test project.

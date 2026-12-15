@@ -7,7 +7,7 @@ mise install --locked java github:tlaplus/tlaplus
 mise exec -- sh verification/check-ownership.sh
 ```
 
-The [runner](check-ownership.sh) checks the two finite models below.
+The [runner](check-ownership.sh) checks the three finite models below.
 It requires TLC to exhaust each ordinary configuration's state space
 and each deliberately faulty configuration to fail on the named invariant.
 
@@ -43,10 +43,27 @@ mixed ownership within one test project are outside its scope.
 
 ## Project discovery
 
-The [catalog probes](project-catalog/README.md) compare ways to identify
-owners for [GROUP-005](../docs/03-requirements/project-groups.md#group-005).
-Run the Pkl example separately. The models assume the source declarations
-have already been identified.
+[GROUP-005](../docs/03-requirements/project-groups.md#group-005) has
+three separate checks.
+
+| Question | Check | Counterexample or limit |
+| --- | --- | --- |
+| Which native declarations are governed? | [Discovery probes](project-catalog/README.md) and the [eng verification model](../eng/verification/README.md) | The workspace and helper have native files too. The model starts after discovery. |
+| Which audience applies to a use? | `PerUseAudience` compares each requested audience with its own declaration. | [DefaultPrivate](DefaultPrivate.cfg) silently fills an undeclared audience. |
+| Which IDs changed between revisions? | `RevisionComparison` compares ID sets or reports an inconclusive comparison. | [CompareByPath](CompareByPath.cfg) mistakes a move for a removal. [AssumeEmpty](AssumeEmpty.cfg) treats a failed read as a valid inventory. |
+
+[CheckCatalogReview](CheckCatalogReview.tla) exercises the
+[review model](../specs/CatalogReview.tla) on pairs of six snapshots.
+The client can be nested, moved or renamed. The parent can remain alone.
+The inventory can also be empty or invalid. The base client exposes a
+public library and a private command. The candidate varies each audience
+independently across public, private and missing, and toggles publication.
+A change to these fields alone must leave the ID sets unchanged.
+The [configuration](CheckCatalogReview.cfg) covers `6 × 6 × 3 × 3 × 2 = 648` combinations.
+
+These are abstract inputs. The model assumes an inventory verdict and
+resolved IDs. It checks neither a Git diff nor generated tool settings.
+Run the Pkl example separately for declaration shape.
 
 ## Project locations
 
