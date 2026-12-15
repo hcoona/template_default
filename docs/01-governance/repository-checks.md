@@ -1,5 +1,8 @@
 # Repository checks
 
+See [the ecosystem defaults](../02-architecture/adr/0006-select-the-initial-ecosystem-toolchains.md#decision)
+when adding a project. The checks active today are listed below.
+
 For tools declared in [mise.toml](../../mise.toml), use the major
 version for a stable SemVer release and the major and minor for a 0.x
 release. Keep resolved versions and available checksums in [mise.lock](../../mise.lock).
