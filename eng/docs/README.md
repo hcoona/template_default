@@ -40,5 +40,5 @@ are a draft. Implementation and CLI acceptance are pending.
 | L1 guarantee | L2 evidence | Remaining acceptance work |
 | --- | --- | --- |
 | [ENG-001 · Context](03-requirements/first-version.md#eng-001) | [Ownership, paired lookups and warnings](../verification/README.md) for recognized boundaries | [Actual paths, installed copies and guidance](06-acceptance/first-version.md#eng-001) |
-| [ENG-002 · Project verification](03-requirements/first-version.md#eng-002) | [Verification verdict](../verification/README.md) on abstract snapshots | [Evaluate the catalog, resolve entries and report problems](06-acceptance/first-version.md#eng-002) |
+| [ENG-002 · Project verification](03-requirements/first-version.md#eng-002) | [Declaration discovery](../verification/README.md#declaration-discovery) and [verification verdict](../verification/README.md#ownership-and-verification) on abstract snapshots | [Evaluate the catalog, resolve entries and report problems](06-acceptance/first-version.md#eng-002) |
 | [ENG-003 · Installed tool](03-requirements/first-version.md#eng-003) | [Build freshness scenarios](06-acceptance/first-version.md#eng-003) and [prototype observations](../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#confirmation) | Run the packaged CLI and distinguish a stale installation from a local rebuild |

@@ -7,7 +7,7 @@ mise install --locked python uv java github:tlaplus/tlaplus
 mise exec -- uv run --locked pytest -m tlc
 ```
 
-The [TLC tests](test_ownership.py) cover the three finite models below.
+The [TLC tests](test_ownership.py) cover the finite models below.
 They require TLC to exhaust each ordinary configuration's state space
 and each deliberately faulty configuration to fail on the named invariant.
 
@@ -48,7 +48,7 @@ three separate checks.
 
 | Question | Check | Counterexample or limit |
 | --- | --- | --- |
-| Which native declarations are governed? | [Discovery probes](project-catalog/README.md) and the [eng verification model](../eng/verification/README.md) | The workspace and helper have native files too. The model starts after discovery. |
+| Which native declarations are governed? | [Checkout probes](project-catalog/README.md#probe-for-missed-registrations) and [declaration discovery](../eng/verification/README.md#declaration-discovery) | A parent registration can hide a missed child. The model assumes observed files and role evidence. |
 | Which audience applies to a use? | `PerUseAudience` compares each requested audience with its own declaration. | [DefaultPrivate](DefaultPrivate.cfg) silently fills an undeclared audience. |
 | Which IDs changed between revisions? | `RevisionComparison` compares ID sets or reports an inconclusive comparison. | [CompareByPath](CompareByPath.cfg) mistakes a move for a removal. [AssumeEmpty](AssumeEmpty.cfg) treats a failed read as a valid inventory. |
 
@@ -67,7 +67,7 @@ Run the Pkl example separately for declaration shape.
 
 ## Project locations
 
-The [eng model](../eng/verification/README.md) checks project and group
-lookups using registered roots, native IDs and owner-local test paths.
-It covers 3,200 snapshots, including partial input, missing entries and
-conflicting claims.
+The [ownership checks](../eng/verification/README.md#ownership-and-verification)
+use the discovery verdict, registered roots, native IDs and owner-local
+test paths. They check which lookups remain valid when discovery fails
+or an entry is missing, ambiguous or unreadable.

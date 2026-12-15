@@ -29,7 +29,17 @@ def tla_jar() -> Path:
         (".", "CheckCatalogReview", "CompareByPath", "RevisionComparison"),
         (".", "CheckCatalogReview", "AssumeEmpty", "RevisionComparison"),
         (".", "CheckCatalogReview", "DefaultPrivate", "PerUseAudience"),
-        ("eng", "CheckOwnership", "CheckOwnership", 3200),
+        ("eng", "CheckDiscovery", "CheckDiscovery", 128),
+        ("eng", "CheckDiscovery", "TrustParent", "AllDeclarationsAccountedFor"),
+        (
+            "eng",
+            "CheckDiscovery",
+            "RequireRegistrationForAll",
+            "AllDeclarationsAccountedFor",
+        ),
+        ("eng", "CheckDiscovery", "AssumeMissing", "ExactFindings"),
+        ("eng", "CheckOwnership", "CheckOwnership", 6400),
+        ("eng", "CheckOwnership", "IgnoreDiscovery", "VerificationMatchesRules"),
         ("eng", "CheckOwnership", "TrustPartialCatalog", "NoFalseOwner"),
         (
             "eng",
