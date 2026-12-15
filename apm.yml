@@ -1,0 +1,6 @@
+name: template-default
+version: 0.1.0
+targets: [agent-skills]
+dependencies:
+    apm:
+        - path: ./src/private/apm/review-adr

@@ -1,0 +1,36 @@
+lockfile_version: '4'
+apm_version: 0.40.3
+manifest_targets:
+- agent-skills
+dependencies:
+- repo_url: _local/review-adr
+  name: review-adr
+  version: 0.1.0
+  package_type: apm_package
+  deployed_files:
+  - .agents/skills/review-adr
+  - .agents/skills/review-adr/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/review-adr/SKILL.md: sha256:4366ce7045870208e4257e00fede4aa6303a0f6ae866f16dc78b20f0f5bcf6b4
+  source: local
+  local_path: ./src/private/apm/review-adr
+  content_hash: sha256:06ce54045c16f962d7dd56214f8bafaa3285ea1b09fb095a6d4f36dc7a8f386c
+deployments:
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/review-adr
+  runtime: null
+  scope: project
+  owners:
+  - ./src/private/apm/review-adr
+  active_owner: ./src/private/apm/review-adr
+  content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/review-adr/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ./src/private/apm/review-adr
+  active_owner: ./src/private/apm/review-adr
+  content_hash: sha256:4366ce7045870208e4257e00fede4aa6303a0f6ae866f16dc78b20f0f5bcf6b4

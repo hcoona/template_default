@@ -11,7 +11,8 @@ this is the repository root.
 | Source | `src/<visibility>/<kind>/<project-id>/` | [ADR-0002](adr/0002-group-source-by-visibility-and-kind.md) |
 | Tests | `tests/<project-id>/` | [ADR-0001](adr/0001-locate-tests-by-project-id.md) |
 
-The template preserves six empty source categories and one test root.
+The template preserves six source categories and one test root, including
+any that are still empty.
 
 ```text
 src/
@@ -41,8 +42,7 @@ with the first suite for that [owner](../01-governance/project-classification.md
 | `@example/clock` | `src/public/lib/@example/clock/` | `tests/@example/clock/` |
 | `contract-review` | `src/public/apm/contract-review/` | `tests/contract-review/` |
 
-For APM, place the authored package in the source tree. Installed copies
-belong to the consuming workspace.
+For APM, see [the source package and consuming workspace](apm-packages.md#source-and-consumer).
 
 ## Nested projects
 

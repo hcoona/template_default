@@ -28,7 +28,7 @@ with [mise](https://mise.jdx.dev/) installed.
 
 ```sh
 mise trust mise.toml
-mise install --locked hk pkl
+mise install --locked apm hk pkl
 mise exec -- hk install --mise
 mise exec -- hk check --all
 ```
@@ -37,6 +37,12 @@ The hooks check staged files and the commit message. To check a saved
 message, run `mise exec -- hk run commit-msg <file>`. See
 [repository checks](docs/01-governance/repository-checks.md) for coverage
 and the parts that still need review.
+
+## Agent skills
+
+Run `mise exec -- apm install --frozen` to install the repository's
+`review-adr` skill. See [APM packages](docs/02-architecture/apm-packages.md)
+for authoring and reuse in another workspace.
 
 ## Status
 

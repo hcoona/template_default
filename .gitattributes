@@ -1,7 +1,11 @@
 *.md text eol=auto
+SKILL.md text eol=lf
 *.json text eol=auto
 *.pkl text eol=lf
+*.sh text eol=lf
 *.toml text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
 mise.lock text eol=lf
 .gitattributes text eol=lf
 .gitignore text eol=lf
