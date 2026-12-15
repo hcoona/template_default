@@ -12,5 +12,6 @@ its effect on a reader and the smallest correction.
 | Repeat the catalog rules in a setup guide and require directory names to match native IDs. | Show how a scoped Node.js name breaks this advice. Link to the [identity rule](../../docs/01-governance/project-classification.md#project-identity) instead. |
 | Attribute the proposed layer numbering to the human author of the [workflow discussion](../../docs/01-governance/traceability.md#from-intent-to-acceptance). | Distinguish the human goal from the assistant proposal. Correct the attribution in the draft. |
 | Cite the ownership model as proof that the installed CLI rejects path escapes. | Identify the [unverified boundary](../../eng/verification/README.md#coverage) and keep the claim as an acceptance case. |
+| Claim that the documentation skill prevents edits to original inputs at commit time. | Inspect the [active checks](../../docs/01-governance/repository-checks.md#before-a-commit). Distinguish review guidance from a hook that actually rejects an edit. |
 
 Check installation separately with the [workspace test](../../verification/test_apm.py).

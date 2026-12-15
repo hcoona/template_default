@@ -1,4 +1,17 @@
-# Repository automation
+# Working in this repository
+
+Use the [documentation guide](docs/README.md) to find the owning rules.
+Preserve [original inputs and authorship](docs/01-governance/document-governance.md#original-input).
+Write interpretations in derived documents. When changing behavior,
+trace the requirement to its [acceptance checks](docs/01-governance/traceability.md#from-intent-to-acceptance).
+Report any reduction in coverage and rerun checks affected by the change.
+
+Choose the [review skill](docs/02-architecture/apm-packages.md#source-and-consumer)
+for the task. Use `review-docs` for current guidance and `review-adr` for
+architecture decisions. Before adding instructions, check
+[where the rule belongs](docs/01-governance/repository-checks.md#where-a-rule-belongs).
+
+## Repository automation
 
 Follow the [script rules](docs/01-governance/repository-checks.md#repository-scripts).
 Add repository commands to the existing Python 3.15 `argparse` entry point

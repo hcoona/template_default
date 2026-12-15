@@ -1,7 +1,7 @@
 # Repository checks
 
 See [the ecosystem defaults](../02-architecture/adr/0006-select-the-initial-ecosystem-toolchains.md#decision)
-when adding a project. The checks active today are listed below.
+when adding a project.
 
 For tools declared in [mise.toml](../../mise.toml), use the major
 version for a stable SemVer release and the major and minor for a 0.x
@@ -10,6 +10,31 @@ Use `mise lock --bump` to refresh the lock within the declared ranges.
 
 To upgrade the .NET SDK, change `sdk.version` in [global.json](../../global.json)
 and run `mise lock`. Review both files together.
+
+## Where a rule belongs
+
+Keep the rule in its [owning document](document-governance.md#maintaining-decisions-and-current-rules).
+First check whether a type, dependency boundary or directory layout can
+prevent the mistake. Implement each repeatable check once and use it
+from local hooks and CI. A rule can also require judgment.
+
+| Question | Where to handle it | Example |
+| --- | --- | --- |
+| What should an agent know in this scope? | A short pointer in `AGENTS.md`. Add nested instructions only for local differences. | Point to the rules for preserving original inputs. |
+| How should a particular task be done? | A skill, loaded for that task. | [Review documentation](../../review-docs/src/review-docs/SKILL.md) by tracing a disputed claim to its speaker. |
+| Can a tool decide the result from the inputs? | A schema, analyzer, command or test. | The [ADR index check](../../scripts/adr_index.py) compares the index with the records. |
+| When would feedback help an agent? | An agent hook at the point of action. | Flag a proposed edit to an original input before writing the file. |
+| What should every contributor check locally? | A Git hook for fast feedback. | [hk](#before-a-commit) runs the index check before a commit. |
+| Which results must hold before merge? | Required CI checks and protected merge rules. | Rerun the same checks on the proposed revision. Use a trusted baseline when the change edits the checks themselves. |
+| Who can perform an operation? | Permissions on the resource or execution environment. | Limit who can change a protected rule. |
+| What might a passing check miss? | An independent AI or human reviewer compares the change with intent and evidence. | Removing an invariant can leave a passing model with weaker guarantees. |
+| Who accepts changes to intent or risk? | The human maintainer. | Decide whether the weaker guarantee is acceptable. |
+
+For [original inputs](document-governance.md#original-input), a diff can
+identify changed passages. An independent reviewer must judge whether a
+wording correction preserves meaning. A local hook alone cannot establish
+that judgment or the author's identity. Agent hooks, dedicated input
+protection and PR checks are planned work. See the [active Git checks](#before-a-commit).
 
 ## Repository scripts
 
@@ -77,6 +102,7 @@ message under review. The full file check has no commit message to inspect.
 
 ## Sources
 
+- **Agent summary of the 2026-12-15 review.** The maintainer asked to distinguish the roles of hooks, skills and review. In the [workflow export](../00-human-input/2026-12-14_01_tla-to-csharp-workflow.json), user message `04177807-d15f-4750-838d-92e44720bd23` asks how to distribute constraints. Final assistant response `9a09e9e8-9c75-5ff8-b220-8851a753db17`, sections 1–2, 7–10 and 13, proposes the division used here.
 - **Derived from** [Tool choices, Wave 1](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-1) on shared hooks and commit messages and [Wave 2](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-2) on Pkl and file attributes.
 - **Derived from** [Dependency version management](../00-human-input/2026-12-14_03_dependency-version-management.md) on declaring stable version ranges and locking exact versions.
 - **Agent summary of the 2026-12-15 scripting review.** The maintainer requested Python 3.15, uv, one scripting convention and a guard against alternatives. The standard library CLI and the checks here implement that direction with the [Python toolchain](../02-architecture/adr/0006-select-the-initial-ecosystem-toolchains.md#decision).
