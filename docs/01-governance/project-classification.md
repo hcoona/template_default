@@ -51,8 +51,8 @@ undeclared commitment should report the missing information. A publishing
 flag cannot determine the audience.
 
 A helper becomes a separate project when it has its own independently
-governed contract. The [review skill](../02-architecture/apm-packages.md)
-is a private APM package. The planned `eng` CLI is a private application.
+governed contract. The [review skills](../02-architecture/apm-packages.md)
+are private APM packages. The planned `eng` CLI is a private application.
 
 ## Tests
 

@@ -16,15 +16,6 @@ git init -q "$consumer"
 git init -q "$replay"
 mkdir -p "$producer/$package"
 cp -R "$package/." "$producer/$package/"
-cp apm.yml apm.lock.yaml .gitignore "$producer/"
-(
-    cd "$producer"
-    apm install --frozen
-    cmp "$source_file" "$deployed"
-    git check-ignore -q "$deployed"
-    apm audit --ci
-)
-cmp apm.lock.yaml "$producer/apm.lock.yaml"
 
 cat > "$consumer/apm.yml" <<EOF
 name: test-consumer

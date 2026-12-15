@@ -1,6 +1,7 @@
 # Review ADR acceptance
 
-From the repository root, run `mise exec -- sh review-adr/tests/install.sh`.
+The [workspace check](../../verification/check-apm.sh) includes this
+consumer test. Run it alone with `mise exec -- sh review-adr/tests/install.sh`.
 The test uses Git, a POSIX shell and the [locked APM CLI](../../mise.lock).
 It creates temporary producer and consumer repositories, checks each
 deployment against the [source skill](../src/review-adr/.apm/skills/review-adr/SKILL.md)

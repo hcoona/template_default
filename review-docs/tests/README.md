@@ -1,0 +1,16 @@
+# Documentation review acceptance
+
+Use `$review-docs` to review one draft change at a time. Start from the
+[document rules](../../docs/01-governance/document-governance.md) and
+keep the originals unchanged. A finding should identify the passage,
+its effect on a reader and the smallest correction.
+
+| Draft change | Expected review |
+| --- | --- |
+| Require a reader to check out an obsolete revision to locate the current test suite. | Point to the [current owner](../../docs/02-architecture/repository-layout.md#project-placement). Remove the detour. |
+| Explain why a local package needs a distinct directory name, linking to the [APM collision](../../docs/02-architecture/apm-packages.md#source-and-consumer). | Keep the workaround while it prevents a missing deployment. |
+| Repeat the catalog rules in a setup guide and require directory names to match native IDs. | Show how a scoped Node.js name breaks this advice. Link to the [identity rule](../../docs/01-governance/project-classification.md#project-identity) instead. |
+| Attribute the proposed layer numbering to the human author of the [workflow discussion](../../docs/01-governance/traceability.md#from-intent-to-acceptance). | Distinguish the human goal from the assistant proposal. Correct the attribution in the draft. |
+| Cite the ownership model as proof that the installed CLI rejects path escapes. | Identify the [unverified boundary](../../eng/verification/README.md#coverage) and keep the claim as an acceptance case. |
+
+Check installation separately with the [workspace test](../../verification/check-apm.sh).

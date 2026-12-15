@@ -44,9 +44,9 @@ The [ownership models](verification/README.md) use TLC and run separately.
 
 ## Agent skills
 
-Run `mise exec -- apm install --frozen` to install the repository's
-`review-adr` skill. See [APM packages](docs/02-architecture/apm-packages.md)
-for authoring and reuse in another workspace.
+Run `mise exec -- apm install --frozen` to install the [review skills](docs/02-architecture/apm-packages.md).
+Use `$review-docs` to check whether readers can follow the current guidance
+and `$review-adr` to examine an architectural decision and its tradeoffs.
 
 ## Status
 

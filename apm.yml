@@ -4,3 +4,4 @@ targets: [agent-skills]
 dependencies:
     apm:
         - path: ./review-adr/src/review-adr
+        - path: ./review-docs/src/review-docs
