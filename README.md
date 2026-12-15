@@ -1,6 +1,6 @@
 # template_default
 
-A repository template for multiple projects and nested subprojects.
+A template for repositories with multiple projects and nested subprojects.
 
 ## Overview
 
@@ -10,26 +10,19 @@ Trace each guarantee through testing, acceptance and maintenance.
 
 ## Key Ideas
 
-- **Traceable decisions.** Link each business decision, architecture decision or rule to the [specific inputs that support it](docs/01-governance/traceability.md).
-- **Protected human inputs.** Treat original material as append-only apart from wording and typo corrections. Preserve each speaker's role in a [mixed conversation](docs/01-governance/traceability.md#a-mixed-conversation).
-- **Layered verification.** Define behavior and protocols before implementation. Record which inputs each [verification result](docs/01-governance/traceability.md#following-a-change) covers.
-- **Managed engineering CLI.** Develop and install `eng` as a software project under the same [governance rules](docs/01-governance/document-governance.md) as other projects.
+For any rule, a reviewer should be able to find [who proposed it](docs/01-governance/traceability.md#a-mixed-conversation),
+[why it was adopted](docs/02-architecture/adr/README.md) and
+[which revision was verified](docs/01-governance/traceability.md#following-a-change).
 
 ## Repository design
 
-- [Documentation guide](docs/README.md) explains how to find the applicable rules, trace their sources and record decisions.
-- [Repository layout](docs/02-architecture/repository-layout.md) describes where projects and tests belong.
-- [Project classification](docs/01-governance/project-classification.md) covers native project IDs, consumer commitments and how projects relate to releases and publishing.
-- [Architecture decision records](docs/02-architecture/adr/README.md) explain the choices behind the current design.
+To add a project, [classify it](docs/01-governance/project-classification.md)
+and [place its source and tests](docs/02-architecture/repository-layout.md).
+Use the [documentation guide](docs/README.md) to find the original inputs,
+current rules and decisions behind the design.
 
 ## Status
 
-The template currently provides the directory structure, document conventions
-and decision records. Project discovery through `eng`, hooks protecting human
-inputs, independent agent review of input changes and automated CI checks
-are planned work.
-
-The [initial goals](docs/00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1)
-and [tool choices](docs/00-human-input/2026-12-14_02_initial-tools-choices.md)
-describe the intended workflow. The [earlier discussion](docs/00-human-input/2026-12-14_01_tla-to-csharp-workflow.json)
-includes both human questions and agent proposals.
+The template provides the directory structure, document conventions and
+decision records. The engineering CLI (`eng`), hooks and CI checks are
+[planned work](docs/02-architecture/repository-layout.md#planned-automation).

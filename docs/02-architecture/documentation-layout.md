@@ -34,30 +34,17 @@ design can identify the transaction that makes the outcome final.
 
 ## Projects and tests
 
-Apply the [project placement rules](repository-layout.md#project-placement)
-recursively. A project inherits shared conventions and adds local documents
-where it has its own decisions or constraints. An illustrative library might
-use the following paths.
-
-```text
-src/public/lib/Clock.Core/
-    docs/03-requirements/
-    docs/05-design/
-    specs/
-    verification/
-tests/Clock.Core/
-```
-
-The library owns the acceptance criteria. Its tests can refer to those
-criteria through [stable references](../01-governance/traceability.md#identifiers-and-references).
-For a change spanning several projects, keep one authoritative description
-of the shared behavior and link the local responsibilities to it.
+Keep acceptance criteria in the owning project's `docs/06-acceptance/`.
+For example, a test of `Clock.Core` can reference a criterion by
+[stable ID](../01-governance/traceability.md#identifiers-and-references)
+even though the [test suite](repository-layout.md#project-placement)
+lives outside the library's source directory.
 
 ## Template ownership
 
 | Template | Authoritative location | How to reuse it |
 | --- | --- | --- |
-| Formal record | The corresponding repository document collection, such as the [ADR template](adr/0000-template.md) | Start a local record from the shared template. Record local additions in the collection's guide. |
+| Formal record | The repository's shared template for that collection, such as the [ADR template](adr/0000-template.md) | Inherit the template by reference. Create local records from it and document any extra fields in the local guide. |
 | Task aid | The authored skill's `templates/` directory | Use the skill's workflow to create working files such as a model or configuration. |
 | Generated configuration | The owning generator's inputs, including planned Pkl definitions | Change the input and regenerate the output. |
 

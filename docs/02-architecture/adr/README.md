@@ -15,27 +15,19 @@ details with the code or the relevant design.
 
 ## Writing a record
 
-1. Choose the scope that owns the decision using the
-   [documentation layout](../documentation-layout.md). Record a shared
-   decision once and link to it from the affected projects.
+1. Choose the [owning scope](../documentation-layout.md) and link to the
+   record from affected projects.
 2. Copy the [shared template](0000-template.md) into that scope's ADR
    directory as `NNNN-short-title.md`. Use the next unused local number,
    starting at `0001`. Reserve `0000` for the template. Resolve concurrent
    numbering collisions before merging and keep published numbers stable.
-3. Start with `Proposed`. Replace the prompts, explain the real alternatives
-   and tradeoffs, and identify the checks or observations that could expose
-   a violation. Follow the [source attribution rules](../../01-governance/traceability.md#recording-the-basis-for-a-decision).
-4. Add the link, title and status to the local index. On review, record the
-   disposition in the ADR and update the index and any affected current
-   rules in the same change. The ADR owns its status.
+3. Fill in the template using the [source attribution rules](../../01-governance/traceability.md#recording-the-basis-for-a-decision).
+4. Add the link, title and initial status to the local index.
 
 ## Revisiting a choice
 
-Follow the [decision lifecycle](../../01-governance/document-governance.md#maintaining-decisions-and-current-rules).
-For a replacement, keep the earlier decision in effect until the new one
-is accepted. Then mark the earlier record `Superseded` and link the pair
-in both directions. Use `Deprecated` when retiring a choice without a
-replacement. Preserve declined proposals as `Rejected` with the rationale.
+Apply the [decision lifecycle](../../01-governance/document-governance.md#maintaining-decisions-and-current-rules).
+The ADR owns its status. Update its index entry in the same change.
 
 ## Design references
 

@@ -1,16 +1,13 @@
 # Project classification
 
-For each independently governed project, determine its identity, audience
-and supported use. These three choices determine its
+Use the project's identity, audience and supported use to determine its
 [source and test paths](../02-architecture/repository-layout.md#project-paths).
 
 ## Project identity
 
-Each project has one stable, repository-wide Project ID. Read it from the
-native source project and use it to connect the project's requirements,
-source and tests. [ADR-0003](../02-architecture/adr/0003-use-native-project-identities.md)
-records the choice of identity. The table gives this template's mapping
-for each ecosystem.
+Each independently governed project has one stable Project ID connecting
+its requirements, source and tests. [ADR-0003](../02-architecture/adr/0003-use-native-project-identities.md)
+explains why the template uses native names. Apply the following mappings.
 
 | Ecosystem | Source of the Project ID | Example |
 | --- | --- | --- |
@@ -19,16 +16,11 @@ for each ecosystem.
 | Node.js | [`name`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#name) in `package.json`, including the scope | `@example/clock` |
 | Microsoft APM | Top-level [`name`](https://microsoft.github.io/apm/specs/openapm-v01/) in the authored package's `apm.yml` | `contract-review` |
 
-Identify the owning source project before applying a mapping. For example,
-a C# application can build helper libraries in the same workspace. Its
-application project file supplies the ID. Give a helper its own repository
-identity when it has its own governance boundary.
-
 ### Reviewing an identity
 
-1. Confirm there is one unambiguous native source project with a name.
-   This template requires a name even for unpublished Node.js projects
-   where the native tool permits omission.
+1. Identify one named source project. For a C# application with helper
+   libraries, use the application's project file. This template requires
+   a name even for unpublished Node.js projects where the tool permits omission.
 2. Resolve the ID using the ecosystem's rules. Check uniqueness across
    all project collections, ecosystems, visibility levels and kinds.
    Python's `Clock_Parser` and `clock.parser` both resolve to `clock-parser`.
@@ -54,24 +46,17 @@ identity when it has its own governance boundary.
 | `lib` | Depend on and integrate a supported API or module. | API compatibility, versioning, package contents and use from a consumer project. |
 | `apm` | Install a Microsoft APM bundle for its agent instructions, skills or other resources. | Bundle contents, installation and the behavior of the resources it exposes. |
 
-A CLI distributed through a package registry stays in `app` when execution
-is its supported use. An application with internal helper modules stays in
-`app`. Give a library its own project when consumers depend on it through an
-independently supported contract. This also applies to an application and an
-APM bundle with separate support commitments, even if they ship together.
-
-The repository engineering CLI `eng` has an internal audience and an
-installation and execution contract, so it belongs in `private/app`. A
-maintained APM bundle belongs in `apm` whether this repository installs it
-for its own use, supports installation by other repositories, or both. Use
-`public` when the project takes on that external support commitment.
+Give a helper library or APM bundle its own project when consumers rely
+on an independently supported contract, even if it ships with an application.
+A CLI distributed through a package registry stays in `app`. Develop and
+install the planned engineering CLI `eng` as a `private/app` project under
+the same governance rules as other software.
 
 ## Tests
 
 Group suites by the ID of the project that owns the behavior. For example,
-`Clock.Core.Tests.csproj` keeps its native name while exercising the
-`Clock.Core` library under `tests/Clock.Core/`. The library's support
-commitments determine which consumer scenarios to verify.
+`Clock.Core.Tests.csproj` keeps its native name while testing `Clock.Core`.
+The library's support commitments determine which consumer scenarios to verify.
 
 For a suite spanning multiple projects, identify the other projects it
 exercises in the suite's documentation or configuration. See
@@ -89,24 +74,16 @@ release workflow and its configuration format remain open.
 | Release | What ships together? | Contributing Project IDs and source revisions, selected artifacts and their versions. |
 | Publishing | Where does each artifact go? | The exact artifact, its distribution name, destination and channel. |
 
-A project can have no releases or contribute to several. One project can
-produce several artifacts, and one artifact can combine multiple projects.
-A release can group independently versioned artifacts. Publishing policy
-determines which of them to distribute, to which destinations and with what
-permissions. Project visibility and kind alone grant no publishing rights.
+A project can have no releases or contribute several artifacts. One
+artifact can combine multiple projects, and a release can group independently
+versioned artifacts. Publishing policy determines where each may be distributed.
+Visibility and kind alone grant no publishing rights.
 
-For example, `Clock.Core.csproj` has Project ID `Clock.Core`. Its NuGet
+For example, the `Clock.Core` project can publish under the NuGet
 [`PackageId`](https://learn.microsoft.com/en-us/nuget/reference/msbuild-targets#pack-target)
-could be `Example.Clock`. A release could include that package and a CLI
-from a second project, with the package going to a NuGet feed and the CLI
-archives going to a download page. Changing the feed or the package version
-leaves `tests/Clock.Core/` in place.
-
-A single native declaration can serve both purposes. For example, a Node.js
-project can use the same `package.json` for development and distribution.
-Changing its `name` then changes both identities. When a separate packaging
-manifest supplies the distribution name, only the source project's manifest
-determines the Project ID.
+`Example.Clock`. Changing that package ID preserves the Project ID. When a
+Node.js project uses a single `package.json` for source and distribution,
+changing `name` changes both identities.
 
 ## Sources
 

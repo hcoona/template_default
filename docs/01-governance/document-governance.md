@@ -39,15 +39,14 @@ references and identify the unresolved choice for the owner to decide.
 
 ## Maintaining decisions and current rules
 
-1. Identify the human requirement or existing constraint, its owner and the
-   affected scope. Label any interpretation or proposed change.
-2. For a consequential choice, record the alternatives, tradeoffs and how to
-   check the outcome. Use the [ADR process](../02-architecture/adr/README.md)
-   for architectural choices.
-3. Record the disposition and its basis. On acceptance, reflect the outcome
-   in the current rules, contracts or design and link them to the decision.
-4. When behavior changes, revisit the related checks and evidence. Keep the
-   historical rationale available to readers of older revisions.
+Maintain each current rule in one guide, contract or specification for its
+scope. Other documents can give a short summary and link to that section.
+Keep the original choice and its rationale in the decision record.
+
+Identify the owner and scope of a proposed change. Label interpretations
+and [record the basis for the choice](traceability.md#recording-the-basis-for-a-decision).
+For consequential choices, include tradeoffs and a way to check the outcome.
+Use the [ADR process](../02-architecture/adr/README.md) for architectural decisions.
 
 | Decision status | Meaning | Next status |
 | --- | --- | --- |
@@ -57,23 +56,22 @@ references and identify the unresolved choice for the owner to decide.
 | Deprecated | Retired without a replacement | Final |
 | Superseded | Replaced by a linked, accepted decision | Final |
 
-Keep the original choice and rationale in a decided record. Correct typos
-and maintain links and status in place. Write a new record for a material
-change. When replacing a decision, link both records and update the current
-rule and index together. A proposal leaves the existing decision in force.
+On acceptance, update the current rule and link it to the decision. Correct
+typos and maintain links and status in place. Propose a new record for a
+material change. The earlier decision stays in force until the replacement
+is accepted. Then mark it `Superseded`, link both records and update the
+rule and index together.
 
 Track adoption, implementation and verification separately. A team can
-accept a rule before tooling exists to enforce it. When evidence expires,
-the decision retains its status while the affected check needs a new run.
+accept a rule before tooling exists to enforce it. When behavior changes,
+[reassess the evidence](traceability.md#following-a-change) independently
+of the decision's status.
 
 ## Templates and automation
 
-The repository owns the shared template for each record type. Projects
-inherit it by reference and can document additional local requirements.
-Keep authoring instructions with the template and task-specific guidance in
-the relevant skill. Keep agent instructions short and point to the applicable
-rules. The [layout guide](../02-architecture/documentation-layout.md#template-ownership)
-identifies where each template belongs.
+Follow the [template ownership rules](../02-architecture/documentation-layout.md#template-ownership).
+Keep authoring prompts with the template, task-specific guidance in the
+relevant skill and pointers to the applicable rules in agent instructions.
 
 For future automation, put deterministic checks in `eng` and use the same
 checks from local hooks and CI. Reviewers judge whether a proposal preserves

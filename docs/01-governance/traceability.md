@@ -31,7 +31,7 @@ Use ordinary Markdown links with the relationship made explicit in the text.
 | Derived from | The source requirement or constraint and the part that applies. |
 | Informed by | An idea, alternative, analysis or external reference considered. |
 | Accepted by | Who adopted which choice, when, and where the decision was recorded. |
-| Supersedes | The earlier decision replaced by this one. Add a return link from the earlier record. |
+| Supersedes | The earlier decision replaced by this one under the [decision lifecycle](document-governance.md#maintaining-decisions-and-current-rules). |
 
 For a decision made outside the repository, link the review when available.
 Otherwise provide a dated, attributed summary with the scope of the decision
