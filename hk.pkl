@@ -12,7 +12,7 @@ local fileChecks = new Mapping<String, Step> {
         check = "pkl eval verification/adr-index.pkl"
     }
     ["project-catalog"] {
-        check = "pkl eval -f json projects.pkl"
+        check = "pkl eval -f json repoCatalog.pkl"
     }
 }
 

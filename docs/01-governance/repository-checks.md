@@ -23,7 +23,7 @@ The [index check](../../verification/adr-index.pkl) compares the
 [repository ADR index](../02-architecture/adr/README.md#index) with the
 number, filename, title and status of each record. It skips the template.
 
-The `project-catalog` check renders [projects.pkl](../../projects.pkl)
+The `project-catalog` check renders [repoCatalog.pkl](../../repoCatalog.pkl)
 in full so [Pkl constraints](../../verification/project-catalog/Catalog.pkl)
 apply to each entry. It covers the declaration shape, including required
 entry paths and declared contract values. The [catalog probes](../../verification/project-catalog/README.md)

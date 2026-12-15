@@ -2,14 +2,14 @@
 
 ## Project paths
 
-The root [projects.pkl](../../projects.pkl) lists the source projects and
+The root [repoCatalog.pkl](../../repoCatalog.pkl) lists the source projects and
 groups that the repository governs. Use a flat directory per project or
 group. Keep a group's members together. Directory names locate files.
 [Native project declarations](../01-governance/project-classification.md#project-identity)
 supply the IDs used across the repository.
 
 ```text
-projects.pkl
+repoCatalog.pkl
 review-adr/
     src/review-adr/apm.yml
     tests/install.sh
@@ -27,7 +27,7 @@ Register its owning `.csproj` when that file exists.
 ## Project placement
 
 1. Give each independently supported project one directory. In
-   [the catalog](../../projects.pkl), use its repository-relative path
+   [the catalog](../../repoCatalog.pkl), use its repository-relative path
    as a key under `projects`. For a group, put its path under `groups`
    and key each member by its path relative to the group.
 2. Set `entry` to the owning native declaration relative to the project.

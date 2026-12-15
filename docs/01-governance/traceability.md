@@ -14,7 +14,7 @@ and relevant heading for navigation. Choose the narrowest useful locator.
 | Conversation | File, message `id`, `role` and relevant section or passage. Include `channel` when it distinguishes progress from a final response. |
 | Decision | Owning scope and local record number, with a link to the record |
 | Project | [Native Project ID](project-classification.md#project-identity) and the registered entry for the revision under review |
-| Project Group | Group path in the [catalog](../../projects.pkl) at that revision. Keep the owner type explicit when a project has the same name. |
+| Project Group | Group path in the [catalog](../../repoCatalog.pkl) at that revision. Keep the owner type explicit when a project has the same name. |
 | Requirement, interface, model or test | Owning scope, stable requirement ID, operation, model action, property or test name as applicable |
 | Verification run | Check identifier, run or artifact reference and the inputs covered |
 

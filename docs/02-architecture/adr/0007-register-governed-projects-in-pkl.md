@@ -65,7 +65,7 @@ validation step. Both need native identity checks.
 
 ## Decision
 
-Use one [projects.pkl](../../../projects.pkl) at the repository root. Keep a group's member map
+Use one [repoCatalog.pkl](../../../repoCatalog.pkl) at the repository root. Keep a group's member map
 inline until it benefits from its own imported file. Each key locates a
 directory relative to its containing repository or group. Each project
 names the native entry that defines its repository-wide unique ID. A group
@@ -104,7 +104,7 @@ which contract exists.
 
 ## Confirmation
 
-Check the [catalog](../../../projects.pkl) against the
+Check the [catalog](../../../repoCatalog.pkl) against the
 [layout rules](../repository-layout.md#project-placement). Run the
 [catalog probes](../../../verification/project-catalog/README.md),
 [acceptance cases](../../06-acceptance/project-groups.md#group-005) and

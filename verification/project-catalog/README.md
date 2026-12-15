@@ -2,7 +2,7 @@
 
 These examples exercise [GROUP-005](../../docs/06-acceptance/project-groups.md#group-005)
 for [ADR-0007](../../docs/02-architecture/adr/0007-register-governed-projects-in-pkl.md).
-The [root catalog](../../projects.pkl) and the fictional example share the
+The [root catalog](../../repoCatalog.pkl) and the fictional example share the
 same type declarations.
 
 ## Reproduce the declaration check

@@ -1,7 +1,7 @@
 # Engineering CLI
 
 Which project owns [this installation test](../../review-adr/tests/install.sh)?
-The [catalog](../../projects.pkl) selects an authored package. The
+The [catalog](../../repoCatalog.pkl) selects an authored package. The
 workspace has its own manifest and installing the package creates
 additional copies. A contributor needs to distinguish the owner from
 these consumers.

@@ -16,7 +16,7 @@ For any rule, a reviewer should be able to find [who proposed it](docs/01-govern
 
 ## Repository design
 
-Register each governed source project in [projects.pkl](projects.pkl).
+Register each governed source project in [repoCatalog.pkl](repoCatalog.pkl).
 Use the [layout guide](docs/02-architecture/repository-layout.md) for
 project groups and tests, and [project classification](docs/01-governance/project-classification.md)
 for native identities and support commitments.

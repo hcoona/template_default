@@ -1,6 +1,6 @@
 # Project classification
 
-Use the [catalog](../../projects.pkl) to locate independently governed
+Use the [catalog](../../repoCatalog.pkl) to locate independently governed
 projects. Identify the native owner before selecting rules for its uses.
 
 ## Project identity

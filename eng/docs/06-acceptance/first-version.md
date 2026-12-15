@@ -1,7 +1,7 @@
 # First-version acceptance scenarios
 
 **Draft.** These outcomes await an implementation. Start with a checkout
-containing the [catalog](../../../projects.pkl), [authored package](../../../review-adr/src/review-adr/apm.yml),
+containing the [catalog](../../../repoCatalog.pkl), [authored package](../../../review-adr/src/review-adr/apm.yml),
 [test suite](../../../review-adr/tests/README.md) and [workspace manifest](../../../apm.yml).
 Vary one fact at a time.
 
