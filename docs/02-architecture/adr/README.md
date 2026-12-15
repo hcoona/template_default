@@ -12,6 +12,7 @@ details with the code or the relevant design.
 | [ADR-0001](0001-locate-tests-by-project-id.md) | Locate tests by native Project ID | Accepted |
 | [ADR-0002](0002-group-source-by-visibility-and-kind.md) | Group source projects by visibility and kind | Accepted |
 | [ADR-0003](0003-use-native-project-identities.md) | Use native project identities | Accepted |
+| [ADR-0004](0004-package-eng-as-a-dotnet-tool.md) | Package eng as a .NET 11 tool | Accepted |
 
 ## Writing a record
 

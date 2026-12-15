@@ -56,6 +56,30 @@ for the obligation to map formal documents to human inputs. Cite the first
 assistant response as a design influence on how to implement that mapping.
 The remaining three messages are progress updates.
 
+## From intent to acceptance
+
+The [initial idea](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1)
+calls for end-to-end development, including for `eng`. The following
+working sequence draws on sections 3–5 and 19 of the first assistant
+response identified [above](#a-mixed-conversation). The layer names
+describe work on one change. They do not prescribe a document per layer
+or a repository-wide sequence of milestones.
+
+| Layer | Question to answer for this change |
+| --- | --- |
+| L0 · Intent and constraints | What did the owner ask for or decide? Which suggestions and questions remain open? |
+| L1 · Requirements | What can a user observe? Give each guarantee an ID, assumptions, acceptance cases and a verification method. Include failures and prohibited outcomes. |
+| L2 · System behavior | Treat the system as a black box. Which outcomes and transitions are allowed? Check the properties against examples and counterexamples before choosing internals. |
+| L3–L5 · Architecture and refinement | Which components own each guarantee? How do their contracts and interactions preserve it, including under failure? |
+| L6–L8 · Design, implementation and verification | How does the code realize the verified behavior? Which checks relate the running implementation back to the requirements? |
+| L9 · Operation and feedback | What happened in use? Which assumptions, requirements and checks need another pass? |
+
+Choose verification to fit the guarantee. For example, use TLA+ to check
+the ordering of concurrent events and retries, and properties over input
+and output pairs for a deterministic mapping. A counterexample can change
+an earlier requirement. Keep unresolved choices visible when checking
+the parts that are already understood.
+
 ## Following a change
 
 Start from the requirement or decision. Follow links to the current rule,

@@ -31,6 +31,11 @@ checksum_source = "mise-versions"
 url = "https://github.com/microsoft/apm/releases/download/v0.40.3/apm-windows-x86_64.zip"
 url_api = "https://api.github.com/repos/microsoft/apm/releases/assets/879470439"
 
+[[tools.dotnet]]
+version = "11.0.101"
+backend = "core:dotnet"
+specifiers = ["11.0.101"]
+
 [[tools.hk]]
 version = "2.16.0"
 backend = "packslip:github.com/jdx/hk"

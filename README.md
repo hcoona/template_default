@@ -28,7 +28,7 @@ with [mise](https://mise.jdx.dev/) installed.
 
 ```sh
 mise trust mise.toml
-mise install --locked apm hk pkl
+mise install --locked apm dotnet hk pkl
 mise exec -- hk install --mise
 mise exec -- hk check --all
 ```

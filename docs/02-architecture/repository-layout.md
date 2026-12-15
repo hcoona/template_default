@@ -72,9 +72,9 @@ directory is still part of the template.
 
 ## Planned automation
 
-Project discovery in `eng` is intended to automate the
-[identity checks](../01-governance/project-classification.md#reviewing-an-identity)
-and report test suites without a source owner.
+The [eng requirements draft](../../src/private/app/eng/docs/03-requirements/first-version.md)
+applies the [identity checks](../01-governance/project-classification.md#reviewing-an-identity)
+and test ownership rules to project lookup and repository verification.
 
 Native tools own their manifests and lockfiles. The proposed Pkl design
 applies the repository baseline, role, visibility, kind, ecosystem and

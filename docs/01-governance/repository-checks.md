@@ -1,9 +1,12 @@
 # Repository checks
 
-Declare the stable version in [mise.toml](../../mise.toml). Use the major
+For tools declared in [mise.toml](../../mise.toml), use the major
 version for a stable SemVer release and the major and minor for a 0.x
-release. Keep exact versions and checksums in [mise.lock](../../mise.lock).
+release. Keep resolved versions and available checksums in [mise.lock](../../mise.lock).
 Use `mise lock --bump` to refresh the lock within the declared ranges.
+
+To upgrade the .NET SDK, change `sdk.version` in [global.json](../../global.json)
+and run `mise lock`. Review both files together.
 
 ## Before a commit
 
