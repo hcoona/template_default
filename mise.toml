@@ -7,4 +7,6 @@ lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
 [tools]
 apm = "0.40"
 hk = "2"
+java = "temurin-25"
 pkl = "0.33"
+"github:tlaplus/tlaplus" = { version = "1", asset_pattern = "tla2tools.jar" }
