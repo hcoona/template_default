@@ -4,10 +4,10 @@
 sets the two commands and the delivery format. The proposed guarantees
 below translate existing repository rules into observable outcomes.
 Evaluate each command on one stable checkout. A complete catalog can
-have zero projects. If it cannot be evaluated in full, the command
-cannot establish global uniqueness. Do not report a verified checkout
-or a positive owner from partial results. A known registration with
-a missing entry is a separate, local defect.
+have zero projects. If catalog evaluation fails or a read failure could
+hide a competing claim, neither command can establish uniqueness.
+Distinguish this from a registered entry that is known to be missing
+or invalid and supplies no usable ID.
 
 Use the [registered owners](../../../docs/02-architecture/repository-layout.md#project-placement)
 and their [local suites](../../../docs/01-governance/project-classification.md#tests).
@@ -25,10 +25,31 @@ remains discoverable. The entry determines the native ID even when the
 directory name differs. A test lookup identifies the same owner as its
 owning source or group.
 
-A lookup must never name a missing or ambiguous owner. An unresolved
-child cannot pass its tests to a parent. Exercising another project
-does not change test ownership. Check [paired lookups](../06-acceptance/first-version.md#eng-001)
-against known owners, including [installed copies](../../../docs/02-architecture/apm-packages.md#source-and-consumer).
+### Lookup outcomes
+
+For an ownership query, distinguish the answer for the path from the
+[checkout verdict](#eng-002).
+
+| Condition | Expected result |
+| --- | --- |
+| A competing claim could be hidden, or the requested owner is missing or ambiguous | Fail the lookup, give the reason and withhold the owner. |
+| The owner is unique, but a defect elsewhere fails project verification | Return the owner and its test root if present. The lookup succeeds with a warning identifying the unrelated defect. |
+| The owner is unique and the checkout passes project verification | Return the same local answer without a warning. |
+
+An unresolved child cannot pass its tests to a parent. Exercising another
+project does not change test ownership. A workspace manifest and a known
+[deployed copy](../../../docs/02-architecture/apm-packages.md#source-and-consumer)
+have identifiable roles without a project or group owner. Report that
+role for a direct query. An orphaned test is a lookup failure.
+
+### Guidance
+
+List authored `AGENTS.md` paths from the repository root down to the
+queried directory or file's parent. Include the suite's `README.md` for
+a test when present. Exclude sibling instructions and those inside
+installed copies. Report the locations without running skills, hooks
+or review tasks. Check the
+[paired lookups and guidance cases](../06-acceptance/first-version.md#eng-001).
 
 ## ENG-002
 
@@ -60,11 +81,8 @@ in a clean environment.
 
 ## Open questions
 
-- With a complete catalog and an unrelated ownerless suite, should ENG-001
-  return a valid local answer, include a warning, or fail? ENG-002 must
-  still report the orphan.
-- What context belongs to a shared path such as the root `apm.yml`?
-  Beyond a suite's own instructions, which guidance applies to a lookup?
+- Which other shared paths and guidance sources should ENG-001 recognize
+  beyond the [initial cases](#guidance)?
 - Which native formats should the first implementation support? How
   should it distinguish a helper from a candidate needing review, and
   how should it find orphan test roots outside known scopes?

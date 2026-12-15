@@ -13,6 +13,9 @@ Compare `eng context review-adr/src/review-adr/apm.yml` with
 | Case | Expected observation |
 | --- | --- |
 | Source and test | Both identify project `review-adr` and `review-adr/tests/`. The test lookup points to the suite's `README.md`. |
+| Add `AGENTS.md` in `review-adr/`, its `tests/` and `review-docs/` | Both queries list the root and `review-adr/` instructions in order. Only the test query adds the suite instructions. Neither lists the sibling's instructions. |
+| Query the workspace `apm.yml` directly | Identify the workspace manifest and root guidance. Return no project or group owner. |
+| Query `.agents/skills/review-adr/apm.yml` after installation | Identify a deployed copy. Return no source owner. Exclude any instructions bundled in that copy. |
 | Remove the suite | The package still has an owner and no existing suite. |
 | Fail to evaluate the catalog after reading an apparently valid entry | Do not name an owner. A later declaration could invalidate uniqueness. |
 | Change the native name without moving any files | The source and suite both follow the new ID. |
@@ -27,6 +30,21 @@ both projects under `Checkout/Orders/tests/` belong to Orders. The
 end-to-end suite under `Checkout/tests/` belongs to the group even if a
 member's native ID is also `Checkout`. Breaking a child entry must never
 attribute its suite to the group.
+
+### Local answer and checkout verdict
+
+Run both lookups above and `eng verify projects` on the same checkout.
+Start each row from the original example. Check the warning separately
+from the lookup result and the verification verdict.
+
+| Variation | Both `review-adr` lookups | Project verification |
+| --- | --- | --- |
+| No changes | Return the owner and test root without a warning. | Pass. |
+| Remove the registered `review-docs` manifest, keeping its registration | Return the same answer and warn about the missing entry. | Fail and identify the missing entry. |
+| Keep the `review-docs` manifest readable but remove its required name | Return the same answer and warn about the invalid declaration. | Fail and identify the missing name. |
+| Add `Unowned/tests/test_example.py` | Return the same answer and warn about the orphan. Querying the orphan itself must fail. | Fail and identify the test root. |
+| Give `review-docs` the native ID `review-adr` | Fail without an owner because the ID is ambiguous. | Fail and identify both claims. |
+| A read error leaves the second project's ID unknown | Fail without an owner because the second claim cannot be ruled out. | Fail and identify the unreadable input. |
 
 ## ENG-002
 

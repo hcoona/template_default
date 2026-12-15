@@ -42,6 +42,8 @@ def tla_jar() -> Path:
         ("eng", "CheckOwnership", "IgnoreMissingEntry", "VerificationMatchesRules"),
         ("eng", "CheckOwnership", "RequireTests", "VerificationMatchesRules"),
         ("eng", "CheckOwnership", "HideTestRoots", "PairedLookups"),
+        ("eng", "CheckOwnership", "RejectOnMissingEntry", "PairedLookups"),
+        ("eng", "CheckOwnership", "OmitOrphanWarning", "WarningsMatch"),
     ],
 )
 def test_tlc(

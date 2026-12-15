@@ -1,10 +1,10 @@
 -------------------------- MODULE ProjectOwnership --------------------------
 EXTENDS FiniteSets
 
-\* complete means the whole catalog is available. On a read failure,
-\* the observed scopes may be empty or partial and cannot prove uniqueness.
+\* complete means the catalog and all potential identity claims are known.
+\* A read failure can hide a claim even if some scopes are visible.
 \* A registration has a distinct slot, a root, and a typed identity.
-\* The empty ID represents a registered project with no usable native entry.
+\* The empty ID means a known absence of a usable native entry.
 \* A test root is represented by the directory immediately above tests/.
 Unresolved(scopes) == {s \in scopes : s.id = ""}
 
@@ -16,7 +16,6 @@ Conflicts(scopes) ==
            /\ s.id # ""}
 
 \* ENG-001. A positive answer needs a unique registration and identity.
-\* On an unrelated error the command can still withhold this answer.
 PossibleOwners(complete, scopes, root) ==
     IF complete
     THEN {s \in scopes : s.root = root} \ (Unresolved(scopes) \cup Conflicts(scopes))
@@ -32,4 +31,11 @@ Passes(complete, scopes, testRoots) ==
     /\ Unresolved(scopes) = {}
     /\ Conflicts(scopes) = {}
     /\ Orphans(scopes, testRoots) = {}
+
+\* ENG-001. For an ownership query the empty set means lookup failure.
+\* A defect elsewhere changes the warning, preserving the local answer.
+Context(complete, scopes, testRoots, root) ==
+    LET found == PossibleOwners(complete, scopes, root)
+    IN [owners |-> found,
+        warning |-> found # {} /\ ~Passes(complete, scopes, testRoots)]
 =============================================================================

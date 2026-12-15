@@ -35,30 +35,39 @@ Next ==
 
 Identity(s) == <<s.kind, s.id>>
 
-NoFalseOwner ==
-    \A root \in Roots :
-        \A s \in PossibleOwners(complete, scopes, root) :
-            /\ complete
-            /\ s.id # ""
-            /\ {t \in scopes : t.root = root} = {s}
-            /\ {t \in scopes : Identity(t) = Identity(s)} = {s}
-
-VerificationMatchesRules ==
-    Passes(complete, scopes, testRoots) <=>
+\* Derive the expected answer directly from the registrations.
+ExpectedOwners(root) ==
+    {s \in scopes :
         /\ complete
-        /\ \A s \in scopes : s.id # ""
-        /\ Cardinality({s.root : s \in scopes}) = Cardinality(scopes)
-        /\ Cardinality({Identity(s) : s \in scopes}) = Cardinality(scopes)
-        /\ \A root \in testRoots : \E s \in scopes : s.root = root
+        /\ s.root = root
+        /\ s.id # ""
+        /\ {t \in scopes : t.root = root} = {s}
+        /\ {t \in scopes : Identity(t) = Identity(s)} = {s}}
+
+Answer(root) == Context(complete, scopes, testRoots, root)
+
+NoFalseOwner ==
+    \A root \in Roots : Answer(root).owners \subseteq ExpectedOwners(root)
+
+ExpectedPass ==
+    /\ complete
+    /\ \A s \in scopes : s.id # ""
+    /\ Cardinality({s.root : s \in scopes}) = Cardinality(scopes)
+    /\ Cardinality({Identity(s) : s \in scopes}) = Cardinality(scopes)
+    /\ \A root \in testRoots : \E s \in scopes : s.root = root
+
+VerificationMatchesRules == Passes(complete, scopes, testRoots) <=> ExpectedPass
 
 PairedLookups ==
-    Passes(complete, scopes, testRoots) =>
-        /\ \A root \in testRoots :
-            \E s \in scopes : PossibleOwners(complete, scopes, root) = {s}
-        /\ \A s \in scopes :
-            /\ PossibleOwners(complete, scopes, s.root) = {s}
+    \A s \in scopes :
+        s \in ExpectedOwners(s.root) =>
+            /\ Answer(s.root).owners = {s}
             /\ SourceTestRoots(s, testRoots) =
-                {root \in testRoots : PossibleOwners(complete, scopes, root) = {s}}
+                {root \in testRoots : Answer(root).owners = {s}}
+
+WarningsMatch ==
+    \A root \in Roots :
+        Answer(root).warning <=> (ExpectedOwners(root) # {} /\ ~ExpectedPass)
 
 \* Mutations checked by separate negative configurations.
 MatchPathAsId(ready, ss, root) == {s \in ss : ready /\ s.id = root}
@@ -81,4 +90,12 @@ RequireTests(ready, ss, ts) ==
     /\ ts = {s.root : s \in ss}
 
 HideTestRoots(s, ts) == {}
+
+RejectOnMissingEntry(ready, ss, ts, root) ==
+    LET found == PossibleOwners(ready /\ Unresolved(ss) = {}, ss, root)
+    IN [owners |-> found, warning |-> found # {} /\ ~Passes(ready, ss, ts)]
+
+OmitOrphanWarning(ready, ss, ts, root) ==
+    LET found == PossibleOwners(ready, ss, root)
+    IN [owners |-> found, warning |-> found # {} /\ ~Passes(ready, ss, {})]
 =============================================================================
