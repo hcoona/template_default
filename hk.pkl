@@ -11,6 +11,9 @@ local fileChecks = new Mapping<String, Step> {
     ["adr-index"] {
         check = "pkl eval verification/adr-index.pkl"
     }
+    ["project-catalog"] {
+        check = "pkl eval -f json projects.pkl"
+    }
 }
 
 hooks {
