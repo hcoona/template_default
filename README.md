@@ -21,8 +21,25 @@ and [place its source and tests](docs/02-architecture/repository-layout.md).
 Use the [documentation guide](docs/README.md) to find the original inputs,
 current rules and decisions behind the design.
 
+## Local checks
+
+From the repository root, review the configuration and run these commands
+with [mise](https://mise.jdx.dev/) installed.
+
+```sh
+mise trust mise.toml
+mise install --locked hk pkl
+mise exec -- hk install --mise
+mise exec -- hk check --all
+```
+
+The hooks check staged files and the commit message. To check a saved
+message, run `mise exec -- hk run commit-msg <file>`. See
+[repository checks](docs/01-governance/repository-checks.md) for coverage
+and the parts that still need review.
+
 ## Status
 
 The template provides the directory structure, document conventions and
-decision records. The engineering CLI (`eng`), hooks and CI checks are
+decision records. The engineering CLI (`eng`) and CI integration are
 [planned work](docs/02-architecture/repository-layout.md#planned-automation).

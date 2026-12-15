@@ -1,0 +1,37 @@
+amends "hk:/Config.pkl"
+
+import "hk:/Builtins.pkl"
+
+local fileChecks = new Mapping<String, Step> {
+    ["conflict-markers"] = Builtins.check_merge_conflict
+    ["trailing-whitespace"] = Builtins.trailing_whitespace
+    ["final-newline"] = (Builtins.newlines) {
+        exclude = List("**/.gitkeep")
+    }
+    ["adr-index"] {
+        check = "pkl eval verification/adr-index.pkl"
+    }
+}
+
+hooks {
+    ["check"] {
+        steps = fileChecks
+    }
+    ["pre-commit"] {
+        fix = false
+        stage = false
+        stash = "git"
+        steps = fileChecks
+    }
+    ["commit-msg"] {
+        steps {
+            ["conventional-commit"] = Builtins.check_conventional_commit
+            ["title-case"] {
+                depends = List("conventional-commit")
+                check = new Command {
+                    argv = List("pkl", "eval", "-p", "file={{commit_msg_file}}", "verification/commit-title.pkl")
+                }
+            }
+        }
+    }
+}

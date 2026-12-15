@@ -1,5 +1,8 @@
 *.md text eol=auto
 *.json text eol=auto
+*.pkl text eol=lf
+*.toml text eol=lf
+mise.lock text eol=lf
 .gitattributes text eol=lf
 .gitignore text eol=lf
 .gitkeep text eol=lf
