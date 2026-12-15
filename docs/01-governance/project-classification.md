@@ -22,7 +22,8 @@ explains why the template uses native names. Apply the following mappings.
    libraries, use the application's project file. This template requires
    a name even for unpublished Node.js projects where the tool permits omission.
 2. Resolve the ID using the ecosystem's rules. Check uniqueness across
-   all project collections, ecosystems, visibility levels and kinds.
+   all [layout roots](../02-architecture/repository-layout.md#project-paths),
+   ecosystems, visibility levels and kinds.
    Python's `Clock_Parser` and `clock.parser` both resolve to `clock-parser`.
 3. Compare the ID with the source and test paths. Check for collisions on
    case-insensitive file systems, including paths for future test suites.

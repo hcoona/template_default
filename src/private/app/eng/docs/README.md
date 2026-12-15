@@ -25,6 +25,7 @@ find the owner and check whether the repository respects that ownership.
 The [development workflow](../../../../../docs/01-governance/traceability.md#from-intent-to-acceptance)
 applies to the tool itself. The [first-version requirements](03-requirements/first-version.md)
 and [acceptance scenarios](06-acceptance/first-version.md) are L1 drafts.
-The next step is to check the observable behavior of project lookup and
-verification against those scenarios, including cases where they could
-disagree. There is no CLI implementation or acceptance result yet.
+The [L2 ownership model](../specs/ProjectOwnership.tla) covers the
+relationship between project lookup and verification on a stable checkout.
+See the [model checks](../verification/README.md) for the properties,
+counterexamples and limits. CLI implementation and acceptance are pending.

@@ -8,5 +8,6 @@
 | Check files and commit messages | [Repository checks](01-governance/repository-checks.md) |
 | Attribute a claim or check its evidence | [Traceability](01-governance/traceability.md), including a [mixed conversation example](01-governance/traceability.md#a-mixed-conversation) |
 | Identify a project or determine which consumer commitments apply | [Project classification](01-governance/project-classification.md) |
+| Review ownership of shared requirements, models and tests | [Project groups (draft)](03-requirements/project-groups.md) |
 | Place code, tests, specifications or documentation | [Architecture](02-architecture/README.md) |
 | Look up a design choice or propose a new one | [Architecture decision records](02-architecture/adr/README.md) |

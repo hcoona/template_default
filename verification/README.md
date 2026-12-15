@@ -1,0 +1,55 @@
+# Ownership checks
+
+## Run from the repository root
+
+```sh
+mise install --locked java github:tlaplus/tlaplus
+mise exec -- sh verification/check-ownership.sh
+```
+
+The [runner](check-ownership.sh) checks the two finite models below.
+It requires TLC to exhaust each ordinary configuration's state space
+and each deliberately faulty configuration to fail on the named invariant.
+
+## Project groups
+
+The [group model](../specs/ProjectGroups.tla) separates direct membership,
+the owner of a requirement and the projects exercised by a test. It
+assumes that each test project in the example has one governing scope.
+
+| Draft requirement | Property | Error exposed by the negative case |
+| --- | --- | --- |
+| [GROUP-001](../docs/03-requirements/project-groups.md#group-001) | `DirectMembership` checks both lookup directions and flags competing claims. | [AllowTwoGroups](AllowTwoGroups.cfg) silently accepts two direct groups. |
+| [GROUP-002](../docs/03-requirements/project-groups.md#group-002) | `SharedRequirement` links participants to a shared requirement and distinguishes the checks for each guarantee. | [MatchParticipants](MatchParticipants.cfg) assigns the same checks to distinct requirements with identical participants. |
+| [GROUP-003](../docs/03-requirements/project-groups.md#group-003) | `OwnershipAndCoverage` compares tests owned by a scope with tests exercising a project. | [OwnershipAsCoverage](OwnershipAsCoverage.cfg) misses checks of Billing owned by Orders and Checkout. |
+| [GROUP-004](../docs/03-requirements/project-groups.md#group-004) | `NestedScopes` checks local ownership and group membership across nested project boundaries. | [FallBackToParent](FallBackToParent.cfg) attributes an unresolved child's tests to its parent. |
+
+[CheckProjectGroups](CheckProjectGroups.tla) varies the ten possible direct
+membership claims for five projects and two groups, plus the presence of
+each of the [three example test projects](../docs/06-acceptance/project-groups.md#group-003).
+The [ordinary configuration](CheckProjectGroups.cfg) covers
+`2^10 × 2^3 = 8,192` states, including invalid membership claims.
+
+For each unambiguous placement of `Orders`, `NestedScopes` checks a
+hypothetical child named `Rules` and, when grouped, a child with the
+group's name. It tries each with and without a resolved child declaration.
+These are assertions on the same states. They assume the boundaries have
+already been identified. See the [native tool probes](project-layout.md)
+for separate observations about build and package inputs.
+
+The model checks the links to the paid-order requirement. Payment
+processing, nested groups, arbitrary nesting depth, path discovery and
+mixed ownership within one test project are outside its scope.
+
+## Project discovery
+
+The [catalog probes](project-catalog/README.md) compare ways to identify
+owners for [GROUP-005](../docs/03-requirements/project-groups.md#group-005).
+Run the Pkl example separately. The models assume the source declarations
+have already been identified.
+
+## Project locations
+
+The [eng model](../src/private/app/eng/verification/README.md) checks
+native identity and project-owned test roots in a repository with two
+layout roots. It makes no assumptions about project group membership.

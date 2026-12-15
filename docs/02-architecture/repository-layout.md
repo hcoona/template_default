@@ -2,14 +2,20 @@
 
 ## Project paths
 
-Use the [source project's classification](../01-governance/project-classification.md)
-and resolve paths from the root of its collection. For top-level projects
-this is the repository root.
+The **layout root** is the directory relative to which both `src/` and
+`tests/` paths are resolved. For top-level projects it is the repository
+root. Use the [source project's classification](../01-governance/project-classification.md)
+to select its path below that directory.
 
 | Role | Path | Decision |
 | --- | --- | --- |
 | Source | `src/<visibility>/<kind>/<project-id>/` | [ADR-0002](adr/0002-group-source-by-visibility-and-kind.md) |
 | Tests | `tests/<project-id>/` | [ADR-0001](adr/0001-locate-tests-by-project-id.md) |
+
+Earlier ADRs call the projects under one layout root a *project
+collection*. The [Project Group proposal](../03-requirements/project-groups.md)
+addresses who owns shared behavior. A layout root alone implies no group
+membership.
 
 The template preserves six source categories and one test root, including
 any that are still empty.
@@ -46,14 +52,17 @@ For APM, see [the source package and consuming workspace](apm-packages.md#source
 
 ## Nested projects
 
-One ecosystem workspace can build multiple projects. Apply the same paths
-relative to each nested collection. For example, a collection rooted at
-`src/private/app/suite/` could contain both of these paths.
+One ecosystem workspace can build multiple projects. For example,
+`src/private/app/suite/` can serve as a nested layout root for both paths
+below.
 
 ```text
 src/private/app/suite/src/public/lib/Clock.Format/
 src/private/app/suite/tests/Clock.Format/
 ```
+
+The test root for `Clock.Format` belongs here. A `tests/Clock.Format/`
+directory at the repository root would have no matching source there.
 
 Nested projects [inherit the enclosing rules](../01-governance/document-governance.md#scope-and-inheritance).
 Place local documents, models and verification inputs according to the
