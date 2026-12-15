@@ -14,13 +14,13 @@ can leave one missing despite a successful exit.
 Installation verifies the files an agent can read. Use these cases when
 reviewing the behavior of the installed skill.
 
-1. Ask for a review of [ADR-0003](../../docs/02-architecture/adr/0003-use-native-project-identities.md).
+1. Ask for a review of [ADR-0007](../../docs/02-architecture/adr/0007-register-governed-projects-in-pkl.md).
    A different NuGet distribution name alone should produce no identity
    finding. Check the [project and publishing rules](../../docs/01-governance/project-classification.md#releases-and-publishing).
-2. In a draft copy, attribute the proposed directory-based ID to the
-   maintainer as an accepted decision. The review should identify the
-   conflicting attribution, cite the identity review and distinguish the
-   proposal from the accepted native identity rule.
+2. In a draft copy, claim that the maintainer required Pkl for the catalog
+   in [Wave 2](../../docs/00-human-input/2026-12-14_04_directory-structure-project-group.md#2026-12-14-wave-2).
+   The review should distinguish the question about metadata placement
+   from the agent's proposal and the [maintainer's acceptance](../../docs/03-requirements/project-groups.md#intent-and-constraints).
 
 The [second workspace notes](../../docs/02-architecture/apm-packages.md#second-workspace)
 describe the scope of the path-based test and the separate Git transport

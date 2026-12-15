@@ -9,13 +9,21 @@ details with the code or the relevant design.
 
 | Record | Decision | Status |
 | --- | --- | --- |
-| [ADR-0001](0001-locate-tests-by-project-id.md) | Locate tests by native Project ID | Superseded |
-| [ADR-0002](0002-group-source-by-visibility-and-kind.md) | Group source projects by visibility and kind | Superseded |
-| [ADR-0003](0003-use-native-project-identities.md) | Use native project identities | Superseded |
 | [ADR-0004](0004-package-eng-as-a-dotnet-tool.md) | Package eng as a .NET 11 tool | Accepted |
 | [ADR-0005](0005-keep-tests-with-their-owner.md) | Keep tests with their owner | Accepted |
 | [ADR-0006](0006-select-the-initial-ecosystem-toolchains.md) | Select the initial ecosystem toolchains | Accepted |
 | [ADR-0007](0007-register-governed-projects-in-pkl.md) | Register governed projects in Pkl | Accepted |
+
+<details>
+<summary>Superseded decisions</summary>
+
+| Record | Decision | Status |
+| --- | --- | --- |
+| [ADR-0001](0001-locate-tests-by-project-id.md) | Locate tests by native Project ID | Superseded |
+| [ADR-0002](0002-group-source-by-visibility-and-kind.md) | Group source projects by visibility and kind | Superseded |
+| [ADR-0003](0003-use-native-project-identities.md) | Use native project identities | Superseded |
+
+</details>
 
 ## Writing a record
 
@@ -35,8 +43,7 @@ The ADR owns its status. Update its index entry in the same change.
 
 ## Design references
 
-The [documentation review](../../01-governance/document-governance.md#documentation-review)
-selected ADRs as the first record type. The index and workflow draw on
+The index and workflow draw on
 [Helix's ADR guide](https://github.com/jm424/helix/blob/82600879ce026c967eada162b9380021270009f5/docs/adr/README.md)
 and [template](https://github.com/jm424/helix/blob/82600879ce026c967eada162b9380021270009f5/docs/adr/0000-template.md).
 The [MADR template](https://github.com/adr/madr/blob/4.0.0/template/adr-template.md)

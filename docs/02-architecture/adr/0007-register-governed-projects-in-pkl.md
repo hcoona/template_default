@@ -21,22 +21,20 @@ their direct groups and the support commitments used to select shared rules.
 [Initial idea, Wave 2](../../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-2)
 raises audience, source versus test and supported use as potential policy
 inputs. [Tool choices, Waves 2 and 3](../../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-2)
-calls for Pkl generation and governed APM skills in source. The
-[chat review summary](../../03-requirements/project-groups.md#intent-and-constraints)
-records the flat layout example and the latitude to use metadata.
+calls for Pkl generation and governed APM skills in source.
+[Directory structure, Wave 2](../../00-human-input/2026-12-14_04_directory-structure-project-group.md#2026-12-14-wave-2)
+raises the option of maintaining metadata independently of paths.
 
 ### Prior decisions and constraints
 
-[ADR-0002](0002-group-source-by-visibility-and-kind.md) encoded two
-classifications in paths. [ADR-0003](0003-use-native-project-identities.md)
-established native identity and uniqueness. [GROUP-005](../../03-requirements/project-groups.md#group-005)
-proposes independent discovery and policy selection.
+[GROUP-005](../../03-requirements/project-groups.md#group-005) requires
+a reviewer to distinguish independent projects from helpers and to select
+policy per supported use.
 
 ### Agent proposals and research
 
-The agent proposed a typed catalog after comparing
-[the same sample projects](../../../verification/project-catalog/README.md)
-with different declarations. [Pkl type constraints](https://pkl-lang.org/main/current/language-reference/index.html#type-constraints)
+The agent proposed a typed catalog for the [sample projects](../../../verification/project-catalog/README.md).
+[Pkl type constraints](https://pkl-lang.org/main/current/language-reference/index.html#type-constraints)
 support checking the input shape during evaluation.
 
 ## Context
@@ -122,7 +120,4 @@ policy coverage still need end-to-end checks.
 ## Supersession
 
 This supersedes [ADR-0002](0002-group-source-by-visibility-and-kind.md)
-and [ADR-0003](0003-use-native-project-identities.md). It carries forward
-repository-wide uniqueness and native Project IDs. It retires classification
-directories and the requirement that a path reproduce its Project ID.
-[ADR-0005](0005-keep-tests-with-their-owner.md) records test placement.
+and [ADR-0003](0003-use-native-project-identities.md).

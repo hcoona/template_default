@@ -32,9 +32,8 @@ locally. The local installation tests below address that question.
 
 ### Prior decisions and constraints
 
-The [project classification](../../01-governance/project-classification.md#delivery-contract)
-places `eng` under `private/app`. Apply the
-[dependency version policy](../../00-human-input/2026-12-14_03_dependency-version-management.md)
+`eng` is a [private application](../../01-governance/project-classification.md#delivery-contract).
+Apply the [dependency version policy](../../00-human-input/2026-12-14_03_dependency-version-management.md)
 to its SDK and package dependencies.
 
 ### Agent proposals and research
@@ -93,35 +92,16 @@ against its packaged executable. This check awaits an implementation.
 
 **Prototype observations**
 
-On 2026-12-15, temporary Linux x64 prototypes used the `review-adr` package
-and test paths from revision `59e1064`. The runs used SDK 11.0.101 with
-YamlDotNet 18.1.1, Python 3.14.10 and uv 0.13.13 with PyYAML 6.0.5, and
-Node.js 26.13.1 and pnpm 12.26.0 with yaml 2.9.1.
-
-All three detected a name mismatch, duplicate project and unowned suite,
-and allowed a project with no suite. The probes covered packaging and a
-single APM collection. CLI acceptance remains open.
-
-With both SDKs installed, a mise-only selection of 11.0.100 let the CLI
-and MSBuild use 11.0.101. A project-level `global.json` only corrected
-commands started inside the project. This is why the SDK selection lives
-at the root.
-
-To test build freshness, change the output string and keep the package
-version fixed. The following results apply to the installation methods
-tested here.
-
-| Command or operation | Observed result |
-| --- | --- |
-| Rebuild the .NET tool at 0.1.0 and run `dotnet tool install` or `update` with the original `--tool-path` | Both kept the old output. Even with `--no-http-cache`, the update reported the version was already installed. |
-| Install the rebuilt 0.1.0 into an empty directory, or uninstall and reinstall at the original path | Both ran the changed build. Updating directly to a local 0.1.1 also ran the changed build. |
-| `uv sync --locked --no-editable` in the existing environment | Kept the old output. Installing the rebuilt wheel from a new path ran the changed build. |
-| `pnpm install --frozen-lockfile` after replacing the tarball | Rejected the integrity mismatch. A fresh consumer with a new lock ran the changed build. |
+In an isolated Linux x64 prototype with SDK 11.0.101, reinstalling or
+updating version 0.1.0 in place kept the installed build. Installing the
+rebuilt package into an empty tool directory or uninstalling first ran the
+changed build. Distinguish the builds by their output, even when the
+installer reports success.
 
 ## Related artifacts
 
 - [Engineering CLI scope and requirements](../../../eng/docs/README.md)
-- [Native project identities](0003-use-native-project-identities.md)
+- [SDK selection](../../01-governance/repository-checks.md)
 
 ## Supersession
 

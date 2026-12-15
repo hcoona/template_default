@@ -17,6 +17,8 @@ record the basis for a claim and the evidence that supports it.
 ### Original input
 
 Preserve source material in `00-human-input/` with its authorship intact.
+[Initial idea, Wave 3](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-3)
+explicitly calls out the mixed authorship of the workflow export.
 A conversation export can contain requests, suggestions, progress messages
 and decisions. Attribute each claim to its message. A human endorsement
 applies to the points it covers. Keep qualifications and later corrections
@@ -41,7 +43,12 @@ references and identify the unresolved choice for the owner to decide.
 
 Maintain each current rule in one guide, contract or specification for its
 scope. Other documents can give a short summary and link to that section.
-Keep the original choice and its rationale in the decision record.
+Keep the choice and its rationale in the decision record.
+
+Write for the current checkout. Readers should need the source material
+only to check intent, rationale or evidence. Leave superseded instructions
+and change summaries in Git history. Keep migration notes and workarounds
+only while a supported case depends on them.
 
 Identify the owner and scope of a proposed change. Label interpretations
 and [record the basis for the choice](traceability.md#recording-the-basis-for-a-decision).
@@ -83,11 +90,3 @@ verification strength should call out their effect on existing guarantees.
 - **Derived from** [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1), items 2–4 on formal documents, mappings and protection of human inputs.
 - **Derived from** [Tool choices, Wave 1](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-1) on shared local and CI checks and [Wave 3](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-3) on managed skills.
 - **Informed by** the [workflow discussion](../00-human-input/2026-12-14_01_tla-to-csharp-workflow.json), final assistant response `9a09e9e8-9c75-5ff8-b220-8851a753db17`, sections 1, 2 and 9 on rule placement and independent review.
-
-### Documentation review
-
-Agent summary of the maintainer's 2026-12-15 review in chat. The maintainer
-explicitly distinguished human messages from agent output in the earlier
-export and agreed to proceed with governance, traceability and layout
-guidance, using ADRs as the first record type. The detailed conventions
-here implement that direction.

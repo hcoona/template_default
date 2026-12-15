@@ -9,7 +9,7 @@
 - [APM packages](apm-packages.md) shows how a workspace consumes authored
   skills and keeps its installed copies in sync.
 
-## Decision history
+## Decision rationale
 
 Use the [ADR index](adr/README.md#index) to find the status, rationale
 and tradeoffs behind each choice.

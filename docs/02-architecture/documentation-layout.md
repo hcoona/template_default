@@ -17,7 +17,7 @@ browsing and allow a change to touch several layers together.
 | `docs/00-human-input/` | Original notes and source material with [authorship preserved](../01-governance/document-governance.md#original-input) |
 | `docs/01-governance/` | Business decisions, repository policies, engineering rules and operational responsibilities |
 | `docs/02-architecture/` | Current boundaries, dependencies, assumptions and system design |
-| `docs/02-architecture/adr/` | [Architectural choices and their history](adr/README.md) |
+| `docs/02-architecture/adr/` | [Architectural decisions and rationale](adr/README.md) |
 | `docs/03-requirements/` | Observable behavior, quality targets, prohibited outcomes and assumptions |
 | `docs/04-contracts/` | Interface semantics, compatibility rules and links to native schemas and behavioral specifications |
 | `docs/05-design/` | How the implementation represents the model, including atomicity, failure handling and recovery |
@@ -54,6 +54,6 @@ out of record counts and status checks.
 
 ## Sources
 
-- **Derived from** [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1), items 2–3, and the [documentation review](../01-governance/document-governance.md#documentation-review).
+- **Derived from** [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1), items 2–3 on organizing formal documents and tracing their sources.
 - **Derived from** [Tool choices, Wave 2](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-2) on generated configuration and [Wave 3](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-3) on authored APM skills.
 - **Informed by** two final assistant responses in the [workflow export](../00-human-input/2026-12-14_01_tla-to-csharp-workflow.json). Message `c703d10f-a3e2-52d2-9c2f-6390b17f9144` discusses separate specifications and implementation design in sections 2.1, 8 and 18. Message `9a09e9e8-9c75-5ff8-b220-8851a753db17` proposes organizing by component and keeping task aids with skills in sections 3 and 5.2.

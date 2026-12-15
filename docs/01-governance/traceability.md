@@ -13,7 +13,8 @@ and relevant heading for navigation. Choose the narrowest useful locator.
 | Human note | Relative link to the file and Wave, plus the item or specific statement |
 | Conversation | File, message `id`, `role` and relevant section or passage. Include `channel` when it distinguishes progress from a final response. |
 | Decision | Owning scope and local record number, with a link to the record |
-| Project | [Native Project ID](project-classification.md#project-identity) |
+| Project | [Native Project ID](project-classification.md#project-identity) and the registered entry for the revision under review |
+| Project Group | Group path in the [catalog](../../projects.pkl) at that revision. Keep the owner type explicit when a project has the same name. |
 | Requirement, interface, model or test | Owning scope, stable requirement ID, operation, model action, property or test name as applicable |
 | Verification run | Check identifier, run or artifact reference and the inputs covered |
 
@@ -40,30 +41,21 @@ until the owner records a decision.
 
 ### A mixed conversation
 
-The [workflow export](../00-human-input/2026-12-14_01_tla-to-csharp-workflow.json)
-illustrates why message-level attribution matters.
-
-| Message ID | Role and channel | What it supports |
-| --- | --- | --- |
-| `7b5e3696-310a-4b7a-a526-459c86504b36` | `user` | Goal of following requirements and constraints through modeling, implementation and tests. |
-| `c703d10f-a3e2-52d2-9c2f-6390b17f9144` | `assistant`, `final` | Section 13 proposes connecting requirements, behavior, code and verification by stable references. |
-| `04177807-d15f-4750-838d-92e44720bd23` | `user` | Question about allocating responsibilities among directories, agent instructions, skills, tools, hooks and CI. |
-| `9a09e9e8-9c75-5ff8-b220-8851a753db17` | `assistant`, `final` | Sections 3 and 12 propose component-oriented organization and invalidating stale evidence. |
-
-The [subsequent human note](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1)
-endorses the general direction and gives specific instructions. Cite item 2
-for the obligation to map formal documents to human inputs. Cite the first
-assistant response as a design influence on how to implement that mapping.
-The remaining three messages are progress updates.
+In the [workflow export](../00-human-input/2026-12-14_01_tla-to-csharp-workflow.json),
+user message `7b5e3696-310a-4b7a-a526-459c86504b36` asks for end-to-end
+development from requirements and constraints. Final assistant response
+`c703d10f-a3e2-52d2-9c2f-6390b17f9144` proposes stable references in
+section 13. Cite [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1),
+item 2, for the requirement to trace documents to human inputs. Cite the
+assistant for the proposed technique.
 
 ## From intent to acceptance
 
 The [initial idea](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1)
 calls for end-to-end development, including for `eng`. The following
-working sequence draws on sections 3–5 and 19 of the first assistant
-response identified [above](#a-mixed-conversation). The layer names
-describe work on one change. They do not prescribe a document per layer
-or a repository-wide sequence of milestones.
+sequence draws on sections 3–5 and 19 of the [assistant response](#a-mixed-conversation).
+The layers describe work on one change. They do not prescribe a document
+per layer or a repository-wide sequence of milestones.
 
 | Layer | Question to answer for this change |
 | --- | --- |
@@ -95,13 +87,8 @@ the run. For a manual review, identify the reviewed revision and observations.
 For automated checks, capture the relevant source, configuration, dependencies,
 model inputs and toolchain versions or their digests.
 
-When an input changes, reassess dependent evidence. Preserve earlier results
-for the revisions they covered and rerun the affected checks before claiming
-current coverage. Distinguish failures, skips and inconclusive results.
-Store reproducible cases and durable counterexamples with the project.
-Keep large generated reports with the run.
-
-## Sources
-
-- **Derived from** [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1), item 2, and the attribution requirement in the [documentation review](document-governance.md#documentation-review).
-- **Informed by** the two assistant proposals identified in [A mixed conversation](#a-mixed-conversation).
+The [eng coverage map](../../eng/docs/README.md#current-work) links each
+guarantee to its checks and remaining gaps. When an input changes,
+reassess the evidence and rerun affected checks before claiming coverage.
+Distinguish failures, skips and inconclusive results. Keep reproducible
+cases and useful counterexamples with the project.

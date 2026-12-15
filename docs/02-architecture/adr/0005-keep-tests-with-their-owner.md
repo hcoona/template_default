@@ -16,18 +16,14 @@ identify the owners in a checkout.
 
 ### Human inputs
 
-[Directory Structure and Project Group](../../00-human-input/2026-12-14_04_directory-structure-project-group.md),
+[Directory structure, Wave 1](../../00-human-input/2026-12-14_04_directory-structure-project-group.md#2026-12-14-wave-1),
 paragraphs 2–4, describes cross-category groups, overlapping test coverage
-and shared specifications. The [chat review summary](../../03-requirements/project-groups.md#intent-and-constraints)
-records the maintainer's preference for a single direct group and for
-option B in the test layout discussion.
+and shared specifications.
 
 ### Prior decisions and constraints
 
-[ADR-0001](0001-locate-tests-by-project-id.md#decision) locates suites
-by their source owner. [ADR-0002](0002-group-source-by-visibility-and-kind.md#decision)
-defines the categories under `src/`. [ADR-0003](0003-use-native-project-identities.md#decision)
-requires repository-wide uniqueness of native Project IDs.
+Each test suite needs an unambiguous owner even when a project belongs
+to a group or contains other projects.
 
 ### Agent proposals and research
 
@@ -41,10 +37,6 @@ Two tests can exercise Orders and Billing while checking different
 guarantees. One belongs to Orders and the other to Checkout. Giving the
 second suite to either application would hide the shared requirement.
 
-The [earlier layout](0001-locate-tests-by-project-id.md) also let a project contain other projects. Putting the parent's own
-tests in its existing `tests/` would put suites and child Project IDs
-in the same namespace. A directory named `Rules` could mean either.
-
 ## Decision drivers
 
 Find the owner without guessing from a suite's name or dependencies.
@@ -55,7 +47,7 @@ of moving a project.
 
 | Test placement | How to find the owner | What moves |
 | --- | --- | --- |
-| Earlier draft with `tests/<project-id>/` and `group-tests/` | Match a source under the same layout root or identify the group by its separate directory. | Project test paths survive reclassification. A transfer moves source and tests separately. |
+| Separate `tests/<project-id>/` and `group-tests/` | Match a source under the same layout root or identify the group by its separate directory. | Project test paths survive reclassification. A transfer moves source and tests separately. |
 | A. Project-local `tests/` and `group-tests/` | Use the enclosing project or group, with a different directory name for each. | One project subtree moves in either case. |
 | B. Owner-local `tests/` | Use the project or group immediately containing the test root. | The same moves as A. One relative path works at either scope. |
 
@@ -101,10 +93,6 @@ a .NET project file can live in `src/` beside a separate `tests/` tree.
 The [probes](../../../verification/project-layout.md) show why the
 appropriate boundary depends on the ecosystem.
 
-The [review suite](../../../review-adr/tests/README.md) now lives with
-its owner. The [eng requirements](../../../eng/docs/03-requirements/first-version.md)
-cover project and group lookups.
-
 Nested groups and placement of one native test project containing suites
 with different owners remain open.
 
@@ -128,5 +116,3 @@ selected build and package inputs. Automated discovery is pending.
 ## Supersession
 
 This supersedes [ADR-0001](0001-locate-tests-by-project-id.md).
-[ADR-0007](0007-register-governed-projects-in-pkl.md) addresses source
-registration and the removal of category directories.
