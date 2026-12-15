@@ -16,8 +16,10 @@ For any rule, a reviewer should be able to find [who proposed it](docs/01-govern
 
 ## Repository design
 
-To add a project, [classify it](docs/01-governance/project-classification.md)
-and [place its source and tests](docs/02-architecture/repository-layout.md).
+Register each governed source project in [projects.pkl](projects.pkl).
+Use the [layout guide](docs/02-architecture/repository-layout.md) for
+project groups and tests, and [project classification](docs/01-governance/project-classification.md)
+for native identities and support commitments.
 Use the [documentation guide](docs/README.md) to find the original inputs,
 current rules and decisions behind the design.
 
@@ -37,6 +39,8 @@ The hooks check staged files and the commit message. To check a saved
 message, run `mise exec -- hk run commit-msg <file>`. See
 [repository checks](docs/01-governance/repository-checks.md) for coverage
 and the parts that still need review.
+
+The [ownership models](verification/README.md) use TLC and run separately.
 
 ## Agent skills
 

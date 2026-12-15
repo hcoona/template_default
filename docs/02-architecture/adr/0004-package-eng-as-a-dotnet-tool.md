@@ -88,7 +88,7 @@ NuGet.org. It leaves the package version and update policy open.
 ## Confirmation
 
 Check that the C# project targets .NET 11 and run the
-[installation scenario](../../../src/private/app/eng/docs/06-acceptance/first-version.md#eng-003)
+[installation scenario](../../../eng/docs/06-acceptance/first-version.md#eng-003)
 against its packaged executable. This check awaits an implementation.
 
 **Prototype observations**
@@ -120,7 +120,7 @@ tested here.
 
 ## Related artifacts
 
-- [Engineering CLI scope and requirements](../../../src/private/app/eng/docs/README.md)
+- [Engineering CLI scope and requirements](../../../eng/docs/README.md)
 - [Native project identities](0003-use-native-project-identities.md)
 
 ## Supersession

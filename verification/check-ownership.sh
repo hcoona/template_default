@@ -36,7 +36,7 @@ check_model MatchParticipants 12 'Invariant SharedRequirement is violated.'
 check_model OwnershipAsCoverage 12 'Invariant OwnershipAndCoverage is violated.'
 check_model FallBackToParent 12 'Invariant NestedScopes is violated by the initial state:'
 
-cd ../src/private/app/eng/verification
+cd ../eng/verification
 model=CheckOwnership
 check_model CheckOwnership 0 ', 2064 distinct states found, 0 states left on queue.'
 check_model IgnoreLayoutRoot 12 'Invariant NoFalseOwner is violated.'

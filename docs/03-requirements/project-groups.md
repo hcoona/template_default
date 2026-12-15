@@ -1,13 +1,12 @@
 # Project groups
 
-**Requirements draft for review.** A Project Group gives related projects
-a scope in which to state and verify shared behavior. A useful question
+A Project Group gives related projects a scope in which to state and verify shared behavior. A useful question
 for a reviewer is which scope promises the behavior if the implementation
 moves between projects.
 
 The [behavior model](../../specs/ProjectGroups.tla) and its
 [verification cases](../../verification/README.md#project-groups) exercise
-the draft independently of the directory layout.
+ownership independently of the directory layout.
 
 ## Intent and constraints
 
@@ -23,10 +22,10 @@ the draft independently of the directory layout.
   classifications in paths and allowed explicit metadata where needed.
   They named JSON as an example and also welcomed Pkl. No file format or
   registration scheme was prescribed.
-- A **Project Group** answers which projects share responsibility for
-  a guarantee. A [layout root](../02-architecture/repository-layout.md#project-paths)
-  answers where to resolve source and test paths today. Standalone
-  projects need no group.
+- Agent summary of the maintainer's subsequent 2026-12-15 acceptance in
+  chat. They agreed to the flat layout with owner-local tests, a Pkl
+  catalog, native identities and independent support commitments. The
+  detailed verification cases below are derived from that decision.
 
 ## GROUP-001
 
@@ -59,14 +58,13 @@ from which projects the suite exercises. One owner can have several
 native test projects. Each can exercise several source projects, and
 several tests can exercise the same source project.
 
-The proposed extension allows a group to own a suite for a shared
-requirement. A project's own integration test can still involve other
+A group can own a suite for a shared requirement. A project's own integration test can still involve other
 projects. Compare [tests with identical participants](../06-acceptance/project-groups.md#group-003)
 to check that ownership follows the guarantee.
 
 ## GROUP-004
 
-**Proposed for nested projects.** Given a stable checkout, a reviewer can
+Given a stable checkout, a reviewer can
 find the owner of a requirement, model, verification input or test at any
 supported depth. Asking for a scope's own artifacts excludes those of its
 children. An invalid child declaration must never cause its tests to be
@@ -81,7 +79,7 @@ by varying one boundary at a time.
 
 ## GROUP-005
 
-**Proposed for project discovery.** In a stable checkout, a reviewer can
+In a stable checkout, a reviewer can
 distinguish the projects governed independently from a workspace, build
 helpers, test projects and installed copies. Identify the native source
 of each Project ID. Competing claims, missing entries and collisions must
@@ -97,11 +95,6 @@ one. Check the [discovery and policy cases](../06-acceptance/project-groups.md#g
 
 - Is a hierarchy of groups needed? If so, an ancestor would be reachable
   through the direct group. The current scenarios need only one level.
-- [ADR-0005](../02-architecture/adr/0005-keep-tests-with-their-owner.md)
-  explores local tests. [ADR-0007](../02-architecture/adr/0007-register-governed-projects-in-pkl.md)
-  explores how to recognize owners and select policy without category
-  directories. The [current paths](../02-architecture/repository-layout.md#project-paths)
-  still apply.
 - If one test project contains suites for different owners, what determines
   its placement? The draft addresses separate test projects and leaves
   that case open.

@@ -1,12 +1,12 @@
 # Project classification
 
-Use the project's identity, audience and supported use to determine its
-[source and test paths](../02-architecture/repository-layout.md#project-paths).
+Use the [catalog](../../projects.pkl) to locate independently governed
+projects. Identify the native owner before selecting rules for its uses.
 
 ## Project identity
 
 Each independently governed project has one stable Project ID connecting
-its requirements, source and tests. [ADR-0003](../02-architecture/adr/0003-use-native-project-identities.md)
+its requirements, source and tests. [ADR-0007](../02-architecture/adr/0007-register-governed-projects-in-pkl.md)
 explains why the template uses native names. Apply the following mappings.
 
 | Ecosystem | Source of the Project ID | Example |
@@ -18,26 +18,24 @@ explains why the template uses native names. Apply the following mappings.
 
 ### Reviewing an identity
 
-1. Identify one named source project. For a C# application with helper
-   libraries, use the application's project file. This template requires
-   a name even for unpublished Node.js projects where the tool permits omission.
-2. Resolve the ID using the ecosystem's rules. Check uniqueness across
-   all [layout roots](../02-architecture/repository-layout.md#project-paths),
-   ecosystems, visibility levels and kinds.
-   Python's `Clock_Parser` and `clock.parser` both resolve to `clock-parser`.
-3. Compare the ID with the source and test paths. Check for collisions on
-   case-insensitive file systems, including paths for future test suites.
-4. When the ID changes, migrate the paths and update [references](traceability.md#identifiers-and-references)
-   together. Changing visibility or kind alone preserves the ID.
+1. Read the [registered entry](../02-architecture/repository-layout.md#project-placement).
+   Choose the owning project file for an application with helper libraries.
+   Require a native name even for unpublished Node.js projects.
+2. Resolve the ID using the ecosystem's rules. Check uniqueness across the
+   whole repository. Python's `Clock_Parser` and `clock.parser` both resolve
+   to `clock-parser`. Check case-insensitive root and identity collisions.
+3. On a native rename, update [references](traceability.md#identifiers-and-references)
+   and the catalog entry if its path changed. A move alone preserves the
+   Project ID. A directory can have a different name from its project.
 
 ## Audience
 
-- **Public** projects make a support commitment to consumers outside this
-  repository. Document the supported entry points and any compatibility
-  commitments those consumers can rely on.
-- **Private** projects serve this repository or its internal workflows. They
-  can still have installable artifacts and internal users with defined support
-  needs.
+Each supported use can have its own audience.
+
+- **Public** means a support commitment to consumers outside this
+  repository. Document entry points and compatibility guarantees.
+- **Private** means a commitment to the repository or its internal
+  workflows. An internal tool can have installable artifacts.
 
 ## Delivery contract
 
@@ -47,22 +45,22 @@ explains why the template uses native names. Apply the following mappings.
 | `lib` | Depend on and integrate a supported API or module. | API compatibility, versioning, package contents and use from a consumer project. |
 | `apm` | Install a Microsoft APM bundle for its agent instructions, skills or other resources. | Bundle contents, installation and the behavior of the resources it exposes. |
 
-Give a helper library or APM bundle its own project when consumers rely
-on an independently supported contract, even if it ships with an application.
-A CLI distributed through a package registry stays in `app`. Develop and
-install the planned engineering CLI `eng` as a `private/app` project under
-the same governance rules as other software.
+A package can expose both a public library and a private command.
+Record these uses separately under `contracts`. A check requiring an
+undeclared commitment should report the missing information. A publishing
+flag cannot determine the audience.
+
+A helper becomes a separate project when it has its own independently
+governed contract. The [review skill](../02-architecture/apm-packages.md)
+is a private APM package. The planned `eng` CLI is a private application.
 
 ## Tests
 
-Group suites by the ID of the project that owns the behavior. For example,
-`Clock.Core.Tests.csproj` keeps its native name while testing `Clock.Core`.
-The library's support commitments determine which consumer scenarios to verify.
-
-For a suite spanning multiple projects, identify the other projects it
-exercises in the suite's documentation or configuration. See
-[ADR-0001](../02-architecture/adr/0001-locate-tests-by-project-id.md)
-for the ownership decision.
+[Keep suites with their owner](../02-architecture/adr/0005-keep-tests-with-their-owner.md).
+One project or group can have several test projects. Identify other
+participants in the suite's documentation or configuration. Two suites
+can [exercise the same projects](../06-acceptance/project-groups.md#group-003)
+while checking guarantees owned by different scopes.
 
 ## Releases and publishing
 
@@ -89,5 +87,5 @@ changing `name` changes both identities.
 ## Sources
 
 - **Derived from** [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1), item 1 on governing and installing `eng` as a software project, and [Tool choices, Wave 3](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-3) on locally and externally consumed APM projects.
-- **Derived from** the source categories adopted in [ADR-0002](../02-architecture/adr/0002-group-source-by-visibility-and-kind.md). [Initial idea, Wave 2](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-2) raised the dimensions for consideration.
+- **Derived from** [ADR-0007](../02-architecture/adr/0007-register-governed-projects-in-pkl.md) on native names and commitments. [Initial idea, Wave 2](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-2) raised the dimensions for consideration.
 - **Informed by** the [identity review](../02-architecture/adr/0003-use-native-project-identities.md#human-inputs) for the distinction between projects and publishing. The native specifications linked above describe the available names and their semantics.

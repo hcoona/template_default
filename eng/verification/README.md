@@ -1,5 +1,8 @@
 # Project ownership checks
 
+This baseline covers the earlier [ID-based test layout](../../docs/02-architecture/adr/0001-locate-tests-by-project-id.md).
+Its results do not cover the new catalog requirements.
+
 The [TLA+ model](../specs/ProjectOwnership.tla) describes answers to
 ownership questions on a single readable checkout. Edits in
 [CheckOwnership](CheckOwnership.tla) generate different inputs between
@@ -14,7 +17,7 @@ It limits which owners a lookup can name even on an invalid checkout.
 
 ## Run from the repository root
 
-Use the [repository ownership checks](../../../../../verification/README.md#run-from-the-repository-root)
+Use the [repository ownership checks](../../verification/README.md#run-from-the-repository-root)
 to run [CheckOwnership](CheckOwnership.cfg) and its negative cases.
 To inspect an individual counterexample, run the following command
 from this directory.
@@ -27,7 +30,7 @@ mise exec -- java -XX:+UseParallelGC -DTLA-Library=../specs \
 
 ## Coverage
 
-Two [layout roots](../../../../../docs/02-architecture/repository-layout.md#project-paths),
+Two [layout roots](../../docs/02-architecture/adr/0001-locate-tests-by-project-id.md#decision),
 two visibility levels and two path IDs give eight
 possible source locations. Each can declare either ID. With at most
 two occupied locations there are `1 + 8 × 2 + 28 × 4 = 129` source
@@ -37,7 +40,7 @@ giving `129 × 16 = 2,064` distinct checkouts.
 Each element of `testRoots` represents a `tests/<project-id>/` directory.
 Adding a second native test project under that directory leaves the
 model state unchanged. The model cannot establish which projects a test
-exercises or validate [group ownership](../../../../../docs/03-requirements/project-groups.md#group-003).
+exercises or validate [group ownership](../../docs/03-requirements/project-groups.md#group-003).
 
 The checks assume two distinct normalized IDs that stay distinct on
 case-insensitive file systems. Native manifest parsing, case collisions,

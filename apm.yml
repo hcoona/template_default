@@ -3,4 +3,4 @@ version: 0.1.0
 targets: [agent-skills]
 dependencies:
     apm:
-        - path: ./src/private/apm/review-adr
+        - path: ./review-adr/src/review-adr

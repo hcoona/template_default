@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted
+Superseded
+
+[ADR-0007](0007-register-governed-projects-in-pkl.md) retained unique
+native identities and removed the path requirement on 2026-12-15.
 
 Accepted by the repository maintainer in the [2026-12-15 identity review](#human-inputs).
 This record covers the source of identity and its uniqueness.
@@ -79,4 +82,5 @@ must preserve the `Clock.Core` Project ID.
 
 ## Supersession
 
-This decision has no predecessor or replacement.
+[ADR-0007](0007-register-governed-projects-in-pkl.md) selects the native
+entry explicitly. Its Project ID can differ from its directory name.

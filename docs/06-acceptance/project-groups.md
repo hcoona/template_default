@@ -1,7 +1,6 @@
 # Project group acceptance scenarios
 
-**Draft for review.** These examples describe outcomes to check against
-a proposed grouping scheme. They specify no directory or manifest format.
+These examples describe the expected ownership and discovery outcomes. They specify no directory or manifest format.
 
 Use a hypothetical `Checkout` group with two private applications,
 `Orders` and `Billing`, a public library `Checkout.Client`, and a private

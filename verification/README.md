@@ -50,6 +50,5 @@ have already been identified.
 
 ## Project locations
 
-The [eng model](../src/private/app/eng/verification/README.md) checks
-native identity and project-owned test roots in a repository with two
-layout roots. It makes no assumptions about project group membership.
+The [eng baseline](../eng/verification/README.md) checks the earlier
+ID-based placement rules. The catalog changes those assumptions.

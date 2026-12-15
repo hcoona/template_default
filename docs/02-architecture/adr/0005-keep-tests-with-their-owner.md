@@ -2,10 +2,9 @@
 
 ## Status
 
-Proposed
+Accepted
 
-The paths below are for review. The [current layout](../repository-layout.md#project-paths)
-still applies.
+The maintainer adopted option B in the [2026-12-15 layout review](../../03-requirements/project-groups.md#intent-and-constraints).
 
 ## Scope
 
@@ -42,8 +41,7 @@ Two tests can exercise Orders and Billing while checking different
 guarantees. One belongs to Orders and the other to Checkout. Giving the
 second suite to either application would hide the shared requirement.
 
-The [current nested layout](../repository-layout.md#nested-projects)
-also lets a project contain other projects. Putting the parent's own
+The [earlier layout](0001-locate-tests-by-project-id.md) also let a project contain other projects. Putting the parent's own
 tests in its existing `tests/` would put suites and child Project IDs
 in the same namespace. A directory named `Rules` could mean either.
 
@@ -63,12 +61,12 @@ of moving a project.
 
 ## Decision
 
-Propose B. Give each group and project the same local paths for
+Use B. Give each group and project the same local paths for
 `docs/`, `specs/`, `verification/` and `tests/` as needed. A suite can
 exercise several projects. Its owner is the scope promising the behavior.
 The names below `tests/` are local to the suite owner.
 
-For example, using the flat layout under discussion, the group and
+For example, using the flat layout, the group and
 two applications could have these paths. Both integration and end-to-end
 tests exercise Orders and Billing.
 
@@ -103,9 +101,9 @@ a .NET project file can live in `src/` beside a separate `tests/` tree.
 The [probes](../../../verification/project-layout.md) show why the
 appropriate boundary depends on the ecosystem.
 
-Adoption would require moving [the existing suite](../../../tests/review-adr/README.md),
-updating links and revising the [eng ownership contract](../../../src/private/app/eng/docs/03-requirements/first-version.md).
-The current model assumes a test path keyed by Project ID.
+The [review suite](../../../review-adr/tests/README.md) now lives with
+its owner. The [eng requirements](../../../eng/docs/03-requirements/first-version.md)
+cover project and group lookups.
 
 Nested groups and placement of one native test project containing suites
 with different owners remain open.
@@ -117,19 +115,18 @@ against the example. For the [nested scenario](../../06-acceptance/project-group
 add `Rules` under `Orders`. Verify that `Rules.Tests` belongs to `Rules`
 and that copying its project tree into a test fixture adds no owner.
 
-The [model checks](../../../verification/README.md) cover abstract
-ownership and the current eng contract. The native probes cover selected
-build and package inputs. Discovery of the proposed paths is pending.
+The [model checks](../../../verification/README.md) cover ownership
+assuming the boundaries have been identified. The native probes cover
+selected build and package inputs. Automated discovery is pending.
 
 ## Related artifacts
 
 - [Group requirements](../../03-requirements/project-groups.md)
 - [Documentation layout](../documentation-layout.md#projects-and-tests)
-- [Engineering CLI scope](../../../src/private/app/eng/docs/03-requirements/first-version.md)
+- [Engineering CLI scope](../../../eng/docs/03-requirements/first-version.md)
 
 ## Supersession
 
-On adoption this would supersede [ADR-0001](0001-locate-tests-by-project-id.md)
-for test placement. The [catalog proposal](0007-register-governed-projects-in-pkl.md)
-addresses source paths separately. Existing decisions remain in force
-during review.
+This supersedes [ADR-0001](0001-locate-tests-by-project-id.md).
+[ADR-0007](0007-register-governed-projects-in-pkl.md) addresses source
+registration and the removal of category directories.

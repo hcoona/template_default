@@ -1,10 +1,13 @@
 # Review ADR acceptance
 
-From the repository root, run `mise exec -- sh tests/review-adr/install.sh`.
+From the repository root, run `mise exec -- sh review-adr/tests/install.sh`.
 The test uses Git, a POSIX shell and the [locked APM CLI](../../mise.lock).
 It creates temporary producer and consumer repositories, checks each
-deployment against the [source skill](../../src/private/apm/review-adr/.apm/skills/review-adr/SKILL.md)
-and tests the effect of a source edit on frozen installs.
+deployment against the [source skill](../src/review-adr/.apm/skills/review-adr/SKILL.md)
+and tests the effect of a source edit on frozen installs. The consumer
+loads a second package ending in `src`. Check both skills after installation
+and replay because [APM #6544](https://github.com/microsoft/apm/issues/6544)
+can leave one missing despite a successful exit.
 
 ## Review behavior
 

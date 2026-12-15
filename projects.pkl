@@ -1,0 +1,8 @@
+amends "verification/project-catalog/Catalog.pkl"
+
+projects {
+    ["review-adr"] {
+        entry = "src/review-adr/apm.yml"
+        contracts { ["apm"] = "private" }
+    }
+}

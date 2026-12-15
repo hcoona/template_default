@@ -7,7 +7,7 @@ common scope of its participants and link to it from each project.
 
 ## Directories by purpose
 
-The following paths are relative to the repository or the owning project.
+The following paths are relative to the repository, project group or project.
 Create a directory when it has content. The numbers group documents for
 browsing and allow a change to touch several layers together.
 
@@ -34,11 +34,11 @@ design can identify the transaction that makes the outcome final.
 
 ## Projects and tests
 
-Keep acceptance criteria in the owning project's `docs/06-acceptance/`.
-For example, a test of `Clock.Core` can reference a criterion by
-[stable ID](../01-governance/traceability.md#identifiers-and-references)
-even though the [test suite](repository-layout.md#project-placement)
-lives outside the library's source directory.
+Keep acceptance criteria in the owner's `docs/06-acceptance/`. A local
+[test suite](repository-layout.md#project-placement) references a criterion
+by [stable ID](../01-governance/traceability.md#identifiers-and-references).
+When a group promises a shared behavior, keep the criteria and combined
+model with the group and link to them from each participant.
 
 ## Template ownership
 

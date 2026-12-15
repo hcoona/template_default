@@ -2,11 +2,11 @@
 
 ## Status
 
-Proposed
+Accepted
 
-The [current layout](../repository-layout.md#project-paths) still applies.
-The [executable example](../../../verification/project-catalog/projects.pkl)
-is a design probe.
+The maintainer approved the catalog, owner-local tests and native
+identities in the [2026-12-15 layout review](../../03-requirements/project-groups.md#intent-and-constraints).
+The CLI and generated policy checks are separate implementation work.
 
 ## Scope
 
@@ -27,9 +27,9 @@ records the flat layout example and the latitude to use metadata.
 
 ### Prior decisions and constraints
 
-[ADR-0002](0002-group-source-by-visibility-and-kind.md) encodes two
+[ADR-0002](0002-group-source-by-visibility-and-kind.md) encoded two
 classifications in paths. [ADR-0003](0003-use-native-project-identities.md)
-sets the native identity and uniqueness rules. [GROUP-005](../../03-requirements/project-groups.md#group-005)
+established native identity and uniqueness. [GROUP-005](../../03-requirements/project-groups.md#group-005)
 proposes independent discovery and policy selection.
 
 ### Agent proposals and research
@@ -67,18 +67,18 @@ validation step. Both need native identity checks.
 
 ## Decision
 
-Try one `projects.pkl` at the repository root. Keep a group's member map
+Use one [projects.pkl](../../../projects.pkl) at the repository root. Keep a group's member map
 inline until it benefits from its own imported file. Each key locates a
 directory relative to its containing repository or group. Each project
-names the native entry that defines its identity. A group needs no native
-entry. Do not maintain a second list of members or repeat Project IDs.
+names the native entry that defines its repository-wide unique ID. A group
+needs no native entry. Do not maintain a second list of members or repeat Project IDs.
 
 | Fact | Source |
 | --- | --- |
 | Independent owner and direct membership | Position in the catalog. A project outside a group is standalone. |
 | Project ID | [Native declaration](../../01-governance/project-classification.md#project-identity) selected by `entry`. A directory can have a different name. |
 | Supported use and audience | An explicit commitment when policy depends on it. The sample maps each use to its own audience. |
-| Test owner and participants | [Local test proposal](0005-keep-tests-with-their-owner.md#decision) and the requirement or suite references. |
+| Test owner and participants | [Local test decision](0005-keep-tests-with-their-owner.md#decision) and the requirement or suite references. |
 | Release contents and publication | [Separate release and publishing decisions](../../01-governance/project-classification.md#releases-and-publishing). |
 
 Evaluate the complete catalog. Have `eng` validate roots and resolve native
@@ -104,28 +104,25 @@ removals inside a remaining parent. A new helper and a new independent
 project can have identical native declarations. The maintainer decides
 which contract exists.
 
-The registry can describe projects at their existing locations first.
-There is no need to combine a change of discovery method with moving
-every project. Keep the authored APM skill in its source tree and verify
-the consumer's lock separately if its location changes.
-
 ## Confirmation
 
-Run the [catalog probes](../../../verification/project-catalog/README.md)
-and [acceptance cases](../../06-acceptance/project-groups.md#group-005).
-Before migration, verify the proposed `eng` lookups, native workspace
-selection, APM frozen installation and generated rule coverage. The current
-eng model uses a path ID and cannot establish these properties.
+Check the [catalog](../../../projects.pkl) against the
+[layout rules](../repository-layout.md#project-placement). Run the
+[catalog probes](../../../verification/project-catalog/README.md),
+[acceptance cases](../../06-acceptance/project-groups.md#group-005) and
+[APM installation test](../../../review-adr/tests/README.md). The schema
+checks the declaration shape. Native lookup, reconciliation and generated
+policy coverage still need end-to-end checks.
 
 ## Related artifacts
 
-- [Current engineering CLI requirements](../../../src/private/app/eng/docs/03-requirements/first-version.md)
+- [Current engineering CLI requirements](../../../eng/docs/03-requirements/first-version.md)
 - [Project ownership checks](../../../verification/README.md)
 
 ## Supersession
 
-On adoption this would replace [ADR-0002](0002-group-source-by-visibility-and-kind.md)
-and the path requirement of [ADR-0003](0003-use-native-project-identities.md),
-retaining repository-wide uniqueness and native IDs. Coordinate adoption
-with [ADR-0005](0005-keep-tests-with-their-owner.md) because today's test
-paths also rely on Project IDs. No accepted record changes during review.
+This supersedes [ADR-0002](0002-group-source-by-visibility-and-kind.md)
+and [ADR-0003](0003-use-native-project-identities.md). It carries forward
+repository-wide uniqueness and native Project IDs. It retires classification
+directories and the requirement that a path reproduce its Project ID.
+[ADR-0005](0005-keep-tests-with-their-owner.md) records test placement.

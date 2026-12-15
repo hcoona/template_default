@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted
+Superseded
+
+[ADR-0005](0005-keep-tests-with-their-owner.md) replaced this layout
+on 2026-12-15. The following decision describes the original rule.
 
 Accepted by the repository maintainer on 2026-12-15 in the
 [project layout review](#project-layout-review). The decision covers how
@@ -99,5 +102,5 @@ should produce a discovery error. Automated discovery is planned work.
 
 ## Supersession
 
-This is the first accepted record in this collection. It has no predecessor
-or replacement.
+[ADR-0005](0005-keep-tests-with-their-owner.md) keeps the distinction
+between ownership and coverage and places suites with their owner.

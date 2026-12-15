@@ -9,13 +9,13 @@ details with the code or the relevant design.
 
 | Record | Decision | Status |
 | --- | --- | --- |
-| [ADR-0001](0001-locate-tests-by-project-id.md) | Locate tests by native Project ID | Accepted |
-| [ADR-0002](0002-group-source-by-visibility-and-kind.md) | Group source projects by visibility and kind | Accepted |
-| [ADR-0003](0003-use-native-project-identities.md) | Use native project identities | Accepted |
+| [ADR-0001](0001-locate-tests-by-project-id.md) | Locate tests by native Project ID | Superseded |
+| [ADR-0002](0002-group-source-by-visibility-and-kind.md) | Group source projects by visibility and kind | Superseded |
+| [ADR-0003](0003-use-native-project-identities.md) | Use native project identities | Superseded |
 | [ADR-0004](0004-package-eng-as-a-dotnet-tool.md) | Package eng as a .NET 11 tool | Accepted |
-| [ADR-0005](0005-keep-tests-with-their-owner.md) | Keep tests with their owner | Proposed |
+| [ADR-0005](0005-keep-tests-with-their-owner.md) | Keep tests with their owner | Accepted |
 | [ADR-0006](0006-select-the-initial-ecosystem-toolchains.md) | Select the initial ecosystem toolchains | Accepted |
-| [ADR-0007](0007-register-governed-projects-in-pkl.md) | Register governed projects in Pkl | Proposed |
+| [ADR-0007](0007-register-governed-projects-in-pkl.md) | Register governed projects in Pkl | Accepted |
 
 ## Writing a record
 

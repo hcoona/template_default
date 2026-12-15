@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted
+Superseded
+
+[ADR-0007](0007-register-governed-projects-in-pkl.md) replaced the
+classification directories on 2026-12-15.
 
 This record documents the source layout accepted by the repository
 maintainer in the [2026-12-15 layout discussion](#layout-discussion).
@@ -82,4 +85,5 @@ as a package. A skill supported for external consumers belongs under
 
 ## Supersession
 
-This decision has no predecessor or replacement.
+[ADR-0007](0007-register-governed-projects-in-pkl.md) records commitments
+in the catalog and retires the empty category directories.

@@ -15,9 +15,8 @@ and run `mise lock`. Review both files together.
 
 [hk.pkl](../../hk.pkl) shares read-only checks between `pre-commit` and
 `hk check --all`. They report conflict markers, trailing whitespace and
-missing or extra final newlines in text files. Preserve
-[empty placeholders](../02-architecture/repository-layout.md#empty-directories)
-and leave corrections to the author, including changes to
+missing or extra final newlines in text files. Authors make any corrections,
+including changes to
 [original inputs](document-governance.md#original-input).
 
 The [index check](../../verification/adr-index.pkl) compares the

@@ -4,10 +4,11 @@
 | --- | --- |
 | Understand the original goals and constraints | [Initial idea](00-human-input/2026-12-14_01_initial-idea.md) and [tool choices](00-human-input/2026-12-14_02_initial-tools-choices.md) |
 | Protect original inputs or change an existing rule | [Document governance](01-governance/document-governance.md) |
-| Take a change from human input through acceptance | [Development workflow](01-governance/traceability.md#from-intent-to-acceptance) and the [eng example](../src/private/app/eng/docs/README.md) |
+| Take a change from human input through acceptance | [Development workflow](01-governance/traceability.md#from-intent-to-acceptance) and the [eng example](../eng/docs/README.md) |
 | Check files and commit messages | [Repository checks](01-governance/repository-checks.md) |
 | Attribute a claim or check its evidence | [Traceability](01-governance/traceability.md), including a [mixed conversation example](01-governance/traceability.md#a-mixed-conversation) |
 | Identify a project or determine which consumer commitments apply | [Project classification](01-governance/project-classification.md) |
-| Review ownership of shared requirements, models and tests | [Project groups (draft)](03-requirements/project-groups.md) |
+| Review ownership of shared requirements, models and tests | [Project groups](03-requirements/project-groups.md) |
+| Register a project or group | [Repository layout](02-architecture/repository-layout.md) and [catalog](../projects.pkl) |
 | Place code, tests, specifications or documentation | [Architecture](02-architecture/README.md) |
 | Look up a design choice or propose a new one | [Architecture decision records](02-architecture/adr/README.md) |

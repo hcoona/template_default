@@ -6,7 +6,7 @@ trap 'rm -rf "$scratch"' EXIT
 producer="$scratch/producer"
 consumer="$scratch/consumer"
 replay="$scratch/replay"
-package=src/private/apm/review-adr
+package=review-adr/src/review-adr
 source_file="$package/.apm/skills/review-adr/SKILL.md"
 deployed=.agents/skills/review-adr/SKILL.md
 
@@ -33,17 +33,38 @@ targets: [agent-skills]
 dependencies:
     apm:
         - path: ../producer/$package
+        - path: ../producer/other/src
+EOF
+# A second package with a common basename catches the collision in APM #6544.
+other="$producer/other/src"
+other_skill=.apm/skills/review-other/SKILL.md
+other_deployed=.agents/skills/review-other/SKILL.md
+mkdir -p "$other/$(dirname "$other_skill")"
+cat > "$other/apm.yml" <<EOF
+name: review-other
+version: 0.1.0
+description: A second local skill for the deployment test.
+EOF
+cat > "$other/$other_skill" <<EOF
+---
+name: review-other
+description: Exercise two different local packages together.
+---
+
+# Review a second example
 EOF
 (
     cd "$consumer"
     apm install --no-frozen
     cmp "../producer/$source_file" "$deployed"
+    cmp "$other/$other_skill" "$other_deployed"
 )
 cp "$consumer/apm.yml" "$consumer/apm.lock.yaml" "$replay/"
 (
     cd "$replay"
     apm install --frozen
     cmp "../producer/$source_file" "$deployed"
+    cmp "$other/$other_skill" "$other_deployed"
     cmp ../consumer/apm.lock.yaml apm.lock.yaml
 
     printf '\nCheck the scope.\n' >> "../producer/$source_file"
@@ -60,4 +81,5 @@ cp "$consumer/apm.yml" "$consumer/apm.lock.yaml" "$replay/"
     apm install --no-frozen
     cmp "../producer/$source_file" "$deployed"
     apm install --frozen
+    cmp "$other/$other_skill" "$other_deployed"
 )

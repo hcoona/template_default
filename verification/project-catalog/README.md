@@ -1,16 +1,17 @@
 # Project discovery probes
 
 These examples exercise [GROUP-005](../../docs/06-acceptance/project-groups.md#group-005)
-for the [Pkl proposal](../../docs/02-architecture/adr/0007-register-governed-projects-in-pkl.md).
-The sample paths are fictional. This directory contains no live registry.
+for [ADR-0007](../../docs/02-architecture/adr/0007-register-governed-projects-in-pkl.md).
+The [root catalog](../../projects.pkl) and the fictional example share the
+same type declarations.
 
 ## Reproduce the declaration check
 
-Render the whole [sample](projects.pkl), including all entries typed by
+Render the whole [sample](example.pkl), including all entries typed by
 [Catalog.pkl](Catalog.pkl).
 
 ```sh
-mise exec -- pkl eval -f json verification/project-catalog/projects.pkl
+mise exec -- pkl eval -f json verification/project-catalog/example.pkl
 ```
 
 Expect one standalone project and four members of `Checkout`. Only the
