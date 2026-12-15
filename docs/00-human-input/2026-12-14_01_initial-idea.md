@@ -25,3 +25,7 @@ We may need to distinguish the dimensions for projects, for the reason they may 
 1. Private vs Public
 2. Source vs Test
 3. App vs Library, github.com/microsoft/apm Package, etc.
+
+## 2026-12-14 Wave 3
+
+Note that [the conversation log](2026-12-14_01_tla-to-csharp-workflow.json) contains both input from a human and responses from an AI Agent. Do not assume that all content is human-provided.
