@@ -104,20 +104,20 @@ Run `eng verify catalog` for [repository verification](../03-requirements/first-
 Compare the [catalog cases](../../../docs/06-acceptance/groups.md#group-005)
 including scoped names and Python normalization.
 
-### Catalog compatibility
+### Catalog evaluation
 
-Use the same installed reader for [format 1](../04-contracts/catalog-evaluation.md#format-compatibility)
-throughout. Run both commands at the root and from a subdirectory.
+Use the reader built from the [same checkout](../04-contracts/catalog-evaluation.md#exported-data).
+Run both commands at the root and from a subdirectory.
 Keep a known source path for the context query. For transport failures
 use a controlled evaluator in the test environment.
 
 | Variation | Expected observation |
 | --- | --- |
-| The current checkout and a compatible schema refactor with identical exported data | Both runs yield the same owners and verification result. |
+| Rename a field in the schema, declarations and reader together, keeping semantics unchanged | Both revisions pass with their own build and return the same owners. |
+| Change the interpretation of a relative path in both the producer and reader while preserving JSON field names and types | Check the actual file and owner against independent expected paths for the new revision. A successful decode alone gives no verdict. |
 | No evaluator, absent export module or module evaluation error | Distinguish the failing step. Neither command succeeds. |
 | A valid document followed by a failing exit, truncated output or a second document | Reject the entire result. No owner is reported, even if the requested declaration appeared first. |
 | A valid document on stdout and an informational message on stderr with a successful exit | Process only the document. The diagnostic changes no owner. |
-| An absent, non-integer or unsupported version, with otherwise valid data | Report incompatibility, including the observed version if available. Repeat with empty maps. |
 | Duplicate keys at the root or in a component map, unknown nested fields, missing lists, null elements or invalid paths | Reject the document even if the defect only affects the second component. |
 | A valid, typed catalog with custom module output that hides a registration | Both commands use the typed export. The hidden registration still contributes its claim. |
 
@@ -285,3 +285,21 @@ command independently of what the installer printed.
 The [installation probe](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#confirmation)
 exercises the distinction with a prototype. The actual package and
 choice of local update procedure remain open.
+
+## ENG-004
+
+Check [repository execution](../03-requirements/first-version.md#eng-004)
+with both commands. Use builds A and B with the same package version
+and observably different rules. Keep A installed on the search path.
+Identify the running build by its behavior on a fixed input.
+
+| Variation | Expected observation |
+| --- | --- |
+| Edit the rule from A to B without changing the catalog, Git revision, file size or modification time | Observe B immediately. The installation of A stays intact. |
+| Switch A to B and back, then use two worktrees at the same commit with different edits | Each run follows the selected worktree. A run elsewhere cannot replace its result. |
+| Change only a registration while keeping the reader fixed | Both commands read the new catalog from the selected checkout. |
+| Fail the build after a successful run | No stale answer. Report the failure even with A on the search path. |
+| Verify a candidate revision that differs from both the target branch and a developer's checkout | Build and validate that exact revision. Retain evidence of the revision and executed build. |
+| Run a relative context query from a subdirectory containing spaces | Preserve the caller's working directory and arguments. Build outputs stay outside the checkout. |
+
+Exercise [package installation](#eng-003) separately.

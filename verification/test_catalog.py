@@ -60,10 +60,7 @@ def test_export_preserves_the_complete_example(checkout: Path) -> None:
     assert expected.returncode == 0, expected.stderr
     result = export_catalog(checkout)
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == {
-        "formatVersion": 1,
-        "catalog": json.loads(expected.stdout),
-    }
+    assert json.loads(result.stdout) == json.loads(expected.stdout)
 
 
 def test_lookalike_module_is_not_a_typed_catalog(checkout: Path) -> None:
@@ -100,10 +97,7 @@ def test_export_ignores_unrelated_project_settings(checkout: Path) -> None:
     (checkout / "PklProject").write_text("invalid project syntax\n", encoding="utf-8")
     result = export_catalog(checkout)
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == {
-        "formatVersion": 1,
-        "catalog": {"components": {}, "groups": {}},
-    }
+    assert json.loads(result.stdout) == {"components": {}, "groups": {}}
 
 
 @pytest.mark.parametrize(

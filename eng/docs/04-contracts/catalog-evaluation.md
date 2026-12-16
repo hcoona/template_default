@@ -1,7 +1,7 @@
 # Catalog evaluation
 
-**Draft for review.** [ADR-0010](../../../docs/02-architecture/adr/0010-read-a-versioned-catalog-export.md)
-proposes one checkout-local evaluation for either [command](../02-architecture/ownership.md#where-the-commands-diverge).
+**Draft for review.** [ADR-0010](../../../docs/02-architecture/adr/0010-evolve-the-catalog-and-eng-together.md)
+requires one checkout-local evaluation for either [command](../02-architecture/ownership.md#where-the-commands-diverge).
 An ordinary context query needs all potential identity claims, even when
 it needs just one file.
 
@@ -28,18 +28,15 @@ Preserve the [path bases](../../../docs/02-architecture/repository-layout.md#reg
 primary selections, commitments and competing claims on roots or files.
 Project names come from [inspection](project-inspection.md).
 
-## Format compatibility
+## Exported data
 
-The [export module](../../../verification/catalog/Export.pkl) owns
-`formatVersion`. Version 1 with no registered owners looks like this.
+Read the catalog object directly from [the export](../../../verification/catalog/Export.pkl).
+An empty catalog has both required maps.
 
 ```json
-{"formatVersion": 1, "catalog": {"components": {}, "groups": {}}}
+{"components": {}, "groups": {}}
 ```
 
-- Require the integer version 1. Report a missing or unsupported version
-  with the supported version and the observed value when available.
-  Do not fall back to evaluating the author's module directly.
 - Require the [catalog schema](../../../verification/catalog/Catalog.pkl)
   throughout the document. All declared maps and lists appear even
   when empty. Preserve names exactly. Map keys such as component paths
@@ -47,24 +44,22 @@ The [export module](../../../verification/catalog/Export.pkl) owns
 - Reject duplicate keys, missing or unknown fields, nulls, incorrect
   types and values outside the format, including invalid relative paths
   and unknown contract kinds. Reject the whole result if a nested
-  component fails. [Deserialization alone](../../verification/catalog-inputs.md#reader-compatibility)
+  component fails. [Deserialization alone](../../verification/catalog-inputs.md#reader-behavior)
   cannot establish these properties.
 
-Keep the version when the exported shape and interpretation stay
-compatible. Change it when readers need different fields, values or
-semantics, including a different path base. Updating Pkl, the CLI
-package or a project's name alone does not change this version.
-Review the schema and export together. The version cannot detect an
-unmarked change in meaning.
+Apply the checkout's semantics to the whole document. Reject invalid
+input without trying another reader or rendering the author's module
+directly. [Build selection](../03-requirements/first-version.md#eng-004)
+must establish which reader is running before evaluation starts.
 
 ## Handoff to ownership resolution
 
 [AcceptExport](../../specs/CatalogInputs.tla) represents successful
-evaluation and compatibility. A rejected result prevents both a
+evaluation and conformance. A rejected result prevents both a
 positive context answer and successful verification.
 
 Acceptance permits inspection of the registered primary projects.
 [CompleteClaims](../../verification/README.md#catalog-inputs) also
 requires evidence about each of those identities. The separate
 discovery verdict covers unregistered files. See the
-[compatibility cases](../06-acceptance/first-version.md#catalog-compatibility).
+[evaluation cases](../06-acceptance/first-version.md#catalog-evaluation).

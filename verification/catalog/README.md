@@ -16,8 +16,8 @@ mise exec -- uv run --locked pytest verification/test_catalog.py
 ```
 
 [Export.pkl](Export.pkl) imports the whole catalog with the
-[schema's module type](Catalog.pkl). It produces one JSON object with
-`formatVersion` and `catalog`. The version belongs to the export.
+[schema's module type](Catalog.pkl). It renders the catalog itself as one
+JSON object for the [matching reader](../../docs/02-architecture/adr/0010-evolve-the-catalog-and-eng-together.md#decision).
 Authors declare groups and components once in [repoCatalog.pkl](../../repoCatalog.pkl).
 
 The [Pkl CLI options](https://pkl-lang.org/main/current/pkl-cli/index.html)
@@ -28,7 +28,7 @@ export itself still need review.
 
 | Input | Direct JSON rendering of the input | Typed export |
 | --- | --- | --- |
-| Worked example | All registrations | Same registrations under `catalog` |
+| Worked example | All registrations | Same registrations |
 | Untyped module with empty maps | Looks like an empty catalog | Fails the module type check |
 | Invalid audience and a custom [`output.text`](https://pkl-lang.org/main/current/language-reference/index.html) that returns empty maps | Looks like an empty catalog | Fails at the invalid declaration, including through hk |
 | Project path supplied by a resource read or a module outside the checkout | Resolves the example path | Fails at the input |

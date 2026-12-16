@@ -4,7 +4,7 @@
 sets the two commands and the delivery format. The proposed guarantees
 below translate existing repository rules into observable outcomes.
 Evaluate each command on one stable checkout. A complete catalog can
-be empty. If [evaluation or compatibility](../04-contracts/catalog-evaluation.md)
+be empty. If [catalog evaluation](../04-contracts/catalog-evaluation.md)
 fails or a read error could hide a competing claim, neither command
 can establish uniqueness.
 Distinguish this from a primary project that is known to be missing
@@ -263,6 +263,20 @@ or publishing it. The [installation experiments](../../../docs/02-architecture/a
 show why the check needs to observe which build actually runs.
 Check the [installed command](../06-acceptance/first-version.md#eng-003)
 in a clean environment.
+
+## ENG-004
+
+For either command, a repository check uses the catalog, project files
+and `eng` logic of [one checkout](../../../docs/02-architecture/adr/0010-evolve-the-catalog-and-eng-together.md#decision).
+During development this includes uncommitted inputs in the selected
+worktree. In CI it means the exact revision under test, including a
+merge revision when that is what the job validates.
+
+An unrelated installation, a build from a different worktree or an
+older build with the same package version must never supply an answer.
+If the requested build cannot be obtained or run, report failure.
+Keep ordinary checks independent of package publication and installation.
+Check [execution and failure cases](../06-acceptance/first-version.md#eng-004).
 
 ## Open questions
 

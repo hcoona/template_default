@@ -165,7 +165,7 @@ address the gap between these inputs and real files.
 ## Catalog inputs
 
 [CatalogInputs](../specs/CatalogInputs.tla) connects
-[export compatibility](../docs/04-contracts/catalog-evaluation.md)
+[export conformance](../docs/04-contracts/catalog-evaluation.md)
 and [project inspection](../docs/04-contracts/project-inspection.md)
 to the `complete` input of [ownership resolution](#ownership-and-verification).
 [CheckInputs](CheckInputs.tla) holds the first primary project valid,
@@ -173,14 +173,13 @@ varies the second and adds a helper. It also checks an empty inventory.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
-| `EmptyInventory` requires a valid result even with zero claims. | [IgnoreEvaluatorFailure](IgnoreEvaluatorFailure.cfg) accepts output after a failed exit. [AcceptOtherVersion](AcceptOtherVersion.cfg) ignores the version. [TrustMalformedExport](TrustMalformedExport.cfg) skips document and shape checks. |
+| `EmptyInventory` requires a valid result even with zero claims. | [IgnoreEvaluatorFailure](IgnoreEvaluatorFailure.cfg) accepts output after a failed exit. [IgnoreDocumentBoundary](IgnoreDocumentBoundary.cfg) accepts incomplete or multiple documents. [TrustMalformedExport](TrustMalformedExport.cfg) skips schema checks. |
 | `LookupEvidence` checks both owners with distinct, competing, absent, invalid, unreadable and unobserved primary declarations. | [AssumeNoIdentity](AssumeNoIdentity.cfg) treats an unknown claim as harmless. [RequireEveryProject](RequireEveryProject.cfg) requires observations about an unrelated helper for ordinary lookups. |
 | `VerificationEvidence` requires a usable result, unique identities, a readable helper and a complete scan. | [TrustPartialScan](TrustPartialScan.cfg) grants a pass before enumeration finishes. |
 
 The [configuration](CheckInputs.cfg) varies evaluator success, document
-completeness, schema conformance and version (absent, supported or
-unsupported). Six primary outcomes, three helper outcomes and both
-scan results give `2³ × 3 × 6 × 3 × 2 = 864` states. The model takes
+completeness and schema conformance. Six primary outcomes, three helper
+outcomes and both scan results give `2³ × 6 × 3 × 2 = 288` states. The model takes
 these facts as inputs. The [Pkl tests](../../verification/catalog/README.md#typed-export)
 and [.NET probes](catalog-inputs.md) exercise specific observations
 outside the model.

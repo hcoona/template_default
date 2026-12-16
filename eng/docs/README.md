@@ -40,6 +40,10 @@ covers every project. In the [Orders example](../../docs/06-acceptance/groups.md
 the test suites and their shared library resolve to the same Component ID.
 Deciding which projects to run as tests is outside both commands.
 
+[ADR-0010](../../docs/02-architecture/adr/0010-evolve-the-catalog-and-eng-together.md#human-inputs)
+binds repository checks to the same checkout as the catalog and its reader.
+A change to validation logic alone still requires the current executable.
+
 ## Current work
 
 The [development workflow](../../docs/01-governance/traceability.md#from-intent-to-acceptance)
@@ -47,7 +51,7 @@ starts with the intent and constraints above (L0). The
 [logical architecture proposal](02-architecture/ownership.md) (L3)
 maps the [draft requirements](03-requirements/first-version.md) and
 behavioral checks below to the responsibilities of each command.
-The L4 drafts separate [catalog compatibility](04-contracts/catalog-evaluation.md)
+The L4 drafts separate [catalog evaluation](04-contracts/catalog-evaluation.md)
 from [project inspection](04-contracts/project-inspection.md).
 The [input model](../verification/README.md#catalog-inputs) checks how
 these observations affect the L2 command outcomes.
@@ -58,3 +62,4 @@ Implementation and CLI acceptance are pending.
 | [ENG-001 · Context](03-requirements/first-version.md#eng-001) | [Path boundaries and guidance](../verification/README.md#path-queries), [case collisions](../verification/README.md#case-collisions), [catalog consistency](../verification/README.md#catalog-boundaries) and [local answers](../verification/README.md#ownership-and-verification) | [Filesystem observations](06-acceptance/first-version.md#path-boundaries), [installed copies and command output](06-acceptance/first-version.md#eng-001) |
 | [ENG-002 · Catalog verification](03-requirements/first-version.md#eng-002) | [Test locations](../verification/README.md#test-locations), [candidate evidence](../verification/README.md#candidate-evidence), [discovery](../verification/README.md#declaration-discovery) and [verification verdict](../verification/README.md#ownership-and-verification) | [Classify real files](06-acceptance/first-version.md#candidate-evidence), [resolve registrations and report problems](06-acceptance/first-version.md#eng-002) |
 | [ENG-003 · Installed tool](03-requirements/first-version.md#eng-003) | [Build freshness scenarios](06-acceptance/first-version.md#eng-003) and [prototype observations](../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#confirmation) | Run the packaged CLI and distinguish a stale installation from a local rebuild |
+| [ENG-004 · Repository execution](03-requirements/first-version.md#eng-004) | [Worktree and revision scenarios](06-acceptance/first-version.md#eng-004) | Check the executing build and both commands on the selected checkout |

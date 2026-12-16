@@ -6,7 +6,6 @@ EXTENDS CatalogOwnership
 AcceptExport(result) ==
     /\ result.succeeded
     /\ result.singleDocument
-    /\ result.version = 1
     /\ result.conforms
 
 \* An absent or invalid declaration has no usable ID. An unreadable

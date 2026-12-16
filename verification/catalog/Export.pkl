@@ -1,6 +1,8 @@
 import "Catalog.pkl"
 
-formatVersion = 1
-catalog: Catalog = import("../../repoCatalog.pkl")
+local catalog: Catalog = import("../../repoCatalog.pkl")
 
-output { renderer = new JsonRenderer {} }
+output {
+    value = catalog
+    renderer = new JsonRenderer {}
+}

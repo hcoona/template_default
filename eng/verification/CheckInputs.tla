@@ -2,8 +2,8 @@
 EXTENDS CatalogInputs
 
 VARIABLES result, primary, helper, scanned
-Good == [succeeded |-> TRUE, singleDocument |-> TRUE, version |-> 1, conforms |-> TRUE]
-Results == [succeeded : BOOLEAN, singleDocument : BOOLEAN, version : {0, 1, 2}, conforms : BOOLEAN]
+Good == [succeeded |-> TRUE, singleDocument |-> TRUE, conforms |-> TRUE]
+Results == [succeeded : BOOLEAN, singleDocument : BOOLEAN, conforms : BOOLEAN]
 PrimaryCases == {"distinct", "collision", "absent", "invalid", "unreadable", "unobserved"}
 HelperCases == {"named", "unreadable", "unobserved"}
 
@@ -57,9 +57,9 @@ VerificationEvidence ==
     Passes(Ready, Scopes, {}, Covered) <=>
         result = Good /\ primary = "distinct" /\ helper = "named" /\ scanned
 
-IgnoreEvaluatorFailure(r) == r.singleDocument /\ r.version = 1 /\ r.conforms
-AcceptOtherVersion(r) == r.succeeded /\ r.singleDocument /\ r.conforms
-TrustMalformedExport(r) == r.succeeded /\ r.version = 1
+IgnoreEvaluatorFailure(r) == r.singleDocument /\ r.conforms
+IgnoreDocumentBoundary(r) == r.succeeded /\ r.conforms
+TrustMalformedExport(r) == r.succeeded /\ r.singleDocument
 AssumeNoIdentity(r, claims, observations) == AcceptExport(r)
 TrustPartialScan == helper = "named" /\ primary \in {"distinct", "collision"}
 =============================================================================
