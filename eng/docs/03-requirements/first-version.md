@@ -4,10 +4,13 @@
 sets the two commands and the delivery format. The proposed guarantees
 below translate existing repository rules into observable outcomes.
 Evaluate each command on one stable checkout. A complete catalog can
-be empty. If catalog evaluation fails or a read failure could
-hide a competing claim, neither command can establish uniqueness.
+be empty. If [evaluation or compatibility](../04-contracts/catalog-evaluation.md)
+fails or a read error could hide a competing claim, neither command
+can establish uniqueness.
 Distinguish this from a primary project that is known to be missing
-or invalid and supplies no usable ID.
+or invalid and supplies no usable ID. Identify the failing input and
+distinguish absence, unreadable data, invalid declarations and
+unsupported formats in [diagnostics](../04-contracts/project-inspection.md#registration-and-diagnostics).
 
 Use the [registered owners](../../../docs/02-architecture/repository-layout.md#registration)
 and their [local suites](../../../docs/01-governance/component-classification.md#tests).
@@ -169,8 +172,8 @@ Report the path and the evidence behind any failure.
 | Unresolved | Fail verification as incomplete. Identify unreadable, malformed, unsupported or conflicting evidence. Neither adding a registration nor ignoring the file resolves the uncertainty. |
 
 If enumeration fails, identify the affected scope and fail verification
-as incomplete. Only a complete scan can establish that a registered path
-is missing. An observed but unresolved file is present. Its direct lookup
+as incomplete. Only a complete scan can report missing registered files.
+An observed but unresolved file is present. Its direct lookup
 withholds the owner. Follow the [lookup rules](#lookup-outcomes) for
 other paths.
 
@@ -265,6 +268,4 @@ in a clean environment.
 
 - Which other shared paths and guidance sources should ENG-001 recognize
   beyond the [initial cases](#guidance)?
-- What diagnostic detail should distinguish unsupported or unreadable
-  inputs from invalid declarations? What happens if the checkout changes
-  during a command?
+- What happens if the checkout changes during a command?

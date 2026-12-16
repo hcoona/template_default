@@ -1,60 +1,70 @@
-# Catalog evaluation and project inspection
+# Catalog evaluation
 
-**Draft for review.** Both [commands](../02-architecture/ownership.md#where-the-commands-diverge)
-use this boundary on one stable checkout. An ordinary context query
-needs all potential identity claims, even when it needs just one file.
+**Draft for review.** [ADR-0010](../../../docs/02-architecture/adr/0010-read-a-versioned-catalog-export.md)
+proposes one checkout-local evaluation for either [command](../02-architecture/ownership.md#where-the-commands-diverge).
+An ordinary context query needs all potential identity claims, even when
+it needs just one file.
 
 ## Evaluation result
 
-Evaluate the checkout's [repoCatalog.pkl](../../../repoCatalog.pkl)
-against its [schema](../../../verification/catalog/Catalog.pkl). Use
-the full typed declaration, including fields outside the requested
-subtree. The [evaluation probes](../../../verification/catalog/README.md#evaluation-and-inspection)
-show how reading one property can miss a failure in a sibling.
+For context queries, resolve the caller's path relative to the original
+working directory. Run
+the [typed export](../../../verification/catalog/README.md#typed-export)
+from the checkout root using the Pkl CLI selected by the invoking
+environment and the same arguments as the `catalog-schema` step in
+[hk.pkl](../../../hk.pkl). Each command invokes Pkl directly without
+loading the hook configuration or requiring an hk installation.
 
-Return either the complete declarations or an evaluation failure.
+Require a successful process exit and one complete UTF-8 JSON document
+on standard output. Keep diagnostics separate. Discard all output on
+failure, including a valid document written before a failing exit.
+Report the affected input and whether the failure was starting the
+evaluator, evaluating the module, reading the result or interpreting
+its format. Never infer an empty inventory from a failed invocation.
 
-- On success, preserve every group, component, project registration
-  and support commitment, including an explicitly empty catalog.
-  Keep the [path bases](../../../docs/02-architecture/repository-layout.md#registration)
-  and primary project selection. Preserve competing claims on a root
-  or file so resolution can report them.
-- On failure, identify the catalog and the failing input when known.
-  Discard partial results. A missing catalog, failed evaluation or
-  incomplete result cannot supply an empty inventory or a local owner.
+Consume all declarations together. A selective read can
+[miss an invalid sibling](../../../verification/catalog/README.md#evaluation-and-inspection).
+Preserve the [path bases](../../../docs/02-architecture/repository-layout.md#registration),
+primary selections, commitments and competing claims on roots or files.
+Project names come from [inspection](project-inspection.md).
 
-With the Pkl CLI, require successful completion and a complete result
-matching the schema before consuming any declarations. These conditions
-apply even if the evaluator produced output before failing. The choice
-of evaluator and how to handle incompatible checkout schemas remain open.
+## Format compatibility
 
-## Identity evidence
+The [export module](../../../verification/catalog/Export.pkl) owns
+`formatVersion`. Version 1 with no registered owners looks like this.
 
-Use the declared roots to locate boundaries before assigning identities.
-Inspect each primary project under the [path rules](../03-requirements/first-version.md#path-boundaries).
-Only these projects supply candidate Component IDs. Additional projects
-and a group's own projects still need [registration checks](../03-requirements/first-version.md#discovery).
+```json
+{"formatVersion": 1, "catalog": {"components": {}, "groups": {}}}
+```
 
-| Observation | Consequence for resolution |
-| --- | --- |
-| The primary project supplies a name | Apply the [ecosystem mapping](../../../docs/01-governance/component-classification.md#component-identity) and compare all claims for uniqueness. |
-| The file is known to be absent or its contents establish that it has no usable identity | Keep the declared boundary unresolved. An unrelated owner can still resolve. |
-| A failed read could hide another claim | Withhold positive ownership answers throughout the checkout. Identify the file that could not be read. |
+- Require the integer version 1. Report a missing or unsupported version
+  with the supported version and the observed value when available.
+  Do not fall back to evaluating the author's module directly.
+- Require the [catalog schema](../../../verification/catalog/Catalog.pkl)
+  throughout the document. All declared maps and lists appear even
+  when empty. Preserve names exactly. Map keys such as component paths
+  are data. Record field names are case-sensitive and fixed.
+- Reject duplicate keys, missing or unknown fields, nulls, incorrect
+  types and values outside the format, including invalid relative paths
+  and unknown contract kinds. Reject the whole result if a nested
+  component fails. [Deserialization alone](../../verification/catalog-inputs.md#reader-compatibility)
+  cannot establish these properties.
 
-Preserve the owner type alongside its identifier when matching a
-project to its owner. In the [same-name case](../06-acceptance/first-version.md#project-ownership),
-group `Checkout` and component `Checkout` own different files with the
-same Project Path.
+Keep the version when the exported shape and interpretation stay
+compatible. Change it when readers need different fields, values or
+semantics, including a different path base. Updating Pkl, the CLI
+package or a project's name alone does not change this version.
+Review the schema and export together. The version cannot detect an
+unmarked change in meaning.
 
-## Relation to the behavioral model
+## Handoff to ownership resolution
 
-In [CatalogOwnership](../../specs/CatalogOwnership.tla), `complete`
-requires both a complete evaluation and knowledge of all possible
-registered identity claims. A known absence contributes an unresolved
-boundary. An unreadable primary project that might hide an ID makes
-`complete` false.
+[AcceptExport](../../specs/CatalogInputs.tla) represents successful
+evaluation and compatibility. A rejected result prevents both a
+positive context answer and successful verification.
 
-The separate `covered` input includes discovery of unregistered files.
-An incomplete scan prevents verification without invalidating known
-identity claims. Compare the [paired command scenarios](../06-acceptance/first-version.md#local-answer-and-checkout-verdict)
-and the [discovery checks](../../verification/README.md#declaration-discovery).
+Acceptance permits inspection of the registered primary projects.
+[CompleteClaims](../../verification/README.md#catalog-inputs) also
+requires evidence about each of those identities. The separate
+discovery verdict covers unregistered files. See the
+[compatibility cases](../06-acceptance/first-version.md#catalog-compatibility).

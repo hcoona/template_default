@@ -1,9 +1,9 @@
 # First-version acceptance scenarios
 
-**Draft.** These outcomes await an implementation. Start with a checkout
-containing the [catalog](../../../repoCatalog.pkl), [authored package](../../../review-adr/src/review-adr/apm.yml),
-[test suite](../../../review-adr/tests/README.md) and [workspace manifest](../../../apm.yml).
-Vary one fact at a time.
+**Draft.** These outcomes await an implementation. Start with this
+checkout, including the [catalog](../../../repoCatalog.pkl), [typed export](../../../verification/catalog/Export.pkl),
+both authored skill packages, the [test suite](../../../review-adr/tests/README.md)
+and the [workspace manifest](../../../apm.yml). Vary one fact at a time.
 
 ## ENG-001
 
@@ -81,6 +81,9 @@ containing no registered claims. The local answers must agree.
 | Add an unregistered named package at `review-adr/Client/package.json` | Unchanged. A direct lookup of the new manifest reports the gap without naming an owner. | Fail and identify the nested manifest. |
 | Give `review-docs` the Component ID `review-adr` | Fail without an owner because the ID is ambiguous. | Fail and identify both claims. |
 | A read error leaves the second component's ID unknown | Fail without an owner because the second claim cannot be ruled out. | Fail and identify the unreadable input. |
+| Deny access to the second primary project's parent directory while leaving its catalog registration intact | Fail without an owner. A negative existence check cannot prove the missing ID is harmless. | Fail at the inaccessible path. Do not report the declaration as deleted. |
+| Register an additional project for `review-docs`, then deny access to its file | Unchanged. A direct lookup of the additional project fails. | Fail with the file's read error. |
+| Make a complete read of the second manifest establish invalid syntax and no usable ID | Unchanged. The second component's own lookup fails. | Fail with the syntax error at the manifest. |
 
 ## ENG-002
 
@@ -100,6 +103,27 @@ Run `eng verify catalog` for [repository verification](../03-requirements/first-
 
 Compare the [catalog cases](../../../docs/06-acceptance/groups.md#group-005)
 including scoped names and Python normalization.
+
+### Catalog compatibility
+
+Use the same installed reader for [format 1](../04-contracts/catalog-evaluation.md#format-compatibility)
+throughout. Run both commands at the root and from a subdirectory.
+Keep a known source path for the context query. For transport failures
+use a controlled evaluator in the test environment.
+
+| Variation | Expected observation |
+| --- | --- |
+| The current checkout and a compatible schema refactor with identical exported data | Both runs yield the same owners and verification result. |
+| No evaluator, absent export module or module evaluation error | Distinguish the failing step. Neither command succeeds. |
+| A valid document followed by a failing exit, truncated output or a second document | Reject the entire result. No owner is reported, even if the requested declaration appeared first. |
+| A valid document on stdout and an informational message on stderr with a successful exit | Process only the document. The diagnostic changes no owner. |
+| An absent, non-integer or unsupported version, with otherwise valid data | Report incompatibility, including the observed version if available. Repeat with empty maps. |
+| Duplicate keys at the root or in a component map, unknown nested fields, missing lists, null elements or invalid paths | Reject the document even if the defect only affects the second component. |
+| A valid, typed catalog with custom module output that hides a registration | Both commands use the typed export. The hidden registration still contributes its claim. |
+
+For every rejected input, verify that `eng context` cannot return an
+owner, and `eng verify catalog` cannot report a pass or infer that all
+registrations disappeared. Compare the [isolated reader experiments](../../verification/catalog-inputs.md).
 
 ### Case collisions
 

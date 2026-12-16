@@ -13,6 +13,7 @@ details with the code or the relevant design.
 | [ADR-0005](0005-keep-tests-with-their-owner.md) | Keep tests with their owner | Accepted |
 | [ADR-0006](0006-select-the-initial-ecosystem-toolchains.md) | Select the initial ecosystem toolchains | Accepted |
 | [ADR-0009](0009-distinguish-groups-components-and-projects.md) | Distinguish groups, components and projects | Accepted |
+| [ADR-0010](0010-read-a-versioned-catalog-export.md) | Read a versioned catalog export | Proposed |
 
 <details>
 <summary>Superseded decisions</summary>

@@ -22,7 +22,7 @@ responsibilities can live within the same [installed tool](#delivery).
 | --- | --- | --- |
 | Checkout access | Resolve a requested path and read files within the [checkout boundary](../03-requirements/first-version.md#path-boundaries). When asked to enumerate, identify the paths in scope and whether enumeration finished. | Keep failed reads distinct from known absences. Preserve the failing path segment. |
 | Catalog evaluation | Evaluate [the catalog](../../../repoCatalog.pkl) as a whole. Supply the declared roots, memberships and project registrations, including each component's primary project. | A partial result cannot establish unique claims. Retain declared boundaries when a project file on disk turns out to be invalid. |
-| Project inspection | Use checkout observations to interpret [project declarations](../03-requirements/first-version.md#project-declarations), including identity evidence and explicit test declarations. Consult the [deployment lock](../03-requirements/first-version.md#copies-and-fixtures) for file matches. | Report unresolved evidence at the file. Catalog membership cannot resolve an uncertain declaration. |
+| Project inspection | Use [file observations](../04-contracts/project-inspection.md) to interpret project declarations, including identity evidence and explicit test declarations. Consult the [deployment lock](../03-requirements/first-version.md#copies-and-fixtures) for file matches. | Report unresolved evidence at the file. Catalog membership cannot resolve an uncertain declaration. |
 | Ownership resolution | Combine declarations and observations to resolve [unique identities](../../verification/README.md#case-collisions), [scope boundaries](../../verification/README.md#catalog-boundaries) and the exact registration for a project file. | A broken child still bounds its subtree. A read failure that could hide a competing ID prevents a positive ownership answer anywhere. |
 
 The [catalog contract](../04-contracts/catalog-evaluation.md) separates
@@ -62,8 +62,8 @@ unregistered client in the opening example even when no registered
 project references it.
 
 The verification command owns the checkout verdict. An incomplete scan
-can still establish findings at observed paths. It cannot establish
-that an unobserved file is missing. Check these cases with
+can still establish findings at observed paths. An unvisited path
+alone provides no evidence of absence. Check these cases with
 [`ExactFindings` and `ExactRegistration`](../../verification/README.md#declaration-discovery).
 
 ## Delivery
