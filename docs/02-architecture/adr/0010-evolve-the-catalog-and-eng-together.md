@@ -4,8 +4,8 @@
 
 Accepted
 
-The maintainer approved the [same-revision policy](#human-inputs) on
-2026-12-16. The hook uses the typed export. The CLI and its execution
+The maintainer approved [atomic catalog and reader changes](#human-inputs)
+on 2026-12-16. The hook uses the typed export. The CLI and its execution
 mechanism still need implementation and acceptance checks.
 
 ## Scope
@@ -75,8 +75,9 @@ Use the [typed export](../../../verification/catalog/Export.pkl) through
 Support the matching reader and catalog together. No cross-revision
 compatibility or separate format version is required.
 
-Select the reader from the current worktree for development, including
-uncommitted edits, and from the exact revision being validated for CI.
+Select the [reader inputs](../../../eng/docs/04-contracts/execution.md#repository-checks)
+from the current worktree for development, including uncommitted edits,
+and from the exact revision being validated for CI.
 Keep packaging and publication independent of routine repository checks.
 
 ## Consequences

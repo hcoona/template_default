@@ -1,47 +1,70 @@
 --------------------------- MODULE CheckExecution ---------------------------
 EXTENDS CheckoutExecution
 
-VARIABLES target, builtFrom, inputs, status, running
-Snapshots == [tree : {"left", "right"}, revision : {"base", "candidate"},
-              edits : {"clean", "C", "D"}]
+VARIABLES target, builtFrom, inputs, status, offered, running
+
 Base == [tree |-> "left", revision |-> "base", edits |-> "clean"]
+Snapshots ==
+    [tree : {"left", "right"}, revision : {"base", "candidate"},
+     edits : {"clean", "C", "D"}]
+    \union {[Base EXCEPT !.revision = "business"],
+            [Base EXCEPT !.revision = "registration"],
+            [Base EXCEPT !.revision = "dependency"],
+            [Base EXCEPT !.edits = "registration"]}
+
+\* C and D are independent rule edits. Registration changes only runtime data.
+Source(s) ==
+    [checkout |-> s,
+     tool |-> [rule |-> CASE s.edits \in {"C", "D"} -> s.edits
+                          [] s.revision = "candidate" -> "B"
+                          [] OTHER -> "A",
+               dependency |-> IF s.revision = "dependency" THEN "new" ELSE "old"]]
 
 Init ==
     /\ target = Base /\ builtFrom = Base /\ inputs = Base
-    /\ status = "ready" /\ running = "local"
+    /\ status = "ready" /\ offered = "local" /\ running = "local"
 Next ==
-    \/ /\ target' \in Snapshots /\ UNCHANGED <<builtFrom, inputs, status, running>>
-    \/ /\ builtFrom' \in Snapshots /\ UNCHANGED <<target, inputs, status, running>>
-    \/ /\ inputs' \in Snapshots /\ UNCHANGED <<target, builtFrom, status, running>>
-    \/ /\ status' \in {"ready", "failed", "missing"}
-       /\ UNCHANGED <<target, builtFrom, inputs, running>>
+    \/ /\ target' \in Snapshots /\ UNCHANGED <<builtFrom, inputs, status, offered, running>>
+    \/ /\ builtFrom' \in Snapshots /\ UNCHANGED <<target, inputs, status, offered, running>>
+    \/ /\ inputs' \in Snapshots /\ UNCHANGED <<target, builtFrom, status, offered, running>>
+    \/ /\ status' \in {"ready", "failed", "missing", "unknown"}
+       /\ UNCHANGED <<target, builtFrom, inputs, offered, running>>
+    \/ /\ offered' \in {"local", "installed"}
+       /\ UNCHANGED <<target, builtFrom, inputs, status, running>>
     \/ /\ running' \in {"local", "installed", "none"}
-       /\ UNCHANGED <<target, builtFrom, inputs, status>>
+       /\ UNCHANGED <<target, builtFrom, inputs, status, offered>>
 
-\* Failure can leave a file. Success can still leave no executable.
-Attempt == [origin |-> builtFrom, output |-> "local",
-            succeeded |-> status # "failed", present |-> status # "missing"]
-Selected == SelectBuild(target, Attempt)
-Expected ==
-    /\ status = "ready"
-    /\ target.tree = builtFrom.tree
-    /\ target.revision = builtFrom.revision
-    /\ target.edits = builtFrom.edits
+Request == Source(target)
+Candidate == [origin |-> Source(builtFrom), output |-> offered,
+              known |-> status # "unknown", succeeded |-> status # "failed",
+              present |-> status # "missing"]
+Selected == SelectBuild(Request, Candidate)
 
-ExactBuild == Selected = IF Expected THEN {"local"} ELSE {}
+\* Independent expectations group the ordinary revisions and catalog edits.
+Class(s) ==
+    CASE s.edits \in {"C", "D"} -> s.edits
+      [] s.revision \in {"candidate", "dependency"} -> s.revision
+      [] OTHER -> "base"
+Expected == status = "ready" /\ Class(target) = Class(builtFrom)
+ExactBuild == Selected = IF Expected THEN {offered} ELSE {}
 OneCheckout ==
-    MayAnswer(target, Selected, running, inputs) <=>
-        Expected /\ running = "local" /\ inputs = target
+    MayAnswer(Request, Selected, running, inputs) <=>
+        Expected /\ running = offered /\ inputs = target
 
+RequireRevision(a, b) == a.tool = b.tool /\ a.checkout.revision = b.checkout.revision
+RequireWorktree(a, b) == a.tool = b.tool /\ a.checkout.tree = b.checkout.tree
 ReuseDirty(a, b) ==
-    /\ a.tree = b.tree /\ a.revision = b.revision
-    /\ (a.edits = "clean") = (b.edits = "clean")
+    \/ a.tool = b.tool
+    \/ /\ a.checkout.tree = b.checkout.tree /\ a.checkout.revision = b.checkout.revision
+       /\ a.checkout.edits # "clean" /\ b.checkout.edits # "clean"
+IgnoreDependency(a, b) == a.tool.rule = b.tool.rule
+RequireLocal(t, b) == IF Usable(t, b) /\ b.output = "local" THEN {b.output} ELSE {}
+TrustUnknown(t, b) == IF Usable(t, [b EXCEPT !.known = TRUE]) THEN {b.output} ELSE {}
+FallBackToInstalled(t, b) ==
+    IF ~b.succeeded THEN {"installed"} ELSE IF Usable(t, b) THEN {b.output} ELSE {}
+AssumeOutput(t, b) == IF Usable(t, [b EXCEPT !.present = TRUE]) THEN {b.output} ELSE {}
 IgnoreWorktree(a, b) == a.revision = b.revision /\ a.edits = b.edits
 IgnoreRevision(a, b) == a.tree = b.tree /\ a.edits = b.edits
-FallBackToInstalled(t, b) ==
-    IF ~b.succeeded THEN {"installed"}
-    ELSE IF b.present /\ b.origin = t THEN {b.output} ELSE {}
-AssumeOutput(t, b) == IF b.succeeded /\ b.origin = t THEN {b.output} ELSE {}
 MixCheckouts(t, selected, executable, observed) == executable \in selected
-TrustPath(t, selected, executable, observed) == observed = t /\ selected # {}
+TrustPath(t, selected, executable, observed) == observed = t.checkout /\ selected # {}
 =============================================================================

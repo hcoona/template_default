@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "verification/fixtures"
 PROJECT = Path("eng/src/Probe.csproj")
 PROGRAM = PROJECT.with_name("Program.cs")
 APP = "eng.exe" if os.name == "nt" else "eng"
@@ -71,21 +72,26 @@ def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return root
 
 
-def observe(root: Path, *command: str) -> str:
+def observe(root: Path, *command: str, components: set[str] | None = None) -> str:
     caller = root / "nested directory"
     caller.mkdir(exist_ok=True)
-    rules = set()
+    markers = set()
     for query in QUERIES:
         output = subprocess.check_output([*command, *query], cwd=caller, text=True)
         result = json.loads(output)
         assert Path(result["cwd"]).samefile(caller)
         assert result["args"] == list(query)
-        rules.add(result["rule"])
-    assert len(rules) == 1
-    return rules.pop()
+        if components is None:
+            markers.add(result["rule"])
+        else:
+            assert set(result["components"]) == components
+            markers.add(result["module"])
+    assert len(markers) == 1
+    return markers.pop()
 
 
 def build(root: Path, directory: Path) -> Path:
+    before = git(root, "status", "--porcelain")
     output = directory / "app"
     subprocess.run(
         [
@@ -104,6 +110,7 @@ def build(root: Path, directory: Path) -> Path:
     )
     assembly = output / "Probe.dll"
     assert assembly.is_file()
+    assert git(root, "status", "--porcelain") == before
     return assembly
 
 
@@ -153,6 +160,67 @@ def install(root: Path, directory: Path) -> Path:
     return tools / APP
 
 
+def test_installed_reader_across_commits(
+    workspace: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shutil.copyfile(FIXTURES / "ReadCatalog.cs.in", workspace / PROGRAM)
+    export = Path("verification/catalog")
+    (workspace / export).mkdir(parents=True)
+    for name in ("Catalog.pkl", "Export.pkl"):
+        shutil.copyfile(ROOT / export / name, workspace / export / name)
+    catalog = workspace / "repoCatalog.pkl"
+    original = (
+        'amends "verification/catalog/Catalog.pkl"\n'
+        'components { ["eng"] { primaryProject = "src/Probe.csproj" } }\n'
+    )
+    catalog.write_text(original, encoding="utf-8")
+    git(workspace, "add", ".")
+    git(workspace, "commit", "-qm", "test: Read the Catalog")
+    installed = install(workspace, tmp_path / "reader")
+    pkl = shutil.which("pkl")
+    assert pkl is not None
+
+    def read(root: Path, *components: str) -> str:
+        # Give the installed tool Pkl but no SDK command on the search path.
+        with monkeypatch.context() as env:
+            env.setenv("PROBE_PKL", str(Path(pkl).resolve()))
+            env.setenv("PATH", str(installed.parent))
+            assert shutil.which("dotnet") is None
+            return observe(root, str(installed), components=set(components))
+
+    module = read(workspace, "eng")
+    git(workspace, "switch", "-qc", "orders")
+    orders = workspace / "Orders"
+    orders.mkdir()
+    shutil.copyfile(FIXTURES / "Project.csproj.in", orders / "Orders.csproj")
+    git(workspace, "add", "Orders")
+    git(workspace, "commit", "-qm", "test: Add Orders")
+    assert read(workspace, "eng") == module
+
+    registered = original.replace(
+        '["eng"]', '["Orders"] { primaryProject = "Orders.csproj" }\n    ["eng"]'
+    )
+    catalog.write_text(registered, encoding="utf-8")
+    git(workspace, "commit", "-qam", "test: Register Orders")
+    assert read(workspace, "eng", "Orders") == module
+    git(workspace, "switch", "-q", "main")
+    assert read(workspace, "eng") == module
+    git(workspace, "switch", "-q", "orders")
+    assert read(workspace, "eng", "Orders") == module
+
+    review = tmp_path / "review"
+    git(workspace, "worktree", "add", "-q", "--detach", str(review), "HEAD")
+    (review / "repoCatalog.pkl").write_text(original, encoding="utf-8")
+    assert read(review, "eng") == module
+    assert read(workspace, "eng", "Orders") == module
+    (review / "repoCatalog.pkl").write_text("invalid syntax", encoding="utf-8")
+    with pytest.raises(subprocess.CalledProcessError):
+        read(review, "eng")
+    assert read(workspace, "eng", "Orders") == module
+    (review / "repoCatalog.pkl").write_text(registered, encoding="utf-8")
+    assert read(review, "eng", "Orders") == module
+
+
 def test_checkout_with_an_older_installation(
     workspace: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -186,17 +254,19 @@ def test_revision_and_worktree_selection(workspace: Path, tmp_path: Path) -> Non
     write_rule(workspace, "B")
     git(workspace, "commit", "-qam", "test: Select B")
     revision = git(workspace, "rev-parse", "HEAD")
-    assert run_checkout(workspace) == "B"
+    candidate = build(workspace, tmp_path / "candidate")
+    assert observe(workspace, "dotnet", str(candidate)) == "B"
     git(workspace, "switch", "-q", "main")
     assert run_checkout(workspace) == "A"
 
     review = tmp_path / "review"
     git(workspace, "worktree", "add", "-q", "--detach", str(review), revision)
-    assert run_checkout(review) == "B"
+    assert observe(review, "dotnet", str(candidate)) == "B"
     git(workspace, "switch", "-q", "candidate")
     assert git(workspace, "rev-parse", "HEAD") == git(review, "rev-parse", "HEAD")
     write_rule(workspace, "C")
     write_rule(review, "D")
-    assert run_checkout(workspace) == "C"
+    edited = build(workspace, tmp_path / "edited")
+    assert observe(workspace, "dotnet", str(edited)) == "C"
     assert run_checkout(review) == "D"
-    assert run_checkout(workspace) == "C"
+    assert observe(workspace, "dotnet", str(edited)) == "C"

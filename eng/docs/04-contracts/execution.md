@@ -1,51 +1,60 @@
 # Running the engineering CLI
 
-**Draft for review.** [ADR-0010](../../../docs/02-architecture/adr/0010-evolve-the-catalog-and-eng-together.md#decision)
-determines which source to run for repository checks. The build and
-installation steps below are proposals tested with a
-[disposable tool](../../verification/README.md#execution-probe).
-The repository has no `eng` executable or launcher yet.
+**Draft for review.** Keep using an installed `eng` across branch
+switches when its build inputs still match. A [disposable reader](../../verification/README.md#execution-probe)
+demonstrates reuse. The CLI remains to be implemented.
 
 ## Repository checks
 
-For [ENG-004](../03-requirements/first-version.md#eng-004), use one stable
-checkout from build through command completion. Select the worktree
-containing the caller and preserve the original working directory.
-In CI, start from a clean checkout of the exact revision under test.
-If the job validates a merge, use that merge revision.
+[ADR-0010](../../../docs/02-architecture/adr/0010-evolve-the-catalog-and-eng-together.md#decision)
+uses the selected checkout to determine which rules and data apply.
 
-1. Build the CLI from its explicit project path relative to the checkout
-   root. Starting the build must work even when the catalog is broken.
-   Use the root [SDK selection](../../../global.json). Do not discover
-   the CLI by evaluating the catalog or building arbitrary projects.
-2. Give [`dotnet build`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-build)
-   a fresh private directory outside the checkout for `--artifacts-path`
-   and a new subdirectory for `--output`. Require a successful exit and
-   the expected assembly. This trades incremental build time for
-   isolation from previous outputs, including intermediate files.
-3. Run `dotnet` with the absolute path of that assembly and the original
-   argument list from the caller's directory. Keep build logs separate
-   from command output. Both commands use the selected checkout for
-   [catalog evaluation](catalog-evaluation.md) and file observations.
-4. Propagate failures at each step. Identify a failed build, missing
-   assembly or launch failure before reporting any command result.
-   Never retry with an installed `eng`. Remove temporary outputs after
-   the process exits, including on failure.
+| Question | Inputs | When to act |
+| --- | --- | --- |
+| Which executable can run? | The CLI's source, effective build configuration and dependencies, including shared inputs outside its directory | Reuse a matching installation or direct build. Select another artifact or build only when a match is unavailable. |
+| Which files does the command read? | The caller's current catalog, schema, export, project files and guidance | Evaluate the [typed export](catalog-evaluation.md) and inspect the relevant files on every invocation. |
 
-A CI job can build once and run both commands against the same unchanged
-inputs. Record the checked-out revision, successful build and exact
-assembly invoked in the job log. Retain a digest to identify the assembly
-after cleanup. Local edits can differ even when both the revision and
-Git's dirty flag agree. The proposal avoids a shared binary cache.
+For [ENG-004](../03-requirements/first-version.md#eng-004), the caller
+selects the tool. For example, a known installation still matches after
+a change limited to project registrations. A change to the meaning of
+a catalog field must include any necessary reader changes. A local
+edit to a compiled validation rule alone can make the installation stale.
 
-Building the candidate executes its code. Keep validation of changes to
-the checks themselves under the [trusted baseline](../../../docs/01-governance/repository-checks.md#where-a-rule-belongs).
-The [selection model](../../verification/README.md#checkout-execution)
-assumes accurate origins. It cannot establish the integrity of a build.
+A commit ID and a clean or dirty flag can conceal different local
+edits. A shared package version and successful decoding can conceal
+different validation logic.
+If the caller cannot establish a match, report that uncertainty or
+explicitly obtain a matching build before relying on the result.
+The [model](../../verification/README.md#checkout-execution) assumes
+this evidence. Automatic detection and cache management remain open.
+
+Run the selected executable from the original working directory with
+the original arguments. Keep the checkout stable during the command.
+Switching checkouts triggers no build or installation. Report launch
+failures without retrying a different executable on the search path.
+
+## Building on demand
+
+When developing `eng` or preparing a check without a matching artifact,
+build the explicit CLI project from the root with the [selected SDK](../../../global.json).
+The project path must be available even when catalog evaluation fails.
+
+Give [`dotnet build`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-build)
+a fresh private directory outside the checkout for `--artifacts-path`
+and a new subdirectory for `--output` to isolate this build from stale
+intermediates. Require a successful exit and the expected assembly.
+Run `dotnet` with its absolute path. Keep build logs separate and stop
+on failure. Reuse the output for matching checks before removing it.
+The installed tool stays intact.
+
+In CI, validate the exact candidate, including a merge revision when
+applicable. Use a known matching artifact or build once for the job.
+Record the revision under test and a digest of the executable used.
+Keep changes to the checks themselves subject to the [trusted baseline](../../../docs/01-governance/repository-checks.md#where-a-rule-belongs).
 
 ## Installation
 
-For [ENG-003](../03-requirements/first-version.md#eng-003), use
+To test [ENG-003](../03-requirements/first-version.md#eng-003) explicitly, use
 [`dotnet pack`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-pack)
 with fresh artifacts and a local feed containing only the requested
 package. [Install](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-tool-install)

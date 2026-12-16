@@ -266,17 +266,25 @@ in a clean environment.
 
 ## ENG-004
 
-For either command, a repository check uses the catalog, project files
-and `eng` logic of [one checkout](../../../docs/02-architecture/adr/0010-evolve-the-catalog-and-eng-together.md#decision).
-During development this includes uncommitted inputs in the selected
-worktree. In CI it means the exact revision under test, including a
-merge revision when that is what the job validates.
+Both commands read the selected [checkout](../../../docs/02-architecture/adr/0010-evolve-the-catalog-and-eng-together.md#decision)
+on each invocation. Include local edits in development. In CI use the
+exact revision under test, including a merge revision when applicable.
 
-An unrelated installation, a build from a different worktree or an
-older build with the same package version must never supply an answer.
-If the requested build cannot be obtained or run, report failure.
-Keep ordinary checks independent of package publication and installation.
-Check [execution and failure cases](../06-acceptance/first-version.md#eng-004).
+Use an existing matching `eng`, including an installed tool. Switching
+commits or worktrees and editing ordinary projects or registrations
+require no build or installation while the tool's effective inputs stay
+the same. Reevaluate the catalog and inspect the current files even
+when the same executable runs twice.
+
+A change to the reader, validation rules or a build dependency can
+require a different executable even at the same Git revision and
+package version. A matching local build can run directly without
+replacing the installation. Neither command implicitly installs,
+updates or publishes a package.
+
+If a matching executable is unavailable or cannot be identified or
+started, report the problem. A failed build must never cause a retry
+with a stale installation. Check the [reuse and failure cases](../06-acceptance/first-version.md#eng-004).
 
 ## Open questions
 

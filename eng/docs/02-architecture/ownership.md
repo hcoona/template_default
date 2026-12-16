@@ -68,14 +68,13 @@ alone provides no evidence of absence. Check these cases with
 
 ## Delivery
 
-The [caller](../04-contracts/execution.md) chooses the executable before
-either command reads the catalog. The CLI interprets the checkout
-containing the caller, even when the executable lives elsewhere.
+[ENG-003](../03-requirements/first-version.md#eng-003) packages both
+commands in one [.NET tool](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md).
+Installation changes only when a contributor requests it.
 
-- For [ENG-004](../03-requirements/first-version.md#eng-004), the repository
-  builds the CLI from that checkout. An invalid catalog must reach the
-  reader so it can diagnose the error.
-- For [ENG-003](../03-requirements/first-version.md#eng-003), one
-  [.NET tool](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md)
-  supplies both commands. A [fixed checkout](../06-acceptance/first-version.md#eng-003)
-  isolates changes in the installed build.
+For [ENG-004](../03-requirements/first-version.md#eng-004), the caller
+[selects a matching executable](../04-contracts/execution.md#repository-checks).
+The installed tool can serve multiple checkouts. A contributor working
+on the CLI can run a local build alongside it. Both commands read the
+caller's checkout each time. A broken catalog must reach the reader
+so it can diagnose the error.

@@ -225,39 +225,53 @@ requires observations of the real installed tool outside this model.
 
 ## Checkout execution
 
-[CheckoutExecution](../specs/CheckoutExecution.tla) checks
-[ENG-004](../docs/03-requirements/first-version.md#eng-004) before either
-command applies its ownership rules. [CheckExecution](CheckExecution.tla)
-varies the requested checkout, build origin and origin of the files read.
-Each combines two worktrees, two revisions and three local states (clean
-or one of two distinct edits). The [configuration](CheckExecution.cfg)
-also varies the build outcome and which executable starts (local,
-installed or none). This gives `12³ × 3 × 3 = 15,552` states.
+[CheckoutExecution](../specs/CheckoutExecution.tla) separates the
+[ENG-004](../docs/03-requirements/first-version.md#eng-004) checks for a
+reusable tool and for the files it reads. [CheckExecution](CheckExecution.tla)
+uses a rule and a dependency to represent effective CLI inputs. Two
+commits can require the same tool. Two edits at one commit can require
+different tools.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
-| `ExactBuild` selects only a successful build with the requested inputs and an available output. | [ReuseDirty](ReuseDirty.cfg) treats all edits at a revision as equivalent. [IgnoreWorktree](IgnoreWorktree.cfg) and [IgnoreRevision](IgnoreRevision.cfg) each omit a source distinction. [FallBackToInstalled](FallBackToInstalled.cfg) recovers from failure with an older tool. [AssumeOutput](AssumeOutput.cfg) trusts a successful exit without the assembly. |
-| `OneCheckout` allows the command to answer only when the selected executable runs and reads the requested checkout. | [TrustPath](TrustPath.cfg) accepts an installed executable after a successful build. [MixCheckouts](MixCheckouts.cfg) allows another checkout to supply the catalog. |
+| `ExactBuild` accepts an available matching tool. | [RequireRevision](RequireRevision.cfg) and [RequireWorktree](RequireWorktree.cfg) reject reuse across commits or worktrees. [RequireLocal](RequireLocal.cfg) rejects a matching installation. |
+| `ExactBuild` rejects mismatched or unknown inputs. | [ReuseDirty](ReuseDirty.cfg) equates different uncommitted edits. [IgnoreDependency](IgnoreDependency.cfg) overlooks a dependency change. [TrustUnknown](TrustUnknown.cfg) assumes a match without evidence. |
+| `ExactBuild` requires a successful build with an available output. | [FallBackToInstalled](FallBackToInstalled.cfg) substitutes an installation after failure. [AssumeOutput](AssumeOutput.cfg) trusts the exit code alone. |
+| `OneCheckout` requires the selected executable to read the requested checkout. | [IgnoreWorktree](IgnoreWorktree.cfg), [IgnoreRevision](IgnoreRevision.cfg) and [MixCheckouts](MixCheckouts.cfg) accept files from elsewhere. [TrustPath](TrustPath.cfg) accepts a different executable. |
 
-The model assumes a stable checkout and accurate observations of origin.
-A match lets the CLI apply its [catalog input checks](#catalog-inputs).
-Ownership still depends on the results of those checks.
+The [configuration](CheckExecution.cfg) varies the requested checkout,
+build origin and observed checkout independently. Each has 16 examples.
+Twelve combine two worktrees, two revisions and three local states
+(clean or edits C and D). Four isolate a business change, a committed
+registration, a dependency change and an uncommitted registration.
+Four build states, two artifact types and three launch outcomes give
+`16³ × 4 × 2 × 3 = 98,304` states.
+
+The model assumes accurate evidence and a stable checkout. It checks
+which executable is usable. It does not discover build inputs, count
+builds or establish [ownership](#catalog-inputs).
 
 ### Execution probe
 
 Run `mise exec -- uv run --locked pytest verification/test_eng_delivery.py`.
-The [probe](../../verification/test_eng_delivery.py) builds a disposable
-.NET 11 tool that reports its embedded rule, caller directory and
-arguments. It exercises the [proposed procedure](../docs/04-contracts/execution.md)
-with a local feed and temporary Git worktrees.
+The [probe](../../verification/test_eng_delivery.py) uses disposable
+.NET 11 tools, a local package source and temporary Git worktrees.
 
+- `test_installed_reader_across_commits` installs [one reader](../../verification/fixtures/ReadCatalog.cs.in)
+  and removes the SDK command from its search path. Both argument lists
+  must produce the same module ID throughout. The reader runs the
+  [typed export](../../verification/catalog/README.md#typed-export) each
+  time. Adding an Orders project leaves the exported keys unchanged.
+  Registering it adds a key. Switching back removes it. Local edits
+  and an evaluation failure affect only their own worktree.
 - `test_checkout_with_an_older_installation` leaves A on the search path.
   An uncommitted B with the same file size and modification time must
-  run from the checkout and from a separate installation at version
-  `0.1.0`. A must remain usable. A compiler error must stop the build.
-- `test_revision_and_worktree_selection` switches branches, checks out
-  the candidate by commit and alternates between two worktrees at the
-  same commit with different local edits.
+  run directly and from a separate installation at version `0.1.0`.
+  A must remain usable. A compiler error must stop the build.
+- `test_revision_and_worktree_selection` reuses a direct build at a
+  detached candidate revision. Different local rule edits in the two
+  worktrees require different results. Returning to the first worktree
+  reuses its earlier build.
 
 In a separate WSL control with SDK 11.0.101, [`dotnet run`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-run)
 first built A. After the same-size edit with restored modification
@@ -266,9 +280,9 @@ Reusing an artifacts directory also returned A. A fresh artifacts
 directory produced B. The test requires the correct result from a
 fresh build without depending on the stale behavior of that SDK.
 
-The probe passes both argument lists through the process boundary.
-It implements neither command. [CLI acceptance](../docs/06-acceptance/first-version.md#eng-004)
-still needs real catalog edits, command results and CI evidence.
+The tests choose the executable explicitly. [CLI acceptance](../docs/06-acceptance/first-version.md#eng-004)
+still needs evidence for that choice, actual command results, build and
+installation counts and CI runs.
 
 ## Run from the repository root
 

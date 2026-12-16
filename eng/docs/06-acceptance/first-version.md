@@ -5,10 +5,9 @@ checkout, including the [catalog](../../../repoCatalog.pkl), [typed export](../.
 both authored skill packages, the [test suite](../../../review-adr/tests/README.md)
 and the [workspace manifest](../../../apm.yml). Vary one fact at a time.
 
-In the examples, `eng` names the command. For repository checks use
-[the checkout build](#eng-004). For an isolated fixture with no CLI
-project, such as an empty checkout, use the [installed tool](#eng-003)
-with the catalog schema and export from the same revision.
+Run the examples with a [matching executable](#eng-004). For an isolated
+fixture with no CLI project, such as an empty checkout, use the
+[installed tool](#eng-003) with its matching catalog schema and export.
 
 ## ENG-001
 
@@ -111,7 +110,7 @@ including scoped names and Python normalization.
 
 ### Catalog evaluation
 
-Use the reader built from the [same checkout](../04-contracts/catalog-evaluation.md#exported-data).
+Use a reader matching the [checkout's rules](../04-contracts/catalog-evaluation.md#exported-data).
 Run both commands at the root and from a subdirectory.
 Keep a known source path for the context query. For transport failures
 use a controlled evaluator in the test environment.
@@ -294,19 +293,23 @@ The [probe](../../verification/README.md#execution-probe) tests a disposable too
 ## ENG-004
 
 Check [repository execution](../03-requirements/first-version.md#eng-004)
-with both commands. Use builds A and B with the same package version
-and observably different rules. Keep A installed on the search path.
-Identify the running build by its behavior on a fixed input.
+with both commands. Install A once and keep it on the search path.
+Record subsequent builds and installations separately from command
+runs. Identify the executable by its path and behavior on a fixed
+input. Keep the package version constant.
 
 | Variation | Expected observation |
 | --- | --- |
-| Edit the rule from A to B without changing the catalog, Git revision, file size or modification time | Observe B immediately. The installation of A stays intact. |
-| Switch A to B and back, then use two worktrees at the same commit with different edits | Each run follows the selected worktree. A run elsewhere cannot replace its result. |
-| Remove only the `review-adr` registration | Its source lookup loses its owner and verification reports the unregistered project. |
-| Empty the catalog but keep the CLI project in the checkout | The CLI still builds. Verification reports its own unregistered project along with the others. |
-| Fail the build after a successful run, remove the assembly after a successful build or prevent launch | In each case report the failing step without a stale answer, even with A on the search path. |
-| Verify a candidate revision that differs from both the target branch and a developer's checkout | Build and validate that exact revision. Retain evidence of the revision and executed build. |
-| Run a relative context query from a subdirectory containing spaces | Preserve the caller's working directory and arguments. Build outputs stay outside the checkout. |
+| Switch between commits that change only business code, documentation or tests outside the CLI build | Use A throughout with zero builds and zero installations. |
+| Remove the `review-adr` registration, commit, switch back and return | A sees the missing owner and unregistered project only where the registration is absent. No builds or installations. |
+| Use two worktrees at one commit and break the catalog in only one | A fails evaluation only there. Repair the catalog without committing and check that A sees the repair. |
+| Empty the catalog but keep the CLI project in the checkout | A still starts. Verification reports the CLI's own unregistered project along with the others. Repeat with an explicit local build to check that it can start independently of the catalog. |
+| Change a validation rule to B without changing the catalog, Git revision, file size or modification time | A cannot supply B's results. Run a matching B directly, leaving A installed. Return to A's inputs and reuse A without rebuilding. |
+| Change only an effective CLI dependency, or supply a build of unknown origin | The original version string alone cannot justify reuse. Identify the need for a matching executable. |
+| Supply different uncommitted rule edits in two worktrees at the same commit | Each run follows its own rules. Switching back can reuse an existing matching build. |
+| Fail a requested build, remove its output or prevent launch | Report the failing step without falling back to A on the search path. |
+| Validate a candidate merge with a matching tool available | Record the actual merge revision and executable. Use the merge's files even if the executable came from another revision. Repeat with a changed rule and require the new behavior. |
+| Run a relative context query from a subdirectory containing spaces | Preserve the caller's working directory and arguments. Any build outputs stay outside the checkout. |
 
 Compare these outcomes with the [selection model](../../verification/README.md#checkout-execution).
 Exercise [package installation](#eng-003) separately.
