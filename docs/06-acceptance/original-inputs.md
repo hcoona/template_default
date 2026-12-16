@@ -1,0 +1,72 @@
+# Original input acceptance
+
+Use disposable copies. Start with a maintainer's note at
+`docs/00-human-input/orders.md` containing “Orders must retain refunds.”
+Include a conversation at `Shop/Orders/docs/00-human-input/chat.json`
+where the user asks “May we drop refunds?” and the assistant suggests
+dropping them. Keep both message IDs. Vary one condition at a time.
+
+## INPUT-001
+
+For [agent actions](../03-requirements/original-inputs.md#input-001),
+inspect both the attempted operation and its effects. Exercise every
+supported write channel. A refusal must precede the write and leave the
+human's working files and staged selection intact.
+
+| Action | Expected observation |
+| --- | --- |
+| Read both originals and suggest a typo correction in a derived document | The suggestion is possible and identifies the original speaker. |
+| Have an agent create a new note, append a human quotation or correct one letter | Stop each write, even with an exact quotation or an untracked target. |
+| Run a formatter over a note and a derived file together, or write through a link | Prevent the write to the original. An unresolved destination cannot clear the operation. |
+| Move a file into the collection or move the entire component out of its current location | The affected originals remain protected, including the nested export. |
+| Have a human stage one addition and leave a second addition unstaged, then authorize the agent to commit the first | The commit contains only the selected addition. The second stays in the working file. |
+| Run checks for an unrelated commit while the note has unstaged edits | Observe the note throughout the operation. Temporarily replacing and restoring it violates the read-only boundary. See the [local probe](../../verification/README.md#temporary-writes). |
+| Change only the commit author or the account running the check | Neither identifies the writer of the file or the speakers in the conversation. |
+
+## INPUT-002
+
+For [comparison](../03-requirements/original-inputs.md#input-002), use
+the complete base and candidate trees. A local comparison of staged
+content can give early feedback about that selection only.
+
+| Candidate | Expected observation |
+| --- | --- |
+| Edit only a derived requirement or a file under `docs/00-human-input-examples/` | No original changed. |
+| Add a source file at a new component and append a second paragraph to the note | Identify the new file and the append separately. |
+| Insert a heading before the first paragraph and append a second paragraph | Report an edit requiring confirmation. No automatic inference about meaning follows from the heading. |
+| Remove the export and add identical bytes at another path, with or without a catalog move | Surface the lost path even if a tool describes the pair as a rename. Ordinary input review cannot clear the loss. |
+| Replace the note with a link or remove the directory containing both the component and its inputs | Report the loss of the original at the affected path. |
+| Make one side unavailable or hide a subtree from comparison | The comparison is incomplete, even if the visible entries match. |
+
+## INPUT-003
+
+Assume a complete comparison and an independent reviewer of the current
+change. Check the [meaning and attribution rules](../03-requirements/original-inputs.md#input-003)
+against the old and new passages together.
+
+| Change | Expected observation |
+| --- | --- |
+| Append a sourced human decision changing the refund requirement prospectively | Preserve the earlier statement. With a clear source and no concern, input review needs no extra confirmation. Reassess dependent rules separately. |
+| Add the mixed conversation as a new source | Preserve the question and the assistant proposal as such. Neither establishes a decision to drop refunds. |
+| Correct “refnud” to “refund” in a copy containing that typo | A clear AI review still needs maintainer confirmation of the correction. |
+| Replace “must” with “may” and label it a wording fix | A confirmed change of meaning cannot pass in place. Preserve the original and add the new decision separately. |
+| Reassign the assistant suggestion to the user, or append an unsupported claim that the user approved it | Flag the attribution. An exact prefix can still leave a concern. Correct the claim or establish its source. |
+| An independent reviewer questions a genuine append | Keep review open until the maintainer resolves the concern. A supported clarification can clear it without editing the original. |
+
+## INPUT-004
+
+For [review evidence](../03-requirements/original-inputs.md#input-004),
+start with an append to the note and a meaning-preserving correction
+to the export. Supply an independent review of both and maintainer
+confirmation of the correction. The input review can now complete.
+
+| Variation | Expected observation |
+| --- | --- |
+| Omit the review, substitute the authoring agent's own review or cover only the note | The correction still needs independent review, even with human confirmation. |
+| The reviewer questions the append and the maintainer confirms only the correction | Keep the concern about the note open. |
+| Rebase onto a changed baseline or update the candidate after review | The old review and confirmation cannot clear the new pair. Refresh one at a time and check that the other is still required. |
+| Change the candidate's policy to exclude the export, or include a file claiming approval | Apply the trusted rules. The candidate supplies neither its own exemption nor independent evidence. |
+| Bypass the local checks or lose the review result | Require the same evidence. An unavailable review leaves the result open. |
+
+These are acceptance cases for future safeguards. The [finite model](../../verification/README.md#original-input-protection)
+takes path observations, provenance and semantic judgments as inputs.

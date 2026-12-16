@@ -1,4 +1,4 @@
-# Ownership checks
+# Repository verification
 
 ## Run from the repository root
 
@@ -12,6 +12,54 @@ They require TLC to exhaust each ordinary configuration's state space
 and each deliberately faulty configuration to violate the expected
 invariant, action property or temporal property. The [command protocol](../eng/verification/README.md#command-protocol)
 checks both the result and eventual completion.
+
+## Original input protection
+
+Run `mise exec -- uv run --locked pytest -m tlc -k CheckOriginalInputs`
+for the [input model](../specs/OriginalInputs.tla) and its counterexamples.
+
+| Requirement | Property | Faulty alternatives |
+| --- | --- | --- |
+| [INPUT-001](../docs/03-requirements/original-inputs.md#input-001) | `AgentBoundary` permits reading, proposing elsewhere and submitting the human selection. | [AllowWrites](AllowWrites.cfg) permits edits. [CheckFinalOnly](CheckFinalOnly.cfg) misses a temporary replacement. [StageAll](StageAll.cfg) includes the unstaged addition. |
+| [INPUT-002](../docs/03-requirements/original-inputs.md#input-002) | `ExactChanges` compares the four sets of paths against the example. | [TrustLength](TrustLength.cfg) mistakes an inserted heading followed by an append for a pure append. |
+| [INPUT-003](../docs/03-requirements/original-inputs.md#input-003) | `ReviewOutcome` checks independent review and the specific need for maintainer confirmation in both directions. | [SelfReview](SelfReview.cfg) accepts the author's own review. [SkipEdits](SkipEdits.cfg) and [IgnoreConcerns](IgnoreConcerns.cfg) each omit one reason to require confirmation. |
+| [INPUT-004](../docs/03-requirements/original-inputs.md#input-004) | `ReviewOutcome` also checks coverage and the revision pair as evidence changes. | [OnlyBase](OnlyBase.cfg) and [OnlyCandidate](OnlyCandidate.cfg) reuse stale evidence. [TrustClaim](TrustClaim.cfg) accepts evidence supplied by the candidate. |
+
+The [finite examples](CheckOriginalInputs.tla) cover eight actions, then
+nine changes under nine evidence conditions. The same protected content
+can occur at two bases and two candidates. Review and confirmation can
+each be absent or refer to any of the four pairs. The [ordinary check](CheckOriginalInputs.cfg)
+covers `8 + 9 × 9 × 4 × 5 × 5 = 8,108` states.
+
+The model assumes resolved effects and snapshot contents. It takes the
+source and meaning assessment (`supported`), reviewer independence and
+evidence authority as inputs. A positive result establishes that the
+supplied evidence suffices under those assumptions. Test actual path
+handling, attribution and reviewer judgment with the [acceptance cases](../docs/06-acceptance/original-inputs.md).
+
+### Temporary writes
+
+To reproduce the [read-only boundary](../docs/06-acceptance/original-inputs.md#input-001)
+in a disposable clone, use a tracked Markdown fixture outside the original
+inputs. Stage one addition, then leave a second unstaged. Observe the
+working file from another process during `mise exec -- hk run pre-commit`.
+Repeat with the fixture entirely unstaged and only a different file staged.
+
+With [Git stashing](../hk.pkl) and hk 2.16.0 on WSL, both runs exposed
+the index version in the working file during checks. Both restored the
+working contents and preserved the index. This behavior can affect a
+file outside the commit. Checking only the final diff misses the write.
+
+For a control, record the staged tree with `git write-tree`. Create a
+detached worktree at the same base and populate its index and files
+from that tree. Run the same checks and attempt a commit there with both
+hooks installed. Both cases committed the selected tree. A third case
+with trailing whitespace fixed only in the original working file failed
+on the staged line and produced no commit.
+
+The original index tree and the fixture's content, inode and modification
+time stayed the same in all three controls. The probe leaves concurrent
+edits and updating the original branch untested.
 
 ## Groups
 

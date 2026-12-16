@@ -3,7 +3,8 @@
 | Task | Start here |
 | --- | --- |
 | Understand the original goals and constraints | [Initial idea](00-human-input/2026-12-14_01_initial-idea.md) and [tool choices](00-human-input/2026-12-14_02_initial-tools-choices.md) |
-| Protect original inputs or change an existing rule | [Document governance](01-governance/document-governance.md) |
+| Preserve original material or change an existing rule | [Document governance](01-governance/document-governance.md) |
+| Check who can change an input and what evidence a PR needs | [Input protection](03-requirements/original-inputs.md) and [acceptance cases](06-acceptance/original-inputs.md) |
 | Take a change from human input through acceptance | [Development workflow](01-governance/traceability.md#from-intent-to-acceptance) and the [eng example](../eng/docs/README.md) |
 | Decide which constraints belong in instructions, skills, checks or review | [Where a rule belongs](01-governance/repository-checks.md#where-a-rule-belongs) |
 | Check files and commit messages | [Repository checks](01-governance/repository-checks.md) |

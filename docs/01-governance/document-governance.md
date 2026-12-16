@@ -27,9 +27,14 @@ preserve the proposal's authorship and cite the human decision separately.
 
 Treat the collection as append-only. Limit in-place corrections to wording
 and typos that preserve meaning. Record a changed requirement as new input
-and update the documents that depend on it. Agents write their interpretations
-in derived documents. Planned safeguards include hooks that restrict agent
-edits and an additional AI agent reviewing input changes in the pull request.
+and update the documents that depend on it.
+
+Only humans write original inputs. Agents may read them, check them and,
+when asked to commit, submit the content the human selected. Write
+interpretations and suggested corrections in derived documents.
+The [protection requirements](../03-requirements/original-inputs.md) cover
+agent hooks and independent AI review. See the [active checks](repository-checks.md#before-a-commit)
+for what runs today.
 
 ### Scope and inheritance
 
@@ -89,6 +94,6 @@ effect on existing guarantees.
 
 ## Sources
 
-- **Derived from** [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1), items 2–4 on formal documents, mappings and protection of human inputs.
+- **Derived from** [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1), items 2–4 on formal documents, mappings and protection of human inputs, and the [maintainer's clarification](../03-requirements/original-inputs.md#intent-and-constraints) on who may write originals.
 - **Derived from** [Tool choices, Wave 1](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-1) on shared local and CI checks and [Wave 3](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-3) on managed skills.
 - **Informed by** the [workflow discussion](../00-human-input/2026-12-14_01_tla-to-csharp-workflow.json), final assistant response `9a09e9e8-9c75-5ff8-b220-8851a753db17`, sections 1, 2 and 9 on rule placement and independent review.

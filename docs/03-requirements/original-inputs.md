@@ -1,0 +1,95 @@
+# Original input protection
+
+An agent can help a human submit a source document without acquiring
+permission to edit it. A reviewer needs to see what changed, who said
+what and which decisions still require a human.
+
+## Intent and constraints
+
+Items 2 and 4 of [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1)
+call for traceable sources, hooks restricting agent edits,
+append-only input with limited corrections and an additional AI reviewer
+on pull requests. [Wave 3](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-3)
+identifies mixed authorship in the conversation export.
+
+Agent summary of the maintainer's decisions, 2026-12-16. Humans write
+the originals. Agents may check and commit human-supplied material and
+propose changes elsewhere. The maintainer must confirm in-place corrections
+and resolve review concerns. Clear, uncontested additions and appends need
+no extra approval specific to input protection.
+
+The [division of responsibilities](../01-governance/repository-checks.md#where-a-rule-belongs)
+informs the proposed safeguards, including how to handle missing paths
+and stale reviews. The [current rule](../01-governance/document-governance.md#original-input)
+applies today. Dedicated hooks and PR checks remain to be implemented.
+The [model checks](../../verification/README.md#original-input-protection)
+exercise the requirements under explicit assumptions.
+
+## INPUT-001
+
+Protect original material under `docs/00-human-input/` at each
+[documentation scope](../02-architecture/documentation-layout.md#directories-by-purpose).
+A covered agent action must stop before writing there, including through
+a tool, a different path to the same target or a move across the boundary.
+This includes creating a file, fixing a typo and temporarily replacing a
+working file during checks. Resolve uncertain write targets before the
+action proceeds.
+
+Reading, checking and proposing a correction elsewhere remain possible.
+When authorized to commit, an agent must preserve the human's selection,
+including any partial staging, and leave the original files intact.
+[Exercise both permissions](../06-acceptance/original-inputs.md#input-001)
+with the same material. An unavailable or bypassed hook gives no evidence
+about who wrote it.
+
+## INPUT-002
+
+Compare a trusted baseline with the candidate under review. Account for
+every affected original on either side, including nested scopes that
+disappear from the candidate's catalog. Identify each new file, exact
+append, other edit and missing original by path. An append retains the
+entire prior content as a prefix. Report all changed paths together.
+
+A missing original or replacement by an indirect reference cannot pass
+as a correction. An incomplete comparison cannot establish an unchanged
+collection. [Compare the same examples](../06-acceptance/original-inputs.md#input-002)
+with and without the baseline available.
+
+How to relocate an original while retaining its citations and history
+remains open. The ordinary correction process gives no such permission.
+
+## INPUT-003
+
+Every PR change to original material requires review by an additional
+AI agent independent of the authoring work. Review the full change for
+source, attribution, qualifications and preservation of prior meaning.
+A human can record a conversation containing agent output. Retain the
+speaker of each message and distinguish a question from a decision.
+
+Apply the following conditions to each affected input. An unresolved
+source, a disputed interpretation or missing evidence leaves the review
+open. A confirmed change to prior meaning requires a new entry that
+preserves the old one. Approval cannot turn a rewrite into a correction.
+
+| Observation | Evidence needed after independent review |
+| --- | --- |
+| New file or exact append | Clear source and no outstanding concern. |
+| In-place correction, including a correction combined with an append | Maintainer confirmation that the correction preserves meaning and attribution. |
+| Concern about any change | Maintainer resolution addressing the concern. |
+
+Check [corrections, attribution and disagreements](../06-acceptance/original-inputs.md#input-003).
+Completing this review grants no new authority to the statements in a
+source. Follow the [decision process](../01-governance/document-governance.md#maintaining-decisions-and-current-rules)
+when adopting a proposal.
+
+## INPUT-004
+
+Review and confirmation must cover the same baseline and candidate as
+the comparison. Reassess when either changes. A candidate cannot remove
+its own obligations by changing the rules or supplying its own approval.
+Partial coverage, a missing independent review or a stale confirmation
+cannot establish completion. [Vary the evidence](../06-acceptance/original-inputs.md#input-004)
+while keeping the proposed text fixed.
+
+This result covers input protection only. It neither authorizes a merge
+nor verifies the downstream changes required by [traceability](../01-governance/traceability.md#following-a-change).

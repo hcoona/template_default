@@ -23,7 +23,7 @@ from local hooks and CI. A rule can also require judgment.
 | What should an agent know in this scope? | A short pointer in `AGENTS.md`. Add nested instructions only for local differences. | Point to the rules for preserving original inputs. |
 | How should a particular task be done? | A skill, loaded for that task. | [Review documentation](../../review-docs/src/review-docs/SKILL.md) by tracing a disputed claim to its speaker. |
 | Can a tool decide the result from the inputs? | A schema, analyzer, command or test. | The [ADR index check](../../scripts/adr_index.py) compares the index with the records. |
-| When would feedback help an agent? | An agent hook at the point of action. | Flag a proposed edit to an original input before writing the file. |
+| When would feedback help an agent? | An agent hook at the point of action. | Stop an agent from writing an [original input](../03-requirements/original-inputs.md#input-001). |
 | What should every contributor check locally? | A Git hook for fast feedback. | [hk](#before-a-commit) runs the index check before a commit. |
 | Which results must hold before merge? | Required CI checks and protected merge rules. | Rerun the same checks on the proposed revision. Use a trusted baseline when the change edits the checks themselves. |
 | Who can perform an operation? | Permissions on the resource or execution environment. | Limit who can change a protected rule. |
@@ -31,10 +31,11 @@ from local hooks and CI. A rule can also require judgment.
 | Who accepts changes to intent or risk? | The human maintainer. | Decide whether the weaker guarantee is acceptable. |
 
 For [original inputs](document-governance.md#original-input), a diff can
-identify changed passages. An independent reviewer must judge whether a
-wording correction preserves meaning. A local hook alone cannot establish
-that judgment or the author's identity. Agent hooks, dedicated input
-protection and PR checks are planned work. See the [active Git checks](#before-a-commit).
+identify changed passages. The [review requirements](../03-requirements/original-inputs.md#input-003)
+distinguish independent AI review from maintainer confirmation. A local
+hook alone cannot establish authorship or preservation of meaning.
+Agent hooks, dedicated input protection and PR checks are planned work.
+See the [active Git checks](#before-a-commit).
 
 ## Repository scripts
 
