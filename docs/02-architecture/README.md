@@ -9,6 +9,11 @@
 - [APM packages](apm-packages.md) shows how a workspace consumes authored
   skills and keeps its installed copies in sync.
 
+## Proposed safeguards
+
+- [Original input protection](input-protection.md) separates local
+  submission checks from review of a candidate revision.
+
 ## Decision rationale
 
 Use the [ADR index](adr/README.md#index) to find the status, rationale

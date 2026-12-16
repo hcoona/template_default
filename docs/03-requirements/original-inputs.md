@@ -24,7 +24,9 @@ AI review and maintainer confirmation.
 The [division of responsibilities](../01-governance/repository-checks.md#where-a-rule-belongs)
 informs the proposed safeguards, including how to handle missing paths
 and stale reviews. The [current rule](../01-governance/document-governance.md#original-input)
-applies today. Dedicated hooks and PR checks remain to be implemented.
+applies today. The [architecture](../02-architecture/input-protection.md)
+and [contracts](../04-contracts/original-inputs.md) describe the planned
+hooks and PR checks. Dedicated enforcement remains to be implemented.
 The [model checks](../../verification/README.md#original-input-protection)
 exercise the requirements under explicit assumptions.
 
@@ -90,8 +92,9 @@ when adopting a proposal.
 ## INPUT-004
 
 Review and confirmation must cover the same baseline, candidate and
-move mapping as the comparison. Reassess when any changes. A candidate cannot remove
-its own obligations by changing the rules or supplying its own approval.
+move mapping as the comparison. Reassess when any of them changes.
+A candidate cannot remove its own obligations by changing the rules
+or supplying its own approval.
 Partial coverage, a missing independent review or a stale confirmation
 cannot establish completion. [Vary the evidence](../06-acceptance/original-inputs.md#input-004)
 while keeping the proposed text fixed.
@@ -112,4 +115,4 @@ original in place.
 An agent can prepare the move and adjust derived references. Independent
 AI review and maintainer confirmation must cover both ends of each pair.
 Other human contributions in the same PR retain their own review
-requirements. Check [moves and coincident additions](../06-acceptance/original-inputs.md#input-005).
+requirements. Check [moves alongside additions](../06-acceptance/original-inputs.md#input-005).

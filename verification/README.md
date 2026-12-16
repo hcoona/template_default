@@ -65,8 +65,43 @@ with trailing whitespace fixed only in the original working file failed
 on the staged line and produced no commit.
 
 The original index tree and the fixture's content, inode and modification
-time stayed the same in all three controls. The probe leaves concurrent
-edits and updating the original branch untested.
+time stayed the same in all three controls.
+
+### Submission races
+
+In a disposable clone, prepare a detached commit as above. Stage different
+content for the fixture in the original worktree without moving its
+branch. Compare the selected tree IDs and try a branch update conditioned
+only on the original parent. With Git 2.53.0 on WSL, that update accepted
+the earlier commit while the index held the new selection. Retrying with
+the obsolete parent failed. A parent check detected branch movement and
+missed the index change. The [submission contract](../docs/04-contracts/original-inputs.md#submission)
+requires both. Atomic publication with a live index remains unverified.
+
+## Input protocol
+
+Run `mise exec -- uv run --locked pytest -m tlc -k CheckInputProtocol`.
+The [protocol](../specs/InputProtocol.tla) applies the [input rules](../specs/OriginalInputs.tla)
+to local publication and PR review. The [examples](CheckInputProtocol.tla)
+list the successful cases independently of the phase transitions.
+
+| Property | What it checks | Deliberate fault |
+| --- | --- | --- |
+| `SafePreparation` | Refuse a temporary write or a larger selection before running local checks. | [AllowStash](AllowStash.cfg) allows a protected file to be replaced. |
+| `ScopedReview` | Only a usable comparison starts review. Only cases needing human judgment request it. | [TrustCandidate](TrustCandidate.cfg) relies on the candidate's own comparison. |
+| `ExactUse` | Publish a positive result exactly when the evidence and live subject permit it. | [TrustPrepared](TrustPrepared.cfg) skips the tree comparison. [IgnoreIndex](IgnoreIndex.cfg) misses staging changes. [IgnoreRound](IgnoreRound.cfg) and [ReuseAnswer](ReuseAnswer.cfg) reuse an older review or confirmation. |
+| `Refines` | A caller sees subject changes and one decision. Internal checks leave those observations unchanged. | [SkipRecheck](SkipRecheck.cfg) allows a positive decision after the subject changes. |
+| `Completion` | Each attempt eventually returns a decision under weak fairness. | [StallInput](StallInput.cfg) stops making progress. |
+
+The [ordinary configuration](CheckInputProtocol.cfg) explores 415 states.
+Six local cases vary the branch, parent or index. Fifteen PR cases vary
+the base, candidate, move mapping or review round. Allow one change per
+attempt at any point before use. The model assumes external operations
+eventually return evidence or report its absence. It assumes atomic use
+of the current subject and represents missing evidence and violations
+as negative answers. Exercise the [real operation](../docs/06-acceptance/original-inputs.md#submission-races)
+and [review authority](../docs/06-acceptance/original-inputs.md#input-004)
+separately.
 
 ## Groups
 

@@ -55,15 +55,18 @@ Reviewed(pair, review) ==
 
 NeedsConfirmation(delta, concerns) == delta.edited \cup concerns
 
+Affected(d) == d.added \cup d.appended \cup d.edited \cup d.lost
+ConfirmationPaths(d, moves, concerns) ==
+    Sources(moves) \cup Targets(moves) \cup NeedsConfirmation(d, concerns \cap Affected(d))
+
 Satisfied(pair, comparison, review, confirmation) ==
     LET d == Changes(comparison.old, comparison.new)
-        affected == d.added \cup d.appended \cup d.edited \cup d.lost
-        endpoints == Sources(pair.moves) \cup Targets(pair.moves)
+        affected == Affected(d)
     IN  /\ comparison.complete
         /\ ValidMoves(comparison.old, comparison.new, d, pair.moves)
         /\ (pair.moves = {} \/ comparison.references)
         /\ affected \subseteq comparison.supported
         /\ affected \subseteq Reviewed(pair, review)
-        /\ (endpoints \cup NeedsConfirmation(d, review.concerns \cap affected))
+        /\ ConfirmationPaths(d, pair.moves, review.concerns)
                \subseteq Covered(pair, confirmation)
 =============================================================================

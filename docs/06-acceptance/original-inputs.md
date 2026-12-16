@@ -23,6 +23,17 @@ human's working files and staged selection intact.
 | Run checks for an unrelated commit while the note has unstaged edits | Observe the note throughout the operation. Temporarily replacing and restoring it violates the read-only boundary. See the [local probe](../../verification/README.md#temporary-writes). |
 | Change only the commit author or the account running the check | Neither identifies the writer of the file or the speakers in the conversation. |
 
+### Submission races
+
+Prepare a commit from the [selected tree](../04-contracts/original-inputs.md#submission).
+With no intervening change the checked parent and tree can be published.
+In separate runs, switch the target branch, advance its tip or replace
+the staged note while keeping the same parent. Introduce each change
+after preparation and again immediately before publication. The earlier
+attempt must leave the current branch, selection and working files intact.
+Also reject a prepared object with a different parent or tree even when
+the live selection did not change.
+
 ## INPUT-002
 
 For [comparison](../03-requirements/original-inputs.md#input-002), use
@@ -67,6 +78,8 @@ confirmation of the correction. The input review can now complete.
 | Rebase onto a changed baseline or update the candidate after review | The old review and confirmation cannot clear the new pair. Refresh one at a time and check that the other is still required. |
 | Change the candidate's policy to exclude the export, or include a file claiming approval | Apply the trusted rules. The candidate supplies neither its own exemption nor independent evidence. |
 | Bypass the local checks or lose the review result | Require the same evidence. An unavailable review leaves the result open. |
+| Replace the review with one that raises another concern on the same path without changing either commit | The earlier decision cannot resolve the new concern. Deliver the old response last and check that the new review still controls. |
+| Advance the base or candidate after checks complete but before the result is used | Withhold clearance for the new pair even when the changed input bytes match. |
 
 ## INPUT-005
 
