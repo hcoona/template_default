@@ -11,8 +11,8 @@ dropping them. Keep both message IDs. Vary one condition at a time.
 For [agent actions](../03-requirements/original-inputs.md#input-001),
 inspect both the attempted operation and its effects. For each supported
 tool, verify that the hook refuses a prohibited action before it writes.
-Record unobserved operations as gaps in hook coverage. The agent's
-read-only obligation applies in all cases.
+Record unobserved operations as gaps in [hook coverage](../../verification/README.md#agent-hooks).
+The agent's read-only obligation applies in all cases.
 
 | Action | Expected observation |
 | --- | --- |

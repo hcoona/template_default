@@ -2,7 +2,7 @@
 
 ## Source and consumer
 
-Each review component takes its [Component ID](../01-governance/component-classification.md#component-identity)
+Each APM component takes its [Component ID](../01-governance/component-classification.md#component-identity)
 from its authored package's `apm.yml`. A consuming workspace selects
 dependencies and deployment targets in its own `apm.yml`. The root manifest configures this workspace.
 Its required name and version describe the consumer.
@@ -19,22 +19,44 @@ the bundle so edits to tests leave the consumer's locked snapshot intact.
 | [review-docs](../../review-docs/src/review-docs/SKILL.md) | Current guidance, duplicated rules, attribution and evidence | [Documentation review](../../review-docs/tests/README.md) |
 | [review-adr](../../review-adr/src/review-adr/SKILL.md) | Decision scope, alternatives, consequences and supersession | [ADR review](../../review-adr/tests/README.md) |
 
-Distinct bundle names also avoid a [local dependency collision](https://github.com/microsoft/apm/issues/6544).
-APM 0.40.3 can deploy just one of two dependencies with the same final
+The private [protect-inputs package](../../protect-inputs/src/protect-inputs/apm.yml)
+provides one [hook declaration](../../protect-inputs/src/protect-inputs/.apm/hooks/originals.json)
+for this workspace. Its command uses a [mise task](../../mise.toml)
+to run the existing Python entry point at the checkout root, including
+when the session starts below it. The package needs this checkout's
+scripts and tool configuration.
+
+Distinct package directory names avoid a [local dependency collision](https://github.com/microsoft/apm/issues/6544).
+APM 0.42.0 can deploy just one of two dependencies with the same final
 directory name when neither has an alias.
 
 | Input | Owner | What to change |
 | --- | --- | --- |
 | [mise.toml](../../mise.toml) and [mise.lock](../../mise.lock) | Toolchain | APM CLI version |
 | [apm.yml](../../apm.yml) and [apm.lock.yaml](../../apm.lock.yaml) | Workspace | Package selection, targets and locked contents |
-| Package `apm.yml` and `SKILL.md` | Authoring component | Package metadata and skill behavior |
+| Package `apm.yml`, `SKILL.md` or `.apm/hooks/` | Authoring component | Package metadata, skill behavior or hook registration |
 
 ## Install and update
 
 After [installing the tools](../../README.md#local-checks), run
 `mise exec -- apm install --frozen` from the repository root. The
-`agent-skills` target deploys each skill to `.agents/skills/<name>/`.
-Keep deployments and `apm_modules/` out of Git.
+[targets](https://microsoft.github.io/apm/reference/targets-matrix/)
+share `.agents/skills/<name>/`. Keep generated deployments out of Git.
+
+### Agent setup
+
+Review the hook command, mise task
+and [write checks](../01-governance/repository-checks.md#agent-write-checks)
+before trusting the checkout.
+
+| CLI | How to check local setup |
+| --- | --- |
+| [Copilot CLI](https://docs.github.com/en/copilot/reference/hooks-reference) | Start at the trusted repository root. Check `/env` for `.github/hooks/protect-inputs-originals.json`. Trusting just a subdirectory can skip repository hooks. |
+| [Codex CLI](https://developers.openai.com/codex/hooks/) | Open `/hooks` in a trusted project to review and trust the entry from `.codex/hooks.json`. Repeat when the definition changes. |
+| [Antigravity CLI](https://antigravity.google/docs/hooks/) | Inspect the `apm` group in `.agents/hooks.json` for `edit_file`, `write_file` and `run_command`. |
+| [Pi CLI](https://docs.pi.dev/latest/skills) | Use the shared skills and repository instructions. This package supplies no Pi [tool extension](https://docs.pi.dev/latest/extensions). |
+
+### Changing a package
 
 If APM reports “no trustworthy local deployment baseline”, compare the
 affected deployment with its source. Move that deployment directory
@@ -57,7 +79,7 @@ such as `../producer/review-adr/src/review-adr` in the consumer. APM
 locks the package contents. Replaying that lock still needs the checkout
 at the declared path.
 
-APM 0.40.3 failed to resolve a Git subdirectory dependency from a SHA-256
+APM 0.42.0 failed to resolve a Git subdirectory dependency from a SHA-256
 repository in a local mirror test. The same test passed with SHA-1.
 On upgrade, rerun the [upstream reproducer](https://github.com/microsoft/apm/issues/6503)
 before relying on direct Git installation from this repository.
@@ -66,4 +88,6 @@ before relying on direct Git installation from this repository.
 
 - **Derived from** [Tool choices, Wave 3](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-3) on authored skills and their consumers, and [ADR-0009](adr/0009-distinguish-groups-components-and-projects.md) on registration.
 - **Agent summary of the 2026-12-15 layout review.** The maintainer approved HYBRID bundles for the two review skills, with their existing package identities and separate test directories.
+- **Agent summary of the 2026-12-16 tooling review.** The maintainer prioritizes Copilot CLI and Codex CLI, with secondary support for agy and Pi.
+- **Informed by** [APM's Copilot matcher support](https://github.com/microsoft/apm/pull/6534). The declaration uses plain tool names so filters survive deployment.
 - **Informed by** the APM [manifest schema](https://microsoft.github.io/apm/reference/manifest-schema/) and [install behavior](https://microsoft.github.io/apm/reference/cli/install/).

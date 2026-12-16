@@ -51,9 +51,11 @@ Install the [TLC tools](verification/README.md) to include the model checks
 with `mise exec -- uv run --locked pytest`. Run the [native .NET tests](eng/tests/README.md)
 separately.
 
-## Agent skills
+## Agent setup
 
-Run `mise exec -- apm install --frozen` to install the [review skills](docs/02-architecture/apm-packages.md).
+After [local setup](#local-checks), run `mise exec -- apm install --frozen`
+from the repository root. [Review and enable the hooks](docs/02-architecture/apm-packages.md#agent-setup)
+for your CLI before relying on [original input protection](docs/01-governance/repository-checks.md#agent-write-checks).
 Use `$review-docs` to check whether readers can follow the current guidance
 and `$review-adr` to examine an architectural decision and its tradeoffs.
 

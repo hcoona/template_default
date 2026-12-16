@@ -36,9 +36,27 @@ when the diff touches source material. The same independent AI reviewer
 can cover both. A passing check gives no evidence of review. Configuring
 the host to require approval is a separate enforcement choice.
 
-The [active Git hooks](#before-a-commit) run at commit time. The proposed
-[agent hook](../04-contracts/original-inputs.md#agent-action) would run
-before an edit.
+The [Git hooks](#before-a-commit) run at commit time. The
+[agent hook](#agent-write-checks) runs before supported tool calls.
+
+## Agent write checks
+
+Follow [agent setup](../02-architecture/apm-packages.md#agent-setup)
+to install the [hook](../../protect-inputs/src/protect-inputs/.apm/hooks/originals.json).
+The [Python check](../../scripts/protect_inputs.py) implements
+[INPUT-001](../03-requirements/original-inputs.md#input-001) on a
+best-effort basis. It checks the named and resolved paths of direct
+file edits, creations and patch operations. One protected target
+blocks the whole patch. Put suggested wording in a derived document.
+For a [pure move](../03-requirements/original-inputs.md#input-005),
+use `git mv -- old-path new-path` with an unoccupied protected destination.
+
+For shell calls, the hook recognizes common literal writes such as
+`>`, `>>`, `tee`, `sed -i` and `rm`. It cannot reliably predict
+variable expansion, arbitrary programs, PowerShell, hard links or
+temporary writes inside another tool. The [read-only rule](document-governance.md#original-input)
+also applies when no hook runs. Reviewers assess the submitted change.
+They do not investigate which tool wrote a file.
 
 ## Reviewing changes to checks
 

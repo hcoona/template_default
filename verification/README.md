@@ -47,6 +47,30 @@ has no input-specific review obligations. The [PR model](#input-protocol)
 still requires ordinary review. Test actual path
 handling, attribution and reviewer judgment with the [acceptance cases](../docs/06-acceptance/original-inputs.md).
 
+### Agent hooks
+
+Run `mise exec -- uv run --locked pytest verification/test_protect_inputs.py verification/test_apm.py`.
+The [event tests](test_protect_inputs.py) use synthetic paths and tool
+arguments. They check the host-specific decisions, path aliases, mixed
+patches, directory removals, moves and preservation of a partial
+selection. The [installation test](test_apm.py) checks the deployed
+tool filters and commands after a frozen install.
+
+For a client check, use [agent setup](../docs/02-architecture/apm-packages.md#agent-setup)
+in a disposable checkout. Use a local model fixture to request edits
+to a synthetic original, shell redirection into the collection and
+creation of an ordinary file. Inspect the tool results and the files.
+The protected writes should receive explicit hook denials while the
+ordinary file can be created. A client skipping all writes would fail
+this control.
+
+On WSL, Copilot CLI 1.0.128 blocked `edit`, `create` and redirection.
+Codex CLI 0.177.4 blocked `apply_patch` and redirection from a nested
+working directory. Both created the ordinary file. These probes ran
+with the fixture hooks enabled. They do not establish trust on another
+checkout. Antigravity coverage here stops at deployment and simulated
+events.
+
 ### Temporary writes
 
 To reproduce the [read-only boundary](../docs/06-acceptance/original-inputs.md#input-001)

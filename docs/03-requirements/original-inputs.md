@@ -24,11 +24,12 @@ Git diffs directly, excluded investigating the editing tool from PR
 review and proposed best-effort interception of agent writes.
 
 The [division of responsibilities](../01-governance/repository-checks.md#where-a-rule-belongs)
-informs the proposed safeguards, including how to handle missing paths
+informs the safeguards, including how to handle missing paths
 and stale reviews. The [current rule](../01-governance/document-governance.md#original-input)
 applies today. The [architecture](../02-architecture/input-protection.md)
-and [contracts](../04-contracts/original-inputs.md) describe the proposed
-agent hook and how to review changes.
+and [contracts](../04-contracts/original-inputs.md) describe the
+[agent hook](../01-governance/repository-checks.md#agent-write-checks)
+and how to review changes.
 The [model checks](../../verification/README.md#original-input-protection)
 exercise the requirements under explicit assumptions.
 

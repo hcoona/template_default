@@ -1,5 +1,6 @@
-"""Verify the workspace's locked local skill deployments."""
+"""Verify the workspace's locked local skill and hook deployments."""
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -18,7 +19,7 @@ def test_workspace_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
         shutil.copyfile(ROOT / filename, workspace / filename)
 
     skills = ("review-adr", "review-docs")
-    for name in skills:
+    for name in (*skills, "protect-inputs"):
         package = Path(name) / "src" / name
         shutil.copytree(ROOT / package, workspace / package)
 
@@ -36,7 +37,32 @@ def test_workspace_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
                 cwd=workspace,
                 check=True,
             )
+    check_hooks(workspace)
     subprocess.run(["apm", "audit", "--ci"], cwd=workspace, check=True)
     assert (workspace / "apm.lock.yaml").read_bytes() == (
         ROOT / "apm.lock.yaml"
     ).read_bytes()
+
+
+def check_hooks(workspace: Path) -> None:
+    def deployed(path: str) -> dict:
+        subprocess.run(["git", "check-ignore", "-q", path], cwd=workspace, check=True)
+        return json.loads((workspace / path).read_text(encoding="utf-8"))
+
+    copilot = deployed(".github/hooks/protect-inputs-originals.json")
+    codex = deployed(".codex/hooks.json")
+    agy = deployed(".agents/hooks.json")
+    (entry,) = copilot["hooks"]["preToolUse"]
+    assert {"edit", "create", "apply_patch", "bash"} <= set(entry["matcher"].split("|"))
+    (patch,) = codex["hooks"]["PreToolUse"]
+    assert set(patch["matcher"].split("|")) == {"Edit", "Write", "Bash"}
+    (tools,) = agy["apm"]["PreToolUse"]
+    assert set(tools["matcher"].split("|")) == {
+        "edit_file",
+        "write_file",
+        "run_command",
+    }
+    (codex_hook,) = patch["hooks"]
+    (agy_hook,) = tools["hooks"]
+    for hook in (entry, codex_hook, agy_hook):
+        assert hook["command"] == "mise run --quiet --raw protect-inputs"

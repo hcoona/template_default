@@ -35,7 +35,7 @@ Agents may read originals, check them and, when asked to commit, submit
 the selected content. Write interpretations and suggested corrections
 in derived documents.
 The [protection requirements](../03-requirements/original-inputs.md) cover
-agent hooks and independent AI review. See the [active checks](repository-checks.md#before-a-commit)
+agent hooks and independent AI review. See the [active checks](repository-checks.md#agent-write-checks)
 for what runs today.
 
 ### Scope and inheritance

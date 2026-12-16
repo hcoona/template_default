@@ -108,12 +108,13 @@ same private flag despite different uses.
 
 ## APM
 
-Use APM 0.40.3. The [workspace test](../../verification/test_apm.py)
-installs both local packages from the frozen lock. The deployed manifests
-match the authored files byte for byte. The [lock](../../apm.lock.yaml)
-links the deployments to their sources.
+The [workspace test](../../verification/test_apm.py) installs the local
+packages from the [frozen lock](../../apm.lock.yaml). The two deployed
+skill manifests match the authored files byte for byte. The hook
+package deploys configuration without an additional project manifest.
 
-Repeat in a disposable copy of that workspace with no Git remote.
+The following probes used APM 0.40.3. Repeat in a disposable copy of
+the workspace with no Git remote.
 Run `apm audit --ci` after each change.
 
 | Change | Observation |

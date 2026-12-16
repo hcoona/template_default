@@ -5,6 +5,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 apm_modules/
+/.agents/apm-hooks.json
+/.agents/hooks.json
+/.codex/apm-hooks.json
+/.codex/hooks.json
+/.github/hooks/protect-inputs-originals.json
 /.agents/skills/review-adr/
 /.agents/skills/review-docs/
 /eng/src/bin/

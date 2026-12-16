@@ -6,6 +6,10 @@ components {
         additionalProjects { "tests/Eng.Tests/Eng.Tests.csproj" }
         contracts { ["app"] = "private" }
     }
+    ["protect-inputs"] {
+        primaryProject = "src/protect-inputs/apm.yml"
+        contracts { ["apm"] = "private" }
+    }
     ["review-adr"] {
         primaryProject = "src/review-adr/apm.yml"
         contracts { ["apm"] = "private" }
