@@ -24,10 +24,10 @@ Next ==
        /\ UNCHANGED <<base, signal, child>>
 
 Checkout == [root |-> Group, kind |-> "group", id |-> "Checkout"]
-Orders == [root |-> Parent, kind |-> "project", id |-> "Orders"]
-Rules == [root |-> Child, kind |-> "project",
-          id |-> IF child = "valid" THEN "Rules" ELSE ""]
-Nested == [root |-> Assets \o <<"tests", "Nested">>, kind |-> "project", id |-> "Nested"]
+Member(root, id) == [root |-> root, kind |-> "project", id |-> id, group |-> Group]
+Orders == Member(Parent, "Orders")
+Rules == Member(Child, IF child = "valid" THEN "Rules" ELSE "")
+Nested == Member(Assets \o <<"tests", "Nested">>, "Nested")
 Scopes == {Checkout, Orders, Nested} \cup (IF child = "absent" THEN {} ELSE {Rules})
 
 \* Orders always has tests. Vary a second directory or its own contents.

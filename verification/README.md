@@ -34,7 +34,8 @@ For each unambiguous placement of `Orders`, `NestedScopes` checks a
 hypothetical child named `Rules` and, when grouped, a child with the
 group's name. It tries each with and without a resolved child declaration.
 These are assertions on the same states. They assume the boundaries have
-already been identified. See the [native tool probes](project-layout.md)
+already been identified. The [catalog checks](../eng/verification/README.md#catalog-boundaries)
+vary the membership claim independently of the parent chain. See the [native tool probes](project-layout.md)
 for separate observations about build and package inputs.
 
 The model checks the links to the paid-order requirement. Payment

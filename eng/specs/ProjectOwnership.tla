@@ -1,5 +1,5 @@
 -------------------------- MODULE ProjectOwnership --------------------------
-EXTENDS FiniteSets
+EXTENDS FiniteSets, Naturals, Sequences
 
 \* complete means the catalog and all potential identity claims are known.
 \* A read failure can hide a claim even if some scopes are visible.
@@ -8,7 +8,23 @@ EXTENDS FiniteSets
 \* A test root is represented by the directory immediately above tests/.
 Unresolved(scopes) == {s \in scopes : s.id = ""}
 
+Prefixes(path) == {SubSeq(path, 1, i) : i \in 0..Len(path)}
+RegisteredRoots(scopes) == {s.root : s \in scopes}
+
+\* The catalog key of a project's direct group is independent of its
+\* physical path. The empty sequence denotes a standalone project.
+GroupMismatches(scopes) ==
+    {p \in scopes : p.kind = "project" /\
+        \E a \in scopes :
+            /\ a.root \in Prefixes(p.root) \ {p.root}
+            /\ p.group # (IF a.kind = "group" THEN a.root ELSE a.group)}
+
+\* An owner's immediate tests directory cannot itself become an owner.
+TestRootClashes(scopes) ==
+    {s \in scopes : \E a \in scopes : s.root = Append(a.root, "tests")}
+
 Conflicts(scopes) ==
+    GroupMismatches(scopes) \cup TestRootClashes(scopes) \cup
     {s \in scopes : \E other \in scopes \ {s} :
         \/ other.root = s.root
         \/ /\ other.kind = s.kind
@@ -21,7 +37,9 @@ PossibleOwners(complete, scopes, root) ==
     THEN {s \in scopes : s.root = root} \ (Unresolved(scopes) \cup Conflicts(scopes))
     ELSE {}
 
-SourceTestRoots(scope, testRoots) == {scope.root} \cap testRoots
+SourceTestRoots(scopes, root, testRoots) ==
+    IF Append(root, "tests") \in RegisteredRoots(scopes) THEN {}
+    ELSE {root} \cap testRoots
 
 \* ENG-002. A group owns tests without needing a source entry.
 Orphans(scopes, testRoots) == testRoots \ {s.root : s \in scopes}

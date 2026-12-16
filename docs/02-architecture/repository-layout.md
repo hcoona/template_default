@@ -83,7 +83,14 @@ that selection empty. A recursive search can pick up its children's tests.
 
 A dependency alone creates no ownership or membership. If a project
 contains an independently governed child, register the child separately
-under the same direct group, if any. A group needs no native source entry.
+under the same direct group, if any. For example, register `Orders` and
+`Orders/Rules` in the same group's `projects` map. A standalone entry
+for `Checkout/Orders/Rules` would lose that membership.
+
+Keep each owner's [direct test root](../03-requirements/project-groups.md#group-004)
+available to that owner. Neither a Project nor a group can start at
+`Orders/tests` when `Orders` is an owner. The restriction is on that
+exact directory. A group needs no native source entry.
 The current catalog supports one level of groups.
 
 Nested projects [inherit enclosing rules](../01-governance/document-governance.md#scope-and-inheritance).

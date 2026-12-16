@@ -1,18 +1,15 @@
 ---------------------------- MODULE ContextPaths ----------------------------
-EXTENDS ProjectOwnership, Naturals, Sequences
+EXTENDS ProjectOwnership
 
 \* ENG-001. Paths are sequences of components below the checkout root.
 \* The supplied observations concern an ordinary source, directory or
 \* test query. Known copies and native declarations have separate checks.
 Chain(path) == [i \in 1..(Len(path) + 1) |-> SubSeq(path, 1, i - 1)]
-Prefixes(path) == {SubSeq(path, 1, i) : i \in 0..Len(path)}
 
 \* via records visited directories absent from the final path after "..".
 Usable(query, blocked) == (Prefixes(query.path) \cup query.via) \cap blocked = {}
 
 \* Include unresolved and competing registrations before checking identity.
-RegisteredRoots(scopes) == {s.root : s \in scopes}
-
 \* The empty path denotes the repository, which has no catalog entry.
 Boundary(scopes, directory) ==
     LET candidates == RegisteredRoots(scopes) \cap Prefixes(directory)
@@ -64,7 +61,7 @@ Lookup(snapshot, query) ==
              root == Boundary(snapshot.scopes, dir)
              reply == Context(snapshot.complete, snapshot.scopes,
                               snapshot.tests, snapshot.covered, root)
-             localTests == {root} \cap snapshot.tests
+             localTests == SourceTestRoots(snapshot.scopes, root, snapshot.tests)
          IN IF reply.owners = {} \/ Disputed(root, dir, snapshot.disputed) THEN NoLookup
             ELSE [owners |-> reply.owners, warning |-> reply.warning,
                   tests |-> localTests,

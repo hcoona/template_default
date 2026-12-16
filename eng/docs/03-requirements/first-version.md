@@ -99,6 +99,14 @@ must not succeed in either case.
 A valid owner can have no tests. On a conforming checkout each existing
 suite must resolve through ENG-001 to its unique owner.
 
+Check [nested boundaries](../../../docs/03-requirements/project-groups.md#group-004)
+across the complete catalog. Reject a root at another owner's immediate
+`tests/` and a Project whose declared direct group disagrees with its
+enclosing group or parent Project. Keep the offending boundary visible
+but withhold its owner. Omit a conflicting test root from the enclosing
+owner's answer and identify the conflict. Check the
+[catalog boundary cases](../06-acceptance/first-version.md#catalog-boundaries).
+
 Apply the [path boundary check](#path-boundaries) to registered roots,
 native declarations and local test roots. A link in any of those paths
 fails verification. A linked primary entry cannot supply an ID. A linked

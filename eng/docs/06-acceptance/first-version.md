@@ -100,6 +100,19 @@ Run `eng verify projects` for [repository verification](../03-requirements/first
 Compare the [catalog cases](../../../docs/06-acceptance/project-groups.md#group-005)
 including scoped names and Python normalization.
 
+### Catalog boundaries
+
+Start with a standalone `Orders` and `Orders/tests/README.md`.
+Give each added Project its own unique entry. Run verification, query
+the parent's source, then query its test directory and the README.
+
+| Variation | Expected observation |
+| --- | --- |
+| Register `Orders/Rules`, `Orders/tests-old` or `Orders/tests/Nested` | These roots do not collide. Both test lookups return the parent. A query at the new root returns the child. |
+| Register `Orders/tests` itself as a Project, then as a group instead | Reject either claim. Parent source retains its owner but reports the conflict without advertising a test root. The directory and README yield no owner. |
+| Put `Orders` in `Checkout` and register a member at `Checkout/tests` | Reject the same conflict at the group's local test root. |
+| Register `Orders` and `Orders/Rules` as members of `Checkout`. Move only the child registration to standalone `Checkout/Orders/Rules`. | The first catalog passes. The second fails with a membership mismatch. No lookup in the child can fall back to the parent. Restoring membership preserves both IDs. |
+
 ### Test locations
 
 Check [placement](../03-requirements/first-version.md#test-locations) on

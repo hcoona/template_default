@@ -1,12 +1,12 @@
 --------------------------- MODULE CheckOwnership ---------------------------
-EXTENDS ProjectOwnership, Naturals
+EXTENDS ProjectOwnership
 
 VARIABLES complete, scopes, testRoots, covered
 
-Roots == {"Checkout", "Checkout/Client", "Other"}
-Projects == [slot : {1, 2}, kind : {"project"}, root : Roots,
+Roots == {<<"Checkout">>, <<"Checkout", "Client">>, <<"Other">>}
+Projects == [slot : {1, 2}, kind : {"project"}, root : Roots, group : {<<>>},
              id : {"Checkout", "@example/client", ""}]
-Group == [slot |-> 0, kind |-> "group", root |-> "Checkout", id |-> "Checkout"]
+Group == [slot |-> 0, kind |-> "group", root |-> <<"Checkout">>, id |-> "Checkout"]
 
 Init == complete = TRUE /\ scopes = {} /\ testRoots = {} /\ covered = TRUE
 
@@ -37,16 +37,26 @@ Next ==
 
 Identity(s) == <<s.kind, s.id>>
 
+\* This check isolates identity conflicts. CheckBoundaries varies membership.
+Bound(s) ==
+    IF s.kind = "project" /\ Group \in scopes /\ s.root = <<"Checkout", "Client">>
+    THEN [s EXCEPT !.group = Group.root] ELSE s
+Catalog == {Bound(s) : s \in scopes}
+
 \* Derive the expected answer directly from the registrations.
 ExpectedOwners(root) ==
-    {s \in scopes :
+    {s \in Catalog :
         /\ complete
         /\ s.root = root
         /\ s.id # ""
-        /\ {t \in scopes : t.root = root} = {s}
-        /\ {t \in scopes : Identity(t) = Identity(s)} = {s}}
+        \* A standalone Checkout competing with the group would require
+        \* Client to be both grouped and standalone.
+        /\ ~(root = <<"Checkout", "Client">> /\ Group \in scopes /\
+             \E p \in scopes \ {Group} : p.root = Group.root)
+        /\ {t \in Catalog : t.root = root} = {s}
+        /\ {t \in Catalog : Identity(t) = Identity(s)} = {s}}
 
-Answer(root) == Context(complete, scopes, testRoots, covered, root)
+Answer(root) == Context(complete, Catalog, testRoots, covered, root)
 
 NoFalseOwner ==
     \A root \in Roots : Answer(root).owners \subseteq ExpectedOwners(root)
@@ -60,13 +70,13 @@ ExpectedPass ==
     /\ \A root \in testRoots : \E s \in scopes : s.root = root
 
 VerificationMatchesRules ==
-    Passes(complete, scopes, testRoots, covered) <=> ExpectedPass
+    Passes(complete, Catalog, testRoots, covered) <=> ExpectedPass
 
 PairedLookups ==
-    \A s \in scopes :
+    \A s \in Catalog :
         s \in ExpectedOwners(s.root) =>
             /\ Answer(s.root).owners = {s}
-            /\ SourceTestRoots(s, testRoots) =
+            /\ SourceTestRoots(Catalog, s.root, testRoots) =
                 {root \in testRoots : Answer(root).owners = {s}}
 
 WarningsMatch ==
@@ -74,7 +84,7 @@ WarningsMatch ==
         Answer(root).warning <=> (ExpectedOwners(root) # {} /\ ~ExpectedPass)
 
 \* Mutations checked by separate negative configurations.
-MatchPathAsId(ready, ss, root) == {s \in ss : ready /\ s.id = root}
+MatchPathAsId(ready, ss, root) == {s \in ss : ready /\ <<s.id>> = root}
 
 TrustPartialCatalog(ready, ss, root) ==
     {s \in ss : s.root = root} \ (Unresolved(ss) \cup Conflicts(ss))
@@ -97,7 +107,7 @@ RequireTests(ready, ss, ts, ok) ==
     /\ Unresolved(ss) = {} /\ Conflicts(ss) = {}
     /\ ts = {s.root : s \in ss}
 
-HideTestRoots(s, ts) == {}
+HideTestRoots(ss, root, ts) == {}
 
 RejectOnMissingEntry(ready, ss, ts, ok, root) ==
     LET found == PossibleOwners(ready /\ Unresolved(ss) = {}, ss, root)

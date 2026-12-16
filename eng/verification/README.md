@@ -57,6 +57,19 @@ directory. The [catalog schema](../../verification/project-catalog/Catalog.pkl)
 accepted `alias/Orders.csproj` as the entry of `Orders`. Rendering a
 relative string cannot establish where the file resides.
 
+## Catalog boundaries
+
+[CheckBoundaries](CheckBoundaries.tla) varies the declared group
+independently of the physical directory. The [configuration](CheckBoundaries.cfg)
+combines six placements, four paths and both discovery verdicts for 48
+states. The [CLI cases](../docs/06-acceptance/first-version.md#catalog-boundaries)
+check the same rules starting from catalog files.
+
+| Property | Deliberate error the check must catch |
+| --- | --- |
+| `CatalogAgreement` checks membership, conflicting roots and the affected lookups. | [IgnoreMembership](IgnoreMembership.cfg) lets a child escape its group. [AllowSuiteRoots](AllowSuiteRoots.cfg) allows a second owner at the test root. |
+| `SuiteRoundTrip` checks the parent's answer, the directory and its README. | [AdvertiseClash](AdvertiseClash.cfg) advertises a conflicting test directory. |
+
 ## Test locations
 
 [CheckTestLocations](CheckTestLocations.tla) feeds [location findings](../docs/03-requirements/first-version.md#test-locations)
