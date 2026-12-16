@@ -94,8 +94,8 @@ A component's `additionalProjects` can include files both inside and
 outside `tests/`. The schema cannot tell which ones run tests or flag a
 misplaced suite by its purpose. Review [test placement](component-classification.md#tests)
 against the suite and its owner. The [catalog probes](../../verification/catalog/README.md)
-distinguish schema checks from planned filesystem, cross-owner and
-Component ID checks.
+distinguish schema checks from the [filesystem, ownership and identity
+checks](../02-architecture/repository-layout.md#checking-the-catalog) in `eng verify catalog`.
 
 ## Commit messages
 

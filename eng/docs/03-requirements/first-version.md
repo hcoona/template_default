@@ -1,7 +1,7 @@
 # First-version requirements
 
-**Draft for review.** The [agreed scope](../README.md#intent-and-constraints)
-sets the two commands and the delivery format. The proposed guarantees
+The [agreed scope](../README.md#intent-and-constraints)
+sets the two commands and the delivery format. The guarantees
 below translate existing repository rules into observable outcomes.
 Evaluate each command on one stable checkout. A complete catalog can
 be empty. If [catalog evaluation](../04-contracts/catalog-evaluation.md)
@@ -280,7 +280,7 @@ independently of agreement between commands.
 
 A contributor can install the packaged [.NET tool](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#decision)
 and use both commands without running the CLI from its source project.
-For local development, the proposed guarantee is that a contributor can
+For local development, a contributor can
 install and run an uncommitted edit without changing the package version
 or publishing it. The [installation experiments](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#confirmation)
 show why the check needs to observe which build actually runs.

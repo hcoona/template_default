@@ -68,7 +68,7 @@ flag cannot determine the audience.
 
 A helper becomes a separate component when it gains an independent
 contract, even if all consumers are internal. The [review skills](../02-architecture/apm-packages.md)
-are private APM packages. The planned `eng` CLI is a private application.
+are private APM packages. The `eng` CLI is a private application.
 
 ## Tests
 

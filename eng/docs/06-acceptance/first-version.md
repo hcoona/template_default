@@ -1,6 +1,6 @@
 # First-version acceptance scenarios
 
-**Draft.** These outcomes await an implementation. Start with this
+See the [test guide](../../tests/README.md) for automated coverage. Start with this
 checkout, including the [catalog](../../../repoCatalog.pkl), [typed export](../../../verification/catalog/Export.pkl),
 both authored skill packages, the [test suite](../../../review-adr/tests/README.md)
 and the [workspace manifest](../../../apm.yml). Vary one fact at a time.
@@ -99,6 +99,7 @@ to preserve the directory. Reset between variations. Compare the
 | No `Orders/tests/` | `ok`, owner without a suite | `ok` |
 | Replace its test directory with a link | `incomplete`, keep the owner and report the blocked test root | `failed`, identify the prohibited path |
 | Prevent inspection of the test directory | `incomplete`, keep the owner and report the gap | `incomplete` |
+| On a case-insensitive filesystem, register `team` for an empty `Team/` | Unchanged | Reject the registration and identify the on-disk spelling. |
 | Remove `Team/` or replace it with a link | Unchanged | `failed`, identify the registered root |
 | Prevent observation of `Team/` | Unchanged | `incomplete`, no inference of absence |
 
@@ -242,7 +243,7 @@ unless a row says otherwise.
 
 | Variation | Expected observation |
 | --- | --- |
-| Check the [workspace manifest](../../../apm.yml), [automation environment](../../../pyproject.toml) and both skill manifests | Four files to inspect, two projects and two Component IDs. The workspace and environment need no registrations. |
+| Check the [workspace manifest](../../../apm.yml), [automation environment](../../../pyproject.toml) and the manifests of both skills and both `eng` projects | Six files to inspect, four projects and three Component IDs. The workspace and environment need no registrations. |
 | Install both skills and repeat | The installed manifests introduce no new projects or duplicate IDs. |
 | Add `Client/package.json` with a unique name and `"private": true`, then repeat inside a registered component | Both placements fail until the declaration is accounted for. Check before staging and again after committing. |
 | Give `Client/package.json` a unique name and a library export. Register it as the primary project of `Client`. | Verification succeeds and the native name supplies the ID. |
@@ -333,7 +334,7 @@ and no existing `eng` installation. Install the package as a .NET tool.
 Run the source and test lookups and repository verification using the
 installed executable. Expect the original results above.
 
-For the proposed local development case, package two distinguishable
+For the local development case, package two distinguishable
 builds at the same version. Build B contains an uncommitted edit.
 Use a local package source with no publication. Observe the running
 command independently of what the installer printed.
@@ -344,9 +345,9 @@ command independently of what the installer printed.
 | Request B but still observe A | Stale installation, even if the installer reported success. |
 | Observe only the shared version or fail to launch | The update has not been demonstrated. |
 
-Try the [proposed installation procedure](../04-contracts/execution.md#installation)
+Try the [installation procedure](../04-contracts/execution.md#installation)
 with the actual package. Also run A again by its original path. Expect A.
-The [probe](../../verification/README.md#execution-probe) tests a disposable tool.
+The [delivery tests](../../verification/README.md#execution-probe) cover both a disposable tool and `eng`.
 
 ## ENG-004
 

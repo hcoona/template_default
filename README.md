@@ -55,8 +55,9 @@ Run `mise exec -- apm install --frozen` to install the [review skills](docs/02-a
 Use `$review-docs` to check whether readers can follow the current guidance
 and `$review-adr` to examine an architectural decision and its tradeoffs.
 
-## Status
+## Engineering CLI
 
-The template provides the directory structure, document conventions and
-decision records. The engineering CLI (`eng`) and CI integration are
-[planned work](docs/02-architecture/repository-layout.md#planned-automation).
+Use [eng](eng/docs/README.md) to look up a path's owner and guidance or
+[verify the catalog](docs/02-architecture/repository-layout.md#checking-the-catalog).
+Both commands run locally. See [building and installation](eng/docs/04-contracts/execution.md)
+and [tests](eng/tests/README.md). CI integration is still open.

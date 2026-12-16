@@ -74,7 +74,7 @@ The relative path constraint alone cannot establish filesystem containment.
 
 ## Evaluation and inspection
 
-The [Pkl tests](../test_catalog.py) exercise the proposed
+The [Pkl tests](../test_catalog.py) exercise the
 [catalog contract](../../eng/docs/04-contracts/catalog-evaluation.md)
 with temporary modules that amend the schema.
 
@@ -84,19 +84,19 @@ with temporary modules that amend the schema.
 | Valid `Orders` followed by `Client` with an invalid audience | Reading `components["Orders"].primaryProject` succeeds. Rendering the whole module fails. |
 | `Client` registered with `package.json` absent, present with either of two names, or malformed | The four full evaluations give the same registrations. |
 
-These tests observe the evaluator. The [command scenarios](../../eng/docs/06-acceptance/first-version.md#local-answer-and-checkout-verdict)
-still need to check how the installed tool handles each outcome.
+These tests observe the evaluator. See the [command scenarios](../../eng/docs/06-acceptance/first-version.md#local-answer-and-checkout-verdict)
+and [CLI tests](../../eng/tests/README.md) for the corresponding command behavior.
 
 ## Probe for missed registrations
 
 In a temporary checkout with the [local tools](../../README.md#local-checks),
 run `mise exec -- hk check --all` on each variation starting from the
-unchanged catalog. Compare the current hook with the [proposed discovery
+unchanged catalog. Compare the current hook with the [discovery
 check](../../eng/docs/06-acceptance/first-version.md#discovery).
 
 | Variation | Current catalog check | Expected `eng verify catalog` |
 | --- | --- | --- |
-| Leave both skills registered and the root workspace files in place | Pass | Pass with two components |
+| Keep `eng`, both skills and the root workspace files in place | Pass | Pass with three components |
 | Add an unregistered `Client/package.json` | Pass | Report the file and fail |
 | Add the same file under `review-adr/Client/` instead | Pass | Report the nested file and fail |
 | Add a test project at `review-adr/tests/Extra.csproj` | Pass | Report the unregistered test project and fail |

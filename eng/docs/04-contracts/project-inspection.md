@@ -1,6 +1,6 @@
 # Project inspection
 
-**Draft for review.** The two [commands](../02-architecture/ownership.md)
+The two [commands](../02-architecture/ownership.md)
 interpret a file the same way. They differ in which files they need to
 inspect. This contract assumes one stable checkout.
 
@@ -32,6 +32,11 @@ conclusively malformed declaration supplies no ID and still fails
 verification. If the format is unsupported or evidence conflicts and
 a possible ID cannot be ruled out, record uncertainty. Never borrow a
 name from the directory, an additional project or a parent component.
+
+For APM bundles, check the sibling `SKILL.md`, [skill collections](https://microsoft.github.io/apm/reference/package-types/)
+and [typed primitives](https://microsoft.github.io/apm/producer/write-primitives/)
+under `.apm/` for skills, instructions, agents, prompts and hooks.
+An empty directory alone supplies no evidence of an authored bundle.
 
 ## Registration and diagnostics
 

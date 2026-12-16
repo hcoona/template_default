@@ -1,6 +1,6 @@
 # Command results
 
-**Draft for review.** [ENG-001 and ENG-002](../03-requirements/first-version.md#command-outcomes)
+[ENG-001 and ENG-002](../03-requirements/first-version.md#command-outcomes)
 share one result format. The [workflow discussion](../README.md#intent-and-constraints)
 informs the choice of structured diagnostics. The examples below are
 expected results for acceptance tests.

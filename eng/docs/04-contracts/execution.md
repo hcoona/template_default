@@ -1,8 +1,8 @@
 # Running the engineering CLI
 
-**Draft for review.** Keep using an installed `eng` across branch
-switches when its build inputs still match. A [disposable reader](../../verification/README.md#execution-probe)
-demonstrates reuse. The CLI remains to be implemented.
+Keep using an installed `eng` across branch switches when its build inputs
+still match. Both commands require Git and Pkl in the caller's environment.
+See [local setup](../../../README.md#local-checks).
 
 ## Repository checks
 
@@ -43,9 +43,21 @@ Give [`dotnet build`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet
 a fresh private directory outside the checkout for `--artifacts-path`
 and a new subdirectory for `--output` to isolate this build from stale
 intermediates. Require a successful exit and the expected assembly.
-Run `dotnet` with its absolute path. Keep build logs separate and stop
+Pass the selected assembly path to `dotnet`. Keep build logs separate and stop
 on failure. Reuse the output for matching checks before removing it.
 The installed tool stays intact.
+
+For example, from the repository root, choose an unused directory in place
+of `../eng-build`. The following commands build once and reuse the output.
+
+```sh
+mise exec -- dotnet build eng/src/eng.csproj -c Release -p:RestoreLockedMode=true --artifacts-path ../eng-build --output ../eng-build/app
+mise exec -- dotnet ../eng-build/app/eng.dll context eng/tests/Eng.Tests/Eng.Tests.csproj
+mise exec -- dotnet ../eng-build/app/eng.dll verify catalog
+```
+
+Use the absolute assembly path when running from another directory.
+The context argument stays relative to the caller.
 
 In CI, validate the exact candidate, including a merge revision when
 applicable. Use a known matching artifact or build once for the job.
@@ -66,3 +78,16 @@ Repeat in separate directories for a second build at the same version.
 Observe the change on a fixed example and confirm the original installation
 still runs its own build. This procedure needs no publication or in-place
 update. It exercises package delivery separately from repository checks.
+
+For the version in [eng.csproj](../../src/eng.csproj), use a fresh directory
+in place of `../eng-install`. On Windows the launcher is `eng.exe`.
+
+```sh
+mise exec -- dotnet pack eng/src/eng.csproj -c Release -p:RestoreLockedMode=true --artifacts-path ../eng-install/build --output ../eng-install/feed
+mise exec -- dotnet tool install eng --version 0.1.0 --source ../eng-install/feed --tool-path ../eng-install/tools
+mise exec -- ../eng-install/tools/eng verify catalog
+```
+
+The [delivery test](../../../verification/test_eng_delivery.py) isolates
+the installation cache as well. It compares installed libraries with the
+package and checks both versions of a validation rule.

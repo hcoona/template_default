@@ -108,7 +108,8 @@ and that copying its project tree into a test fixture adds no owner.
 
 The [model checks](../../../verification/README.md) cover ownership
 assuming the boundaries have been identified. The native probes cover
-selected build and package inputs. Automated discovery is pending.
+selected build and package inputs. The [CLI tests](../../../eng/tests/README.md)
+exercise project discovery and ownership in a checkout.
 
 ## Related artifacts
 

@@ -1,4 +1,4 @@
-"""Exercise ENG-003 and ENG-004 with a disposable .NET tool and Git worktrees."""
+"""Exercise ENG-003 and ENG-004 with local .NET tools and Git worktrees."""
 
 import json
 import os
@@ -129,14 +129,20 @@ def run_checkout(root: Path) -> str:
     return result
 
 
-def install(root: Path, directory: Path) -> Path:
+def install(
+    root: Path,
+    directory: Path,
+    project: Path = PROJECT,
+    package: str = "Example.DeliveryProbe",
+) -> Path:
     feed = directory / "feed"
     tools = directory / "tools"
     subprocess.run(
         [
             "dotnet",
             "pack",
-            str(PROJECT),
+            str(project),
+            *([] if project == PROJECT else ["-p:RestoreLockedMode=true"]),
             "-c",
             "Release",
             "--artifacts-path",
@@ -152,7 +158,7 @@ def install(root: Path, directory: Path) -> Path:
             "dotnet",
             "tool",
             "install",
-            "Example.DeliveryProbe",
+            package,
             "--source",
             feed,
             "--version",
@@ -161,6 +167,7 @@ def install(root: Path, directory: Path) -> Path:
             tools,
         ],
         cwd=root,
+        env={**os.environ, "NUGET_PACKAGES": str(directory / "packages")},
         check=True,
     )
     return tools / APP
@@ -290,3 +297,115 @@ def test_revision_and_worktree_selection(workspace: Path, tmp_path: Path) -> Non
     assert observe(workspace, "dotnet", str(edited)) == "C"
     assert run_checkout(review) == "D"
     assert observe(workspace, "dotnet", str(edited)) == "C"
+
+
+def test_installed_eng(
+    git_worktree: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = git_worktree
+    project = Path("eng/src/eng.csproj")
+    source = root / project.parent
+    source.mkdir(parents=True)
+    for path in (ROOT / project.parent).iterdir():
+        if path.suffix in {".cs", ".csproj"} or path.name == "packages.lock.json":
+            shutil.copyfile(path, source / path.name)
+    shutil.copyfile(ROOT / "global.json", root / "global.json")
+    export = Path("verification/catalog")
+    (root / export).mkdir(parents=True)
+    for name in ("Catalog.pkl", "Export.pkl"):
+        shutil.copyfile(ROOT / export / name, root / export / name)
+
+    catalog = root / "repoCatalog.pkl"
+    original = (
+        'amends "verification/catalog/Catalog.pkl"\n'
+        "components {\n"
+        '  ["eng"] { primaryProject = "src/eng.csproj" }\n'
+        '  ["Orders"] { primaryProject = "pyproject.toml" }\n'
+        "}\n"
+    )
+    catalog.write_text(original, encoding="utf-8")
+    orders = root / "Orders"
+    caller = orders / "tests" / "nested directory"
+    caller.mkdir(parents=True)
+    (orders / "pyproject.toml").write_text("[project]\nname = 'Order.Tools'\n")
+    (root / "AGENTS.md").touch()
+    (orders / "tests/README.md").touch()
+    name = "文件 with spaces" + ("" if os.name == "nt" else "\n") + ".py"
+    target = caller / name
+    target.write_text("raise RuntimeError('must never run')\n")
+    git(root, "config", "user.name", "CLI acceptance")
+    git(root, "config", "user.email", "test@example.invalid")
+    git(root, "add", ".")
+    git(root, "commit", "-qm", "test: Register Orders")
+
+    def package(label: str) -> Path:
+        directory = tmp_path / label
+        app = install(root, directory, project, "eng")
+        (artifact,) = (directory / "feed").glob("*.nupkg")
+        with ZipFile(artifact) as archive:
+            libraries = {
+                Path(path).name: archive.read(path)
+                for path in archive.namelist()
+                if path.startswith("tools/") and path.endswith(".dll")
+            }
+        assert {"eng.dll", "Tomlyn.dll", "YamlDotNet.dll"} <= libraries.keys()
+        assert "Eng.Tests.dll" not in libraries
+        for filename, data in libraries.items():
+            (installed,) = (app.parent / ".store").rglob(filename)
+            assert installed.read_bytes() == data
+        return app
+
+    def run(app: Path, *args: str, status: str = "ok"):
+        result = subprocess.run([app, *args], cwd=caller, capture_output=True)
+        assert result.returncode == (0 if status == "ok" else 1), result
+        assert not result.stderr
+        body = json.loads(result.stdout.decode("utf-8"))
+        assert body["status"] == status, body
+        assert bool(body["diagnostics"]) == (status != "ok")
+        return body
+
+    first = package("first")
+    monkeypatch.setenv("PATH", str(first.parent), prepend=os.pathsep)
+    verify = ("verify", "catalog")
+    query = ("context", name)
+    assert "context" not in run(first, *verify)
+    expected = run(first, *query)["context"]
+    assert expected["path"] == target.relative_to(root).as_posix()
+    assert expected["owner"]["id"] == "order-tools"
+    assert expected["guidance"] == ["AGENTS.md", "Orders/tests/README.md"]
+    assert expected == run(first, "context", str(target))["context"]
+    assert run(first, "context", "../../pyproject.toml")["context"]["project"] == {
+        "path": "pyproject.toml",
+        "primary": True,
+    }
+    assert not git(root, "status", "--porcelain")
+
+    git(root, "switch", "-qc", "remove-registration")
+    catalog.write_text(
+        original.replace('  ["Orders"] { primaryProject = "pyproject.toml" }\n', "")
+    )
+    git(root, "commit", "-qam", "test: Drop Orders")
+    assert "context" not in run(first, *query, status="failed")
+    assert (
+        run(first, *verify, status="failed")["diagnostics"][0]["code"]
+        == "unregistered-project"
+    )
+    git(root, "switch", "-q", "main")
+    assert expected == run(first, *query)["context"]
+    catalog.write_text("invalid catalog")
+    for args in (verify, query):
+        failed = run(first, *args, status="incomplete")
+        assert "context" not in failed
+        assert failed["diagnostics"][0]["code"] == "catalog-evaluation"
+    catalog.write_text(original)
+    run(first, *verify)
+
+    # Change only the normalization rule in this throwaway copy. Both
+    # packages share a version, and the first stays on the search path.
+    reader = source / "ProjectInspector.cs"
+    rule = reader.read_text()
+    reader.write_text(rule.replace('Replace(id, "-")', 'Replace(id, "_")'))
+    second = package("second")
+    assert run(second, *query)["context"]["owner"]["id"] == "order_tools"
+    run(second, *verify)
+    assert expected == run(first, *query)["context"]

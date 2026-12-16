@@ -1,6 +1,6 @@
 # When a command can answer
 
-**L5 proposal for review.** Suppose the Pkl evaluator writes a valid
+Suppose the Pkl evaluator writes a valid
 document and then exits unsuccessfully. Publishing a result as soon as
 the document parses could signal success for a failed evaluation.
 

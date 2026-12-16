@@ -1,6 +1,6 @@
 # Implementing the first two commands
 
-**L6 proposal for review.** A query for `review-adr/tests/test_install.py`
+A query for `review-adr/tests/test_install.py`
 must consider other components' primary declarations because one could
 claim the same ID. It should still succeed if Git cannot enumerate an
 unrelated directory. Give the two commands different inputs to make that
@@ -9,14 +9,14 @@ visible in the C# code.
 
 ## Projects and dependencies
 
-Use one [private application](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#decision)
-with two projects. Add both [registrations](../../../docs/02-architecture/repository-layout.md#registration)
-with the first project files. The paths below are relative to `eng/`.
+The [private application](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#decision)
+has two [registered projects](../../../repoCatalog.pkl). The paths below
+are relative to `eng/`.
 
 | Project Path | Registration and build |
 | --- | --- |
-| `src/eng.csproj` | Primary project of component `eng`. Build a `net11.0` executable with `Microsoft.NET.Sdk`. Set `PackAsTool` to true and `ToolCommandName` to `eng`. |
-| `tests/Eng.Tests/Eng.Tests.csproj` | Additional project. Reference the application, grant the test assembly access to internals and set `IsTestProject` to true. Use the [MSTest](../../../docs/02-architecture/adr/0006-select-the-initial-ecosystem-toolchains.md#decision) package with `OutputType=Exe` and `EnableMSTestRunner=true`. Exclude the suite from packing. |
+| [`src/eng.csproj`](../../src/eng.csproj) | Primary project of component `eng`. Build a `net11.0` executable with `Microsoft.NET.Sdk`. Set `PackAsTool` to true and `ToolCommandName` to `eng`. |
+| [`tests/Eng.Tests/Eng.Tests.csproj`](../../tests/Eng.Tests/Eng.Tests.csproj) | Additional project. Reference the application, grant the test assembly access to internals and set `IsTestProject` to true. Use the [MSTest](../../../docs/02-architecture/adr/0006-select-the-initial-ecosystem-toolchains.md#decision) package with `OutputType=Exe` and `EnableMSTestRunner=true`. Exclude the suite from packing. |
 
 The application needs two parser packages. Use [Tomlyn](https://www.nuget.org/packages/Tomlyn)
 `2.*` and [YamlDotNet](https://www.nuget.org/packages/YamlDotNet) `18.*`.
@@ -40,8 +40,8 @@ filesystem operations as dependencies so tests can supply failures.
 | `Checkout.OpenAsync` | Caller directory → worktree root and caller location, or a diagnostic | Ask Git for the root. Keep the working directory of the parent process unchanged. |
 | `CatalogReader.ReadAsync` | Checkout → accepted catalog or evaluation failure | Run the [typed export](../04-contracts/catalog-evaluation.md#evaluation-result) once. |
 | `ProjectInspector.Inspect` | File bytes and supporting observations → role, identity evidence, explicit test declaration and diagnostics | Parse in memory. Keep registration out of classification. |
-| `Checkout.ReadClaimsAsync` | Catalog → owner boundaries, claim lists and primary observations | Read the registered primaries and their supporting files. |
-| `Checkout.ReadLocalAsync` | Catalog and raw argument → route, file evidence, local test directory and applicable guidance | Inspect the requested location and its relevant ancestors and supporting files. |
+| `Checkout.ReadClaims` | [Registrations](../../src/Registration.cs) → primary observations | Read the registered primaries and their supporting files. |
+| `Checkout.ReadLocal` | Catalog and raw argument → route, file evidence, local test directory and applicable guidance | Inspect the requested location and its relevant ancestors and supporting files. |
 | `Checkout.ReadInventoryAsync` | Catalog → file observations, registered directories and enumeration coverage | Enumerate the checkout and inspect the union with registered paths. |
 | `Ownership.Context` | Claims and local observations → command result | Pure. Its signature has no inventory parameter. |
 | `Ownership.Verify` | Claims and inventory → command result | Pure. Keep the scan findings and directory failures together. |
@@ -69,8 +69,9 @@ its bytes only after validating the new route to the resolved path.
   The [identity rules](../../../docs/01-governance/component-classification.md#component-identity)
   apply to primaries. Return the ecosystem's ID, including Python name
   normalization. Keep comparison keys internal.
-- Use a tagged `Observation<T>` for a value or a path-specific failure
-  (absent, prohibited or unreadable). A missing map entry means unknown.
+- [`Location`](../../src/Paths.cs) records the path and any traversal failure.
+  [`Inspection`](../../src/ProjectInspector.cs) records the role or a diagnostic
+  for a file. A missing map entry means unknown.
   For a primary, keep [identity evidence](../04-contracts/project-inspection.md#classification-and-identity)
   separately as a name, a confirmed lack of an ID or an unknown claim.
   Only the last makes [`CompleteClaims`](../../specs/CatalogInputs.tla)
@@ -150,6 +151,8 @@ A developer or job can establish both comparisons by construction for
 a fresh build and reuse it while those inputs and outputs remain known.
 Report uncertainty if the evidence is unavailable. Automated discovery
 of arbitrary MSBuild inputs and shared cache management remain open.
+
+Use the [test guide](../../tests/README.md) to run the automated checks.
 
 | Evidence to obtain | Check on the implementation |
 | --- | --- |

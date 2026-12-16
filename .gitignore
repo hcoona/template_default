@@ -7,3 +7,8 @@ __pycache__/
 apm_modules/
 /.agents/skills/review-adr/
 /.agents/skills/review-docs/
+/eng/src/bin/
+/eng/src/obj/
+/eng/tests/*/bin/
+/eng/tests/*/obj/
+/eng/tests/*/TestResults/

@@ -1,6 +1,6 @@
 # Checkout access and project discovery
 
-**Draft for review.** Both commands need individual paths. Only
+Both commands need individual paths. Only
 [verification](../02-architecture/ownership.md#eng-002--catalog-verification)
 needs a checkout-wide inventory. For example, a lookup in Orders can
 succeed when an unreadable sibling prevents complete enumeration.
@@ -31,6 +31,8 @@ by later `..` segments.
   roots and supporting files. Never follow a directory link to discover
   more files. Keep the [comparison keys](../../verification/README.md#case-collisions)
   separate from the filesystem's resolution of an actual argument.
+  Registered roots and project paths must match the on-disk spelling
+  used for ownership, even on a case-insensitive filesystem.
 
 ## Observations at a path
 

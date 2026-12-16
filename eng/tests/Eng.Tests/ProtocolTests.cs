@@ -1,0 +1,241 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace Eng.Tests;
+
+[TestClass]
+public class ProtocolTests
+{
+    private const string Main = "Orders/Orders.csproj";
+    private const string Other = "Client/package.json";
+    private const string Suite = "Orders/tests";
+    private const string Helper = "Orders/Extra/Support.csproj";
+    private const string Config = "Orders/Extra/package.json";
+    private const string Source = "Orders/note.md";
+
+    private static Workspace Example(string peer, string helper, string suite)
+    {
+        var ws = new Workspace();
+        ws.Catalog.Components["Orders"] = new("Orders.csproj",
+            helper is "unregistered" or "configuration" ? [] : ["Extra/Support.csproj"], []);
+        ws.Catalog.Components["Client"] = new("package.json", [], []);
+        ws.Add(Main, "<Project />");
+        ws.Add(Source, "");
+        ws.MakeDirectory("Client");
+        if (peer != "missing")
+        {
+            ws.Add(Other, peer == "collision" ? """{"name":"Orders"}""" : """{"name":"Client"}""");
+        }
+
+        if (peer == "unknown")
+        {
+            ws.Denied.Add(Other);
+        }
+
+        if (helper == "configuration")
+        {
+            ws.Add(Config, """{"type":"module"}""");
+        }
+        else
+        {
+            ws.Add(Helper, helper == "misplaced" ? """<Project Sdk="MSTest.Sdk/4.5.3" />""" : "<Project />");
+            if (helper == "unresolved")
+            {
+                ws.Denied.Add(Helper);
+            }
+        }
+
+        if (suite == "present")
+        {
+            ws.MakeDirectory(Suite);
+        }
+        else if (suite == "linked")
+        {
+            ws.Links.Add(Suite);
+        }
+
+        return ws;
+    }
+
+    // CheckProtocol.tla, using independent expectations over the raw cases.
+    [TestMethod]
+    public async Task CheckProtocol()
+    {
+        var cases =
+            from peer in new[] { "distinct", "missing", "unknown", "collision" }
+            from helper in new[] { "registered", "unregistered", "misplaced", "configuration", "unresolved" }
+            from suite in new[] { "present", "absent", "linked" }
+            from scan in new[] { true, false }
+            from export in new[] { "valid", "badDocument", "failedExit" }
+            from query in new[] { Source, Main, helper == "configuration" ? Config : Helper, null }
+            select (peer, helper, suite, scan, export, query);
+        var count = 0;
+        foreach (var (peer, helper, suite, scan, export, query) in cases)
+        {
+            var ws = Example(peer, helper, suite);
+            var json = JsonSerializer.Serialize(ws.Catalog, JsonSerializerOptions.Web);
+            ws.Export = export switch
+            {
+                "badDocument" => Workspace.Output(json + "{}"),
+                "failedExit" => Workspace.Output(json, 23),
+                _ => Workspace.Output(json, stderr: "Information from Pkl"),
+            };
+            if (!scan)
+            {
+                ws.Listing = Workspace.Output($"{Main}\0{Other}\0{(helper == "configuration" ? Config : Helper)}\0",
+                    stderr: "warning: could not open directory 'Restricted/'");
+            }
+
+            var scenario = $"{query ?? "verify"} {peer} {helper} {suite} scan={scan} {export}";
+            var result = await ws.Run(query);
+            Assert.AreEqual(1, ws.Exports, scenario);
+            Assert.AreEqual(query == null && export == "valid" ? 1 : 0, ws.Scans, scenario);
+            Assert.AreEqual(result.Status == "ok" ? 0 : 1, result.ExitCode, scenario);
+            Assert.AreEqual(result.Status == "ok", result.Diagnostics.Length == 0, scenario);
+            if (export != "valid")
+            {
+                Assert.IsEmpty(ws.Visits, scenario);
+                Assert.AreEqual("incomplete", result.Status, scenario);
+                Assert.AreEqual("catalog-evaluation", result.Diagnostics.Single().Code, scenario);
+                Assert.IsNull(result.Context, scenario);
+            }
+            else if (query == null)
+            {
+                var gap = !scan || peer == "unknown" || helper == "unresolved";
+                var pass = peer == "distinct" && helper is "registered" or "configuration" && suite != "linked";
+                Assert.AreEqual(gap ? "incomplete" : pass ? "ok" : "failed", result.Status, scenario);
+                Assert.IsNull(result.Context, scenario);
+                bool Has(string code, string path) => result.Diagnostics.Any(d => d.Code == code && d.Path == path);
+                Assert.AreEqual(!scan, Has("incomplete-scan", "Restricted"), scenario);
+                Assert.AreEqual(scan && peer == "missing", Has("missing-path", Other), scenario);
+                Assert.AreEqual(helper == "unregistered", Has("unregistered-project", Helper), scenario);
+                Assert.AreEqual(helper == "misplaced", Has("misplaced-project", Helper), scenario);
+                Assert.AreEqual(suite == "linked", Has("prohibited-path", Suite), scenario);
+            }
+            else if (query == Config)
+            {
+                Assert.AreEqual("ok", result.Status, scenario);
+                Assert.AreEqual("configuration", result.Context?.Role, scenario);
+                Assert.IsNull(result.Context?.Owner, scenario);
+            }
+            else
+            {
+                var owned = peer is "distinct" or "missing" && (query != Helper || helper == "registered");
+                var gap = peer == "unknown" || (query == Helper && helper == "unresolved") || (owned && suite == "linked");
+                Assert.AreEqual(gap ? "incomplete" : owned ? "ok" : "failed", result.Status, scenario);
+                Assert.AreEqual(owned ? "Orders" : null, result.Context?.Owner?.Id, scenario);
+                Assert.AreEqual(owned && suite == "present" ? Suite : null, result.Context?.Tests, scenario);
+                Assert.AreEqual(owned && query != Source ? new ProjectInfo(query[7..], query == Main) : null,
+                    result.Context?.Project, scenario);
+                if (query != Helper)
+                {
+                    Assert.DoesNotContain(Helper, ws.Visits, scenario);
+                }
+            }
+
+            count++;
+        }
+
+        Assert.AreEqual(1440, count);
+    }
+
+    private const string Skill = "Orders/.agents/skills/review-adr";
+    private const string Manifest = Skill + "/apm.yml";
+    private const string Text = Skill + "/SKILL.md";
+    private const string Package = "name: review-adr";
+    private const string Body = "Review";
+
+    private static string Record(string path, string? content)
+    {
+        var digest = content == null ? "null" : "sha256:" + Convert.ToHexStringLower(
+            SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+        return $"- kind: project-relative\n  value: {path}\n  content_hash: {digest}\n";
+    }
+
+    [TestMethod]
+    [DataRow("copy")]
+    [DataRow("manifestCopy")]
+    [DataRow("changed")]
+    [DataRow("independentUse")]
+    [DataRow("otherRecord")]
+    [DataRow("unreadable")]
+    [DataRow("prohibited")]
+    [DataRow("missingSuiteConflict")]
+    [DataRow("suiteConflict")]
+    public async Task CheckLocal(string mode)
+    {
+        foreach (var peer in new[] { "distinct", "unknown" })
+        {
+            var ws = Example(peer, "registered", mode == "missingSuiteConflict" ? "absent" : "present");
+            ws.Add(Manifest, Package);
+            ws.Add(Text, mode == "changed" ? "changed" : Body);
+            var authored = mode is "otherRecord" or "independentUse";
+            ws.Add("apm.lock.yaml", "deployments:\n" + Record(Skill, null) + Record(Manifest, Package)
+                + (authored ? "" : Record(Text, Body)));
+
+            if (mode == "prohibited")
+            {
+                ws.Links.Add(Skill);
+            }
+            if (mode == "unreadable")
+            {
+                ws.Denied.Add(Skill);
+            }
+
+            var clash = mode is "missingSuiteConflict" or "suiteConflict";
+            if (clash)
+            {
+                ws.Catalog.Components[Suite + "/Nested"] = new("Nested.csproj", [], []);
+            }
+
+            // An unrecorded SKILL.md is independent evidence of use for a
+            // deployed manifest. Query that manifest to observe the conflict.
+            var query = clash ? Source : mode is "manifestCopy" or "independentUse" ? Manifest : Text;
+            var result = await ws.Run(query);
+            var deployment = mode is "copy" or "manifestCopy";
+            var owner = (mode == "otherRecord" || clash) && peer == "distinct";
+            var ok = deployment || (owner && !clash);
+            Assert.AreEqual(ok ? "ok" : mode == "prohibited" ? "failed" : "incomplete", result.Status, peer);
+            Assert.AreEqual(ok ? 0 : 1, result.ExitCode);
+            Assert.AreEqual(deployment ? "deployment" : owner ? "owned" : null, result.Context?.Role);
+            Assert.AreEqual(owner ? "Orders" : null, result.Context?.Owner?.Id);
+            Assert.AreEqual(owner && ok ? Suite : null, result.Context?.Tests);
+            Assert.IsNull(result.Context?.Project);
+            Assert.AreEqual(0, ws.Scans);
+            if (mode is "prohibited" or "unreadable")
+            {
+                Assert.DoesNotContain(query, ws.Visits);
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("old")]
+    public async Task MissingOrChangedDigestIsNotARegistration(string? digest)
+    {
+        var ws = Example("distinct", "registered", "present");
+        ws.Add(Manifest, Package);
+        ws.Add("apm.lock.yaml", "deployments:\n" + Record(Manifest, digest));
+        foreach (var query in new string?[] { Manifest, null })
+        {
+            var result = await ws.Run(query);
+            Assert.AreEqual("incomplete", result.Status);
+            Assert.AreEqual("unresolved-evidence", result.Diagnostics.Single().Code);
+            Assert.IsNull(result.Context);
+        }
+    }
+
+    [TestMethod]
+    public async Task EmptyPrimitiveDirectoryIsNotAnAuthoredBundle()
+    {
+        var ws = new Workspace();
+        ws.Add("apm.yml", "name: tools\ndependencies: {}");
+        ws.MakeDirectory(".apm");
+        Assert.AreEqual("configuration", (await ws.Run("apm.yml")).Context?.Role);
+        ws.Add(".apm/instructions/style.instructions.md", "Style");
+        Assert.AreEqual("unregistered-project", (await ws.Run(null)).Diagnostics.Single().Code);
+    }
+}

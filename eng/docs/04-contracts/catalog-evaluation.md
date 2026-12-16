@@ -1,6 +1,6 @@
 # Catalog evaluation
 
-**Draft for review.** [ADR-0010](../../../docs/02-architecture/adr/0010-evolve-the-catalog-and-eng-together.md)
+[ADR-0010](../../../docs/02-architecture/adr/0010-evolve-the-catalog-and-eng-together.md)
 requires one checkout-local evaluation for either [command](../02-architecture/ownership.md#where-the-commands-diverge).
 An ordinary context query needs all potential identity claims, even when
 it needs just one file.

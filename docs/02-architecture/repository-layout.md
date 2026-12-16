@@ -16,13 +16,16 @@ review-adr/
 eng/
     docs/
     specs/
+    src/eng.csproj
+    tests/Eng.Tests/Eng.Tests.csproj
     verification/
 ```
 
 The [skill bundle](apm-packages.md#source-and-consumer) and the tests
 of `review-adr` share an owner. Only the bundle goes to consumers.
-The planned engineering CLI currently has [requirements and a model](../../eng/docs/README.md).
-Register its primary `.csproj` when that file exists.
+The [engineering CLI](../../eng/docs/README.md) has two registered projects.
+Its primary project supplies the Component ID `eng`. The additional
+test project shares that owner.
 
 ## Registration
 
@@ -60,7 +63,7 @@ suite without a separate registration. The [discovery rule](../03-requirements/g
 also distinguishes projects from configuration and fixtures.
 For a sample manifest, keep a [template](../../verification/fixtures/Project.csproj.in)
 in the suite and give it the native filename in a temporary directory.
-The [discovery proposal](../../eng/docs/03-requirements/first-version.md#copies-and-fixtures)
+The [discovery check](../../eng/docs/03-requirements/first-version.md#copies-and-fixtures)
 checks native filenames even under `tests/fixtures/`.
 
 ## Native build and test inputs
@@ -101,11 +104,12 @@ Nested components [inherit enclosing rules](../01-governance/document-governance
 An invalid child registration leaves its ownership unresolved. Do not assign its
 tests to a parent.
 
-## Planned automation
+## Checking the catalog
 
 The [current hook](../01-governance/repository-checks.md#before-a-commit)
-checks the shape of declarations. The [engineering CLI draft](../../eng/docs/03-requirements/first-version.md#eng-002)
-proposes a separate check for omissions. During review, check added or repurposed
+checks the shape of declarations. Run [`eng verify catalog`](../../eng/docs/03-requirements/first-version.md#eng-002)
+separately to check the declarations against the checkout, including
+unregistered projects. During review, check added or repurposed
 manifests against the [discovery rules](../03-requirements/groups.md#discovery)
 and [compare owners](../03-requirements/groups.md#comparing-revisions)
 when moving or removing components.

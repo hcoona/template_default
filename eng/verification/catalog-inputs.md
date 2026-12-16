@@ -71,7 +71,7 @@ on each supported host independently of its exact exception types.
 
 ## Native manifest readers
 
-To exercise the [proposed project split](../docs/05-design/first-version.md#projects-and-dependencies),
+To exercise the [project split](../docs/05-design/first-version.md#projects-and-dependencies),
 create an isolated `net11.0` tool and a referencing MSTest executable.
 Use `RestorePackagesWithLockFile=true` in both. In WSL with SDK 11.0.101
 the three package ranges resolved to Tomlyn 2.11.2, YamlDotNet 18.1.1
@@ -107,5 +107,7 @@ signals to control two [evaluation cases](../docs/06-acceptance/first-version.md
   The combined task remained pending. After releasing the reader, parsing
   the complete bytes as one document failed.
 
-These observations test the process and parser primitives. The running
-CLI still needs to demonstrate [one reply and the corresponding exit](../docs/06-acceptance/first-version.md#command-results).
+These observations test the process and parser primitives. The
+[CLI tests](../tests/README.md) control completion order at the stream
+boundary and check [output and exit](../docs/06-acceptance/first-version.md#command-results)
+in separate process tests.

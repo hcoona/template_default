@@ -124,7 +124,7 @@ an unavailable file digest and both digests missing. A ninth puts a
 | `LookupNeedsEvidence` withholds the owner for an unresolved file. | [ReturnUnresolved](ReturnUnresolved.cfg) returns the registration despite uncertainty. |
 | `SeparateAbsence` distinguishes a present file from a second, missing one on a complete scan. | [SuppressMissing](SuppressMissing.cfg) hides the missing file when the first file is unresolved. |
 
-These checks exercise the [proposed outcomes](../docs/03-requirements/first-version.md#discovery)
+These checks exercise the [outcomes](../docs/03-requirements/first-version.md#discovery)
 given the observations. The [native probes](native-discovery.md) and
 [acceptance cases](../docs/06-acceptance/first-version.md#candidate-evidence)
 cover how real files can supply or contradict the evidence. The
@@ -219,7 +219,7 @@ test roots and two independent facts. `covered` represents the discovery
 verdict above. `complete` means all potential registered claims are known.
 A failed read that might hide a claim makes the latter false. A known
 missing or invalid primary project contributes an empty ID. These distinctions
-determine the proposed [lookup outcomes](../docs/03-requirements/first-version.md#lookup-outcomes).
+determine the [lookup outcomes](../docs/03-requirements/first-version.md#lookup-outcomes).
 
 | Requirement | Invariant | Deliberate error the check must catch |
 | --- | --- | --- |
@@ -342,8 +342,13 @@ builds or establish [ownership](#catalog-inputs).
 ### Execution probe
 
 Run `mise exec -- uv run --locked pytest verification/test_eng_delivery.py`.
-The [probe](../../verification/test_eng_delivery.py) uses disposable
-.NET 11 tools, a local package source and temporary Git worktrees.
+The [tests](../../verification/test_eng_delivery.py) use a local package
+source and temporary Git worktrees.
+
+- `test_installed_eng` packs the CLI twice at one version. It compares
+  the installed libraries with the package, checks both commands across
+  a registration change and observes the effect of an uncommitted change
+  to Python name normalization in the second installation.
 
 - `test_installed_reader_across_commits` installs [one reader](../../verification/fixtures/ReadCatalog.cs.in)
   and removes the SDK command from its search path. Both argument lists
@@ -379,9 +384,8 @@ module ID of its corresponding direct build. The automated check
 above compares the assemblies regardless of how the SDK creates
 launchers.
 
-The tests choose the executable explicitly. [CLI acceptance](../docs/06-acceptance/first-version.md#eng-004)
-still needs evidence for that choice, actual command results, build and
-installation counts and CI runs.
+The tests choose the executable explicitly. They do not exercise automatic
+selection or a [CI run](../docs/06-acceptance/first-version.md#eng-004).
 
 ## Run from the repository root
 

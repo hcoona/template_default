@@ -1,6 +1,6 @@
 # Ownership across the two commands
 
-**L3 proposal for review.** Add a named, unregistered package at
+Add a named, unregistered package at
 `review-adr/Client/package.json` to a checkout that passes verification.
 Verification and a direct query of that manifest should now fail.
 A query of `review-adr/tests/test_install.py` should still return its owner.
@@ -55,7 +55,7 @@ checks independence from the checkout verdict.
 [`LocalRegistration`](../../verification/README.md#declaration-discovery)
 compares a single manifest with the same file in a wider scan.
 The [deployment scenarios](../06-acceptance/first-version.md#deployment-records)
-still need to establish that no APM audit is required.
+check deployment evidence independently of APM audit.
 
 ### ENG-002 · Catalog verification
 

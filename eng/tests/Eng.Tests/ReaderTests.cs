@@ -1,0 +1,112 @@
+using System.Text;
+using System.Text.Json;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace Eng.Tests;
+
+[TestClass]
+public class ReaderTests
+{
+    [TestMethod]
+    [DataRow("null")]
+    [DataRow("""{"components":{},"components":{},"groups":{}}""")]
+    [DataRow("""{"components":{"a":null},"groups":{}}""")]
+    [DataRow("""{"components":{},"groups":null}""")]
+    [DataRow("""{"Components":{},"groups":{}}""")]
+    [DataRow("""{"components":{},"groups":{},"version":1}""")]
+    [DataRow("""{"components":{},"groups":{"g":{"components":{},"projects":["other/p.csproj"]}}}""")]
+    [DataRow("""{"components":{},"groups":{"g":{"components":{},"projects":[null]}}}""")]
+    [DataRow("""{"components":{},"groups":{"g":{"components":{"C":null},"projects":[]}}}""")]
+    public void RejectMalformedDocument(string input) =>
+        Assert.Throws<JsonException>(() => CatalogReader.Decode(Encoding.UTF8.GetBytes(input)));
+
+    [TestMethod]
+    [DataRow("""{"primaryProject":"a","additionalProjects":[]}""")]
+    [DataRow("""{"primaryProject":"a","additionalProjects":null,"contracts":{}}""")]
+    [DataRow("""{"primaryProject":"a","additionalProjects":[null],"contracts":{}}""")]
+    [DataRow("""{"primaryProject":"a","additionalProjects":["a"],"contracts":{}}""")]
+    [DataRow("""{"primaryProject":"a","additionalProjects":["b","b"],"contracts":{}}""")]
+    [DataRow("""{"primaryProject":"a","additionalProjects":[],"contracts":{"app":"internal"}}""")]
+    [DataRow("""{"primaryProject":"a","additionalProjects":[],"contracts":{"unknown":"private"}}""")]
+    [DataRow("""{"primaryProject":"a","primaryProject":"b","additionalProjects":[],"contracts":{}}""")]
+    [DataRow("""{"primaryProject":"a","additionalProjects":[],"contracts":{},"name":"b"}""")]
+    [DataRow("""{"primaryProject":"tests/a","additionalProjects":[],"contracts":{}}""")]
+    [DataRow("""{"primaryProject":"../a","additionalProjects":[],"contracts":{}}""")]
+    [DataRow("""{"primaryProject":"a","additionalProjects":["a//b"],"contracts":{}}""")]
+    public void RejectInvalidSibling(string value)
+    {
+        var input = """{"components":{},"groups":{"g":{"projects":[],"components":{"child":""" + value + "}}}}";
+        RejectMalformedDocument(input);
+    }
+
+    [TestMethod]
+    public async Task NoWorktreeOrEvaluator()
+    {
+        var outside = await Eng.Program.RunAsync(null, ".", (_, _, _) =>
+            Task.FromResult(Workspace.Output("", 128, "not a worktree")), new Disk());
+        Assert.AreEqual("checkout-unavailable", outside.Diagnostics.Single().Code);
+        Assert.AreEqual(1, outside.ExitCode);
+        var ws = new Workspace { Export = new(null, [], "not found") };
+        var result = await ws.Run(null);
+        Assert.AreEqual("incomplete", result.Status);
+        Assert.AreEqual("catalog-evaluation", result.Diagnostics.Single().Code);
+        Assert.IsEmpty(ws.Visits);
+        Assert.AreEqual(0, ws.Scans);
+    }
+
+    [TestMethod]
+    public async Task EmptyCatalogStillRequiresCompleteCoverage()
+    {
+        var ws = new Workspace();
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+        ws.Listing = new(0, [0xff, 0, 1], "");
+        var partial = await ws.Run(null);
+        Assert.AreEqual("incomplete", partial.Status);
+        Assert.AreEqual(2, partial.Diagnostics.Length);
+    }
+
+    [TestMethod]
+    [DataRow("Orders.Core.csproj", "<Project />", "Orders.Core", false)]
+    [DataRow("T.csproj", "<Project Sdk='MSTest.Sdk/4.5.3' />", "T", true)]
+    [DataRow("T.csproj", "<Project><PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup></Project>", "T", true)]
+    [DataRow("T.csproj", "<Project><PropertyGroup Condition='x'><IsTestProject>true</IsTestProject></PropertyGroup></Project>", "T", false)]
+    [DataRow("pyproject.toml", "[project]\nname='Order_._Parser'\n[tool.uv]\npackage=false", "order-parser", false)]
+    [DataRow("package.json", """{"name":"@team/app","private":true}""", "@team/app", false)]
+    [DataRow("package.json", """{"name":"client","private":true,"workspaces":["*"],"exports":"."}""", "client", false)]
+    [DataRow("apm.yml", "name: mixed\ndependencies: {}\ntargets: [agent-skills]", "mixed", false)]
+    public void ReadNativeIdentity(string path, string input, string expected, bool test)
+    {
+        var result = ProjectInspector.Inspect(new(path), Encoding.UTF8.GetBytes(input), bundle: true);
+        Assert.AreEqual(FileRole.Project, result.Role);
+        Assert.AreEqual(expected, result.Name);
+        Assert.AreEqual(test, result.IsTest);
+    }
+
+    [TestMethod]
+    [DataRow("pyproject.toml", "[project]\nname='A'\nname='B'")]
+    [DataRow("pyproject.toml", "[project]\nname='A'\n[project]\nversion='1'")]
+    [DataRow("pyproject.toml", "[build-system]\nbuild-backend='custom'")]
+    [DataRow("apm.yml", "name: A\nname: B")]
+    [DataRow("apm.yml", "name: A\n---\nname: B")]
+    [DataRow("A.csproj", "<Other />")]
+    [DataRow("A.csproj", "<!DOCTYPE Project><Project/>")]
+    [DataRow("package.json", """{"name":"A","name":"B"}""")]
+    [DataRow("package.json", "{")]
+    public void UnresolvedDeclarationCannotSupplyName(string path, string input)
+    {
+        var result = ProjectInspector.Inspect(new(path), Encoding.UTF8.GetBytes(input), bundle: true);
+        Assert.AreEqual(FileRole.Unresolved, result.Role);
+        Assert.IsNull(result.Name);
+        Assert.IsTrue(result.Error?.Incomplete);
+    }
+
+    [TestMethod]
+    [DataRow("pyproject.toml", "[tool.ruff]\nline-length=88")]
+    [DataRow("package.json", """{"name":"app","private":true,"workspaces":["src/*"]}""")]
+    [DataRow("apm.yml", "name: local\ndependencies: {}\ntargets: [agent-skills]")]
+    public void ConfigurationNeedsNoRegistration(string path, string input)
+    {
+        var result = ProjectInspector.Inspect(new(path), Encoding.UTF8.GetBytes(input));
+        Assert.AreEqual(FileRole.Configuration, result.Role);
+    }
+}

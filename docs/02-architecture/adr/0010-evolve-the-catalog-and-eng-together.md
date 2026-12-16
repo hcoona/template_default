@@ -5,8 +5,8 @@
 Accepted
 
 The maintainer approved [atomic catalog and reader changes](#human-inputs)
-on 2026-12-16. The hook uses the typed export. The CLI and its execution
-mechanism still need implementation and acceptance checks.
+on 2026-12-16. The hook and the CLI use the typed export. The
+[caller selects the executable](../../../eng/docs/04-contracts/execution.md#repository-checks).
 
 ## Scope
 

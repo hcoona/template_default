@@ -1,0 +1,149 @@
+"""Check actual checkout observations with one direct build of the CLI."""
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = """amends "verification/catalog/Catalog.pkl"
+components {
+    ["Orders"] {
+        primaryProject = "Orders.csproj"
+        additionalProjects { "generated/Helper.csproj" }
+    }
+}
+"""
+VERIFY = ("verify", "catalog")
+SOURCE = ("context", "../Orders.csproj")
+
+
+@pytest.fixture(scope="module")
+def assembly(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    directory = tmp_path_factory.mktemp("direct build")
+    output = directory / "app"
+    subprocess.run(
+        [
+            "dotnet",
+            "build",
+            "eng/src/eng.csproj",
+            "-c",
+            "Release",
+            "-p:RestoreLockedMode=true",
+            "--artifacts-path",
+            directory,
+            "--output",
+            output,
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+    return output / "eng.dll"
+
+
+@pytest.fixture
+def checkout(git_worktree: Path) -> Path:
+    root = git_worktree
+    export = Path("verification/catalog")
+    (root / export).mkdir(parents=True)
+    for name in ("Catalog.pkl", "Export.pkl"):
+        shutil.copyfile(ROOT / export / name, root / export / name)
+    (root / "repoCatalog.pkl").write_text(CATALOG)
+    (root / ".gitignore").write_text("generated/\n")
+    (root / "Orders/generated").mkdir(parents=True)
+    (root / "Orders/generated/Helper.csproj").write_text("<Project />")
+    (root / "Orders/Orders.csproj").write_text("<Project />")
+    (root / "Orders/src").mkdir()
+    (root / "Orders/src/data").touch()
+    subprocess.run(["git", "add", "."], cwd=root, check=True)
+    return root
+
+
+def invoke(assembly: Path, checkout: Path, *args: str, status: str = "ok"):
+    result = subprocess.run(
+        ["dotnet", assembly, *args], cwd=checkout / "Orders/src", capture_output=True
+    )
+    assert result.returncode == (0 if status == "ok" else 1), result
+    assert not result.stderr
+    body = json.loads(result.stdout.decode("utf-8"))
+    assert body["status"] == status, body
+    return body
+
+
+def test_working_files_and_index(checkout: Path, assembly: Path) -> None:
+    package = checkout / "other directory/package.json"
+    package.parent.mkdir()
+    project = '{"name":"client","private":true}'
+    config = '{"type":"module"}'
+    package.write_text(project)
+    # A catalog with custom output cannot conceal the registered helper.
+    with (checkout / "repoCatalog.pkl").open("a") as catalog:
+        catalog.write('output { text = "{}" }\n')
+    for stage in (False, True):
+        if stage:
+            package.write_text(config)
+            subprocess.run(["git", "add", "."], cwd=checkout, check=True)
+            package.write_text(project)
+        index = checkout / ".git/index"
+        before = index.read_bytes()
+        omitted = invoke(assembly, checkout, *VERIFY, status="failed")
+        assert omitted["diagnostics"][0]["path"] == "other directory/package.json"
+        assert invoke(assembly, checkout, *SOURCE)["context"]["owner"]["id"] == "Orders"
+        assert index.read_bytes() == before
+        assert package.read_text() == project
+    package.write_text(config)
+    invoke(assembly, checkout, *VERIFY)
+    other = checkout / "Orders/generated/Other.csproj"
+    other.write_text("<Project />")
+    invoke(assembly, checkout, *VERIFY)
+    subprocess.run(["git", "add", "-f", other], cwd=checkout, check=True)
+    (other.parent / "Helper.csproj").unlink()
+    result = invoke(assembly, checkout, *VERIFY, status="failed")
+    assert {(d["code"], d["path"]) for d in result["diagnostics"]} == {
+        ("unregistered-project", "Orders/generated/Other.csproj"),
+        ("missing-path", "Orders/generated/Helper.csproj"),
+    }
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Requires POSIX symlinks")
+def test_links_and_traversal(checkout: Path, assembly: Path) -> None:
+    alias = checkout / "Orders/alias"
+    alias.symlink_to(checkout.parent, target_is_directory=True)
+    for path in ("../alias/../Orders.csproj", "../alias"):
+        failed = invoke(assembly, checkout, "context", path, status="failed")
+        assert "context" not in failed
+        assert failed["diagnostics"][0]["path"] == "Orders/alias"
+    invoke(assembly, checkout, *VERIFY)
+    suite = checkout / "Orders/tests"
+    suite.symlink_to(checkout / "Orders/src", target_is_directory=True)
+    source = invoke(assembly, checkout, *SOURCE, status="incomplete")
+    assert source["context"]["owner"]["id"] == "Orders"
+    assert "tests" not in source["context"]
+    rejected = invoke(assembly, checkout, *VERIFY, status="failed")
+    assert rejected["diagnostics"][0]["code"] == "prohibited-path"
+    assert rejected["diagnostics"][0]["path"] == "Orders/tests"
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or os.geteuid() == 0, reason="Requires POSIX permissions"
+)
+def test_partial_inventory(checkout: Path, assembly: Path) -> None:
+    restricted = checkout / "restricted"
+    restricted.mkdir()
+    (restricted / "package.json").write_text('{"name":"hidden"}')
+    (checkout / "client.csproj").write_text("<Project />")
+    (checkout / "Orders/generated/Helper.csproj").unlink()
+    restricted.chmod(0)
+    try:
+        assert invoke(assembly, checkout, *SOURCE)["context"]["owner"]["id"] == "Orders"
+        result = invoke(assembly, checkout, *VERIFY, status="incomplete")
+        assert {d["code"] for d in result["diagnostics"]} == {
+            "unregistered-project",
+            "incomplete-scan",
+        }
+        assert any("restricted" in d["message"] for d in result["diagnostics"])
+    finally:
+        restricted.chmod(0o700)

@@ -1,10 +1,17 @@
 # Engineering CLI
 
-Which component owns [this installation test](../../review-adr/tests/test_install.py)?
-The [catalog](../../repoCatalog.pkl) selects an authored package. The
-workspace has its own manifest and installing the package creates
-additional copies. A contributor needs to distinguish the owner from
-these consumers.
+From a Git worktree with a [matching installation or build](04-contracts/execution.md),
+run either command with Git and the checkout's Pkl CLI on the search path.
+
+```sh
+eng context review-adr/tests/test_install.py
+eng verify catalog
+```
+
+The first example locates the test's owner, local suite and guidance.
+The second checks registrations against the whole checkout. Both return
+one [JSON result](04-contracts/command-results.md). A nonzero exit can
+still carry useful findings.
 
 ## Intent and constraints
 
@@ -12,7 +19,7 @@ Items 1–2 of [Initial idea, Wave 1](../../docs/00-human-input/2026-12-14_01_in
 require an installable tool with its own requirements and traceable
 checks. The [agreed scope](../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#cli-review)
 is a C# tool on .NET 11 with context lookup and checkout verification.
-The proposed commands `eng context` and `eng verify catalog` use
+The commands `eng context` and `eng verify catalog` use
 [registered owners](../../docs/02-architecture/adr/0009-distinguish-groups-components-and-projects.md#decision)
 and [local tests](../../docs/02-architecture/adr/0005-keep-tests-with-their-owner.md#decision).
 
@@ -23,9 +30,9 @@ final assistant response `9a09e9e8-9c75-5ff8-b220-8851a753db17`, sections
 [Nested ownership](../../docs/03-requirements/groups.md#group-004)
 and [rule inheritance](../../docs/01-governance/document-governance.md#scope-and-inheritance)
 both apply. Sections 6.2 and 6.3 of the same assistant response suggest
-JSON examples and structured diagnostics for agents. The
-[result format](04-contracts/command-results.md) and the treatment of
-links in ENG-001 remain proposals.
+JSON examples and structured diagnostics for agents. See the [result format](04-contracts/command-results.md) and
+[path boundaries](03-requirements/first-version.md#path-boundaries) for
+the first version.
 
 Agent summary of the 2026-12-16 ownership review. The maintainer
 accepted local context without a whole-checkout verification verdict.
@@ -50,30 +57,30 @@ reader's rules.
 Agent summary of the 2026-12-16 execution review. The maintainer wants
 to keep using an installed `eng` across commits and build or install it
 only when needed. [ENG-004](03-requirements/first-version.md#eng-004)
-proposes how to distinguish changes to the tool from changes to the
-files it reads.
+distinguishes changes to the tool from changes to the files it reads.
 
 ## Current work
 
 The [development workflow](../../docs/01-governance/traceability.md#from-intent-to-acceptance)
 starts with the intent and constraints above (L0). The
-[logical architecture proposal](02-architecture/ownership.md) (L3)
-maps the [draft requirements](03-requirements/first-version.md) and
+[logical architecture](02-architecture/ownership.md) (L3)
+maps the [requirements](03-requirements/first-version.md) and
 behavioral checks below to the responsibilities of each command.
-The L4 drafts cover [tool reuse](04-contracts/execution.md),
+The L4 contracts cover [tool reuse](04-contracts/execution.md),
 [checkout access](04-contracts/checkout-access.md),
 [catalog evaluation](04-contracts/catalog-evaluation.md),
 [project inspection](04-contracts/project-inspection.md) and
 [command results](04-contracts/command-results.md).
-The [L5 proposal](02-architecture/command-protocol.md) combines these
+The [L5 protocol](02-architecture/command-protocol.md) combines these
 contracts for one invocation. Its [interaction checks](../verification/README.md#command-protocol)
 build on the [outcome checks](../verification/README.md#command-results).
 The [L6 design](05-design/first-version.md) maps the protocol to
 C# projects, data and operations. Its [isolated reader and process probes](../verification/catalog-inputs.md#native-manifest-readers)
-inform the design. Implementation and [process acceptance](06-acceptance/first-version.md#command-results)
-are pending.
+inform the design. Follow the [entry point](../src/Program.cs) to the
+implementation and the [test guide](../tests/README.md) to the checks.
+The scenarios below include manual checks beyond the automated suite.
 
-| L1 guarantee | L2 evidence | Remaining acceptance work |
+| L1 guarantee | L2 evidence | Acceptance scenarios |
 | --- | --- | --- |
 | [ENG-001 · Context](03-requirements/first-version.md#eng-001) | [Path boundaries and guidance](../verification/README.md#path-queries), [case collisions](../verification/README.md#case-collisions), [catalog consistency](../verification/README.md#catalog-boundaries) and [local answers](../verification/README.md#ownership-and-verification) | [Filesystem observations](06-acceptance/first-version.md#path-boundaries), [installed copies and command output](06-acceptance/first-version.md#eng-001) |
 | [ENG-002 · Catalog verification](03-requirements/first-version.md#eng-002) | [Test locations](../verification/README.md#test-locations), [candidate evidence](../verification/README.md#candidate-evidence), [inventory](../verification/README.md#checkout-inventory), [discovery](../verification/README.md#declaration-discovery) and [verification verdict](../verification/README.md#ownership-and-verification) | [Classify real files](06-acceptance/first-version.md#candidate-evidence), [resolve registrations and report problems](06-acceptance/first-version.md#eng-002) |
