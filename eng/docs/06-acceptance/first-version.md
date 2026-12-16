@@ -352,8 +352,9 @@ The [probe](../../verification/README.md#execution-probe) tests a disposable too
 Check [repository execution](../03-requirements/first-version.md#eng-004)
 with both commands. Install A once and keep it on the search path.
 Record subsequent builds and installations separately from command
-runs. Identify the executable by its path and behavior on a fixed
-input. Keep the package version constant.
+runs. Compare the loaded assembly and dependencies with the files
+from the selected build or package. Check behavior on a fixed input
+independently. Keep the package version constant.
 
 | Variation | Expected observation |
 | --- | --- |

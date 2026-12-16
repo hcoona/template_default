@@ -355,6 +355,8 @@ The [probe](../../verification/test_eng_delivery.py) uses disposable
 - `test_checkout_with_an_older_installation` leaves A on the search path.
   An uncommitted B with the same file size and modification time must
   run directly and from a separate installation at version `0.1.0`.
+  The probe reports the executing assembly path. Compare its bytes
+  with `Probe.dll` in the corresponding package on each installed run.
   A must remain usable. A compiler error must stop the build.
 - `test_revision_and_worktree_selection` reuses a direct build at a
   detached candidate revision. Different local rule edits in the two
@@ -367,6 +369,15 @@ time, both a normal run and a run with `--no-cache` still printed A.
 Reusing an artifacts directory also returned A. A fresh artifacts
 directory produced B. The test requires the correct result from a
 fresh build without depending on the stale behavior of that SDK.
+
+To check launcher identity in WSL with SDK 11.0.101, install two
+builds of the same tool at version `1.0.0` into separate empty
+directories. Change only a C# source file. In a probe with TOML and
+YAML dependencies, both `eng` launchers had the same SHA-256 digest.
+The installed `eng.dll` files differed and each run printed the
+module ID of its corresponding direct build. The automated check
+above compares the assemblies regardless of how the SDK creates
+launchers.
 
 The tests choose the executable explicitly. [CLI acceptance](../docs/06-acceptance/first-version.md#eng-004)
 still needs evidence for that choice, actual command results, build and

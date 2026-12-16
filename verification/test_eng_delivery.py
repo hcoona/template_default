@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
@@ -19,9 +20,11 @@ QUERIES = (("context", "src/File with spaces.cs"), ("verify", "catalog"))
 
 def write_rule(root: Path, rule: str) -> None:
     (root / PROGRAM).write_text(
-        f"""using System.Text.Json;
+        f"""using System.Reflection;
+using System.Text.Json;
 Console.WriteLine(JsonSerializer.Serialize(new {{
-    rule = "{rule}", cwd = Environment.CurrentDirectory, args
+    rule = "{rule}", assembly = Assembly.GetExecutingAssembly().Location,
+    cwd = Environment.CurrentDirectory, args
 }}));
 """,
         encoding="utf-8",
@@ -68,7 +71,12 @@ def workspace(
     return root
 
 
-def observe(root: Path, *command: str, components: set[str] | None = None) -> str:
+def observe(
+    root: Path,
+    *command: str,
+    components: set[str] | None = None,
+    packaged: bytes | None = None,
+) -> str:
     caller = root / "nested directory"
     caller.mkdir(exist_ok=True)
     markers = set()
@@ -77,6 +85,8 @@ def observe(root: Path, *command: str, components: set[str] | None = None) -> st
         result = json.loads(output)
         assert Path(result["cwd"]).samefile(caller)
         assert result["args"] == list(query)
+        if packaged is not None:
+            assert Path(result["assembly"]).read_bytes() == packaged
         if components is None:
             markers.add(result["rule"])
         else:
@@ -156,6 +166,17 @@ def install(root: Path, directory: Path) -> Path:
     return tools / APP
 
 
+def packaged_assembly(directory: Path) -> bytes:
+    (package,) = (directory / "feed").glob("*.nupkg")
+    with ZipFile(package) as archive:
+        (assembly,) = (
+            name
+            for name in archive.namelist()
+            if name.startswith("tools/") and name.endswith("/Probe.dll")
+        )
+        return archive.read(assembly)
+
+
 def test_installed_reader_across_commits(
     workspace: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -221,8 +242,9 @@ def test_checkout_with_an_older_installation(
     workspace: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     installed = install(workspace, tmp_path / "first")
+    original = packaged_assembly(tmp_path / "first")
     monkeypatch.setenv("PATH", str(installed.parent), prepend=os.pathsep)
-    assert observe(workspace, "eng") == "A"
+    assert observe(workspace, "eng", packaged=original) == "A"
     assert run_checkout(workspace) == "A"
     assert not git(workspace, "status", "--porcelain")
 
@@ -233,11 +255,13 @@ def test_checkout_with_an_older_installation(
     assert source.stat().st_size == before.st_size
     assert source.stat().st_mtime_ns == before.st_mtime_ns
     assert run_checkout(workspace) == "B"
-    assert observe(workspace, "eng") == "A"
+    assert observe(workspace, "eng", packaged=original) == "A"
 
     second = install(workspace, tmp_path / "second")
-    assert observe(workspace, str(second)) == "B"
-    assert observe(workspace, str(installed)) == "A"
+    rebuilt = packaged_assembly(tmp_path / "second")
+    assert rebuilt != original
+    assert observe(workspace, str(second), packaged=rebuilt) == "B"
+    assert observe(workspace, str(installed), packaged=original) == "A"
 
     source.write_text("#error intentional failure\n", encoding="utf-8")
     with pytest.raises(subprocess.CalledProcessError) as failure:
