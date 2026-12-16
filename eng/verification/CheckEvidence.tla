@@ -1,9 +1,9 @@
 -------------------------- MODULE CheckEvidence -----------------------------
 EXTENDS ProjectOwnership
 
-\* Vary evidence and provenance independently of registration.
+\* Vary native evidence and deployment records independently of registration.
 VARIABLES evidence, registered, example
-Examples == {"absent", "other", "match", "mixed", "changed",
+Examples == {"absent", "sample", "other", "match", "mixed", "changed",
              "noDigest", "unknownSource", "competing"}
 Init ==
     /\ evidence = [usable |-> TRUE, declaration |-> TRUE, projectUse |-> FALSE,
@@ -19,19 +19,20 @@ Next ==
     \/ /\ example' \in Examples
        /\ UNCHANGED <<evidence, registered>>
 
-File == "Orders/Rules/package.json"
-Record == [path |-> File, digest |-> "current", source |-> "producer"]
-Other == [Record EXCEPT !.path = "Orders/Other/package.json"]
+Sample == "Orders/tests/fixtures/Orders.csproj"
+File == IF example = "sample" THEN Sample ELSE "Orders/.agents/skills/review-adr/apm.yml"
+Record == [path |-> File, digest |-> "current", activeOwner |-> "./review-adr/src/review-adr"]
+Other == [Record EXCEPT !.path = "Orders/.agents/skills/review-adr/copy/apm.yml"]
 Records ==
-    CASE example = "absent" -> {}
+    CASE example \in {"absent", "sample"} -> {}
       [] example = "other" -> {Other}
       [] example = "match" -> {Record}
       [] example = "mixed" -> {Record, Other}
       [] example = "changed" -> {[Record EXCEPT !.digest = "previous"]}
       [] example = "noDigest" -> {[Record EXCEPT !.digest = ""]}
-      [] example = "unknownSource" -> {[Record EXCEPT !.source = ""]}
-      [] example = "competing" -> {Record, [Record EXCEPT !.source = "second"]}
-Attribution == Origin(File, "current", Records)
+      [] example = "unknownSource" -> {[Record EXCEPT !.activeOwner = ""]}
+      [] example = "competing" -> {Record, [Record EXCEPT !.activeOwner = "second"]}
+Attribution == DeploymentStatus(File, "current", Records)
 
 Claim == [path |-> File, owner |-> "Orders", isEntry |-> FALSE]
 Claims == IF registered THEN {Claim} ELSE {}
@@ -43,7 +44,7 @@ Scan(claims) == Observe(claims)
 Report == Scan(Claims)
 
 \* Independent conditions for a positive finding in either direction.
-NoRecord == example \in {"absent", "other"}
+NoRecord == example \in {"absent", "sample", "other"}
 Verified == example \in {"match", "mixed"}
 ExactOrigin ==
     /\ (Attribution = "none") <=> NoRecord
@@ -78,11 +79,13 @@ SeparateAbsence ==
 \* Deliberate mistakes in classification and direct lookup.
 TrustSameContent ==
     IF Record.digest \in {r.digest : r \in Records} THEN "verified"
-    ELSE Origin(File, "current", Records)
+    ELSE DeploymentStatus(File, "current", Records)
 IgnoreDrift ==
-    Origin(File, "current", {[r EXCEPT !.digest = "current"] : r \in Records})
+    DeploymentStatus(File, "current", {[r EXCEPT !.digest = "current"] : r \in Records})
 TrustOneSource ==
-    IF Record \in Records THEN "verified" ELSE Origin(File, "current", Records)
+    IF Record \in Records THEN "verified" ELSE DeploymentStatus(File, "current", Records)
+TrustFixturePath ==
+    IF File = Sample THEN "outside" ELSE Classify(evidence, Attribution)
 TrustConfiguration ==
     IF evidence.configuration THEN "outside" ELSE Classify(evidence, Attribution)
 TrustCopiedName ==

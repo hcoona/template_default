@@ -49,27 +49,27 @@ PathsOf(claims) == {c.path : c \in claims}
 PrimaryEntries(claims) == PathsOf({c \in claims : c.isEntry})
 ClaimsFor(claims, path) == {c \in claims : c.path = path}
 
-\* ENG-002. A record concerns one specific output or input. Its source
-\* denotes the established producer or data use. "" means unknown.
-Origin(path, digest, records) ==
-    LET exact == {r \in records : r.path = path}
+\* ENG-002. Use file records from the native deployment lock.
+\* An unknown digest or active owner is represented by "".
+DeploymentStatus(path, digest, deployments) ==
+    LET exact == {r \in deployments : r.path = path}
     IN IF exact = {} THEN "none"
        ELSE IF Cardinality(exact) = 1 /\ digest # "" /\
-               \A r \in exact : r.source # "" /\ r.digest = digest
+               \A r \in exact : r.activeOwner # "" /\ r.digest = digest
             THEN "verified"
             ELSE "disputed"
 
-\* An identified input can contain a valid declaration or deliberately
-\* malformed text. Independent project use disputes that origin.
-Classify(e, origin) ==
-    IF origin = "disputed" THEN "unresolved"
-    ELSE IF origin = "verified" THEN IF e.projectUse THEN "unresolved" ELSE "outside"
+\* A deployed copy can contain a declaration. Independent project use
+\* conflicts with treating the file as a copy.
+Classify(e, deployment) ==
+    IF deployment = "disputed" THEN "unresolved"
+    ELSE IF deployment = "verified" THEN IF e.projectUse THEN "unresolved" ELSE "outside"
     ELSE IF ~e.usable THEN "unresolved"
     ELSE IF e.declaration \/ e.projectUse THEN "project"
     ELSE IF e.configuration THEN "outside"
     ELSE "unresolved"
 
-\* The observed files include configurations and fixtures.
+\* The observed files include configurations and installed copies.
 \* The local owner at each path is an independent boundary observation.
 Discovery(scanned, files, claims, classification, localOwner) ==
     LET registered == PathsOf(claims)

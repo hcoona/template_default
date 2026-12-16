@@ -94,8 +94,8 @@ Give the five primary entries the following native names.
 | `Checkout/Worker` | `Checkout` from `Checkout.csproj` |
 
 Create the five additional projects at their declared paths. Add a
-workspace manifest at `Checkout`, a fixture under
-`Checkout/tests` and an installed dependency. The same five Project IDs
-should resolve. The group `Checkout` and the Project named
-`Checkout` must keep separate test roots. Use the [review model](../README.md#project-discovery)
+workspace manifest at `Checkout`, a template at
+`Checkout/tests/Orders.csproj.in` and an installed dependency. The same
+five Project IDs should resolve. The group `Checkout` and the Project
+named `Checkout` must keep separate test roots. Use the [review model](../README.md#project-discovery)
 for changes between two resolved inventories.

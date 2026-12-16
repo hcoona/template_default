@@ -88,14 +88,11 @@ def test_library_defaults_end_at_the_source_directory(tmp_path: Path) -> None:
         "Orders/Rules/tests/Child.csproj",
         "tests/Group.csproj",
     )
+    template = Path(__file__).with_name("fixtures") / "Project.csproj.in"
     for path in projects:
         project = tmp_path / path
-        put(
-            project,
-            """<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
-</Project>""",
-        )
+        project.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(template, project)
         put(project.with_suffix(".cs"), "// Compile input")
 
     def check_overrides(directory: Path) -> None:

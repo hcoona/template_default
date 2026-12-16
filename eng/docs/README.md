@@ -27,7 +27,9 @@ Agent summary of the 2026-12-16 ownership review. The maintainer
 accepted local context without a whole-checkout verification verdict.
 Ordinary files follow their paths. Reviewers judge the purpose and
 placement of suites. The tool still checks native registration and
-explicit test project declarations.
+explicit test project declarations. The maintainer accepted native
+deployment records for installed copies and templates for test inputs.
+Reviewers check how the suite uses its inputs.
 
 The [registration requirement](../../docs/03-requirements/project-groups.md#group-005)
 covers every native project. In the [Orders example](../../docs/06-acceptance/project-groups.md#native-project-registrations)

@@ -39,8 +39,9 @@ explain which files enter the compile list.
 
 ### Shared properties and package versions
 
-The [MSBuild test](test_project_layout.py) evaluates six projects without
-restoring packages. All inherit nullable checking and central package
+The [MSBuild test](test_project_layout.py) copies [one template](fixtures/Project.csproj.in)
+to six `.csproj` paths in a temporary directory. It evaluates each project
+without restoring packages. All inherit nullable checking and central package
 management. The library updates one package version and enables XML
 documentation. Move both overrides together and inspect the result.
 

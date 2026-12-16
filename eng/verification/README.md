@@ -97,15 +97,17 @@ for a declaration, have independent evidence of project use and configure
 shared tools. A package with exports at a workspace root can have both
 `declaration` and `configuration` set.
 
-Eight examples vary the [origin evidence](../docs/03-requirements/first-version.md#copies-and-fixtures).
+Eight examples vary the [deployment records](../docs/03-requirements/first-version.md#copies-and-fixtures).
 There can be no record, another path only, an exact match or both paths.
-Records can also describe previous contents, lack a digest or source,
-or disagree about the source. This gives `2⁵ × 8 = 256` snapshots.
+Records can also describe previous contents, lack a digest or active
+owner, or disagree about the active owner. A ninth example puts a
+`.csproj` under `tests/fixtures/` without a deployment record. This gives
+`2⁵ × 9 = 288` snapshots.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
 | `ExactOrigin` binds each exclusion to the file under inspection. | [TrustSameContent](TrustSameContent.cfg) accepts a record for a different path. [IgnoreDrift](IgnoreDrift.cfg) disregards changed contents. [TrustOneSource](TrustOneSource.cfg) ignores a competing source. |
-| `FindingsMatchEvidence` classifies the file independently of registration and checks the verdict in both directions. | [TrustConfiguration](TrustConfiguration.cfg) hides a project that also configures tools. [TrustCopiedName](TrustCopiedName.cfg) counts a declaration in a copy. [GuessFromCatalog](GuessFromCatalog.cfg) accepts uncertain evidence when a registration exists. |
+| `FindingsMatchEvidence` classifies the file independently of registration and checks the verdict in both directions. | [TrustFixturePath](TrustFixturePath.cfg) exempts a candidate by directory. [TrustConfiguration](TrustConfiguration.cfg) hides a project that also configures tools. [TrustCopiedName](TrustCopiedName.cfg) counts a declaration in a copy. [GuessFromCatalog](GuessFromCatalog.cfg) accepts uncertain evidence when a registration exists. |
 | `LookupNeedsEvidence` withholds the owner for an unresolved file. | [ReturnUnresolved](ReturnUnresolved.cfg) returns the registration despite uncertainty. |
 | `SeparateAbsence` distinguishes a present file from a second, missing one on a complete scan. | [SuppressMissing](SuppressMissing.cfg) hides the missing file when the first file is unresolved. |
 
@@ -113,9 +115,10 @@ These checks exercise the [proposed outcomes](../docs/03-requirements/first-vers
 given the observations. The [native probes](native-discovery.md) and
 [acceptance cases](../docs/06-acceptance/first-version.md#candidate-evidence)
 cover how real files can supply or contradict the evidence. The model
-assumes the records identify applicable producers or input roles. It
-compares abstract digest values. Parsing, hashing and establishing the
-exclusive purpose of an input remain outside the model.
+takes native deployment records as inputs and compares abstract digest
+values. Parsing the lock and hashing files remain outside the model.
+Reviewers check fixture use. The [MSBuild test](../../verification/project-layout.md#shared-properties-and-package-versions)
+exercises a template outside the candidate filename patterns.
 
 ## Declaration discovery
 
@@ -128,13 +131,13 @@ be claimed by a participant.
 | Property | Deliberate error the check must catch |
 | --- | --- |
 | [ENG-002](../docs/03-requirements/first-version.md#discovery) · `ExactFindings` identifies unregistered, conflicting, misplaced and missing files. | [AssumeMissing](AssumeMissing.cfg) treats unseen files as deleted after a partial scan. |
-| `AllDeclarationsAccountedFor` checks both directions. Each native project needs exactly one registration with the right owner. Every registration needs a native project. | [TrustParent](TrustParent.cfg) hides an unregistered child. [TreatTestsAsFixtures](TreatTestsAsFixtures.cfg) exempts tests. [RequireRegistrationForAll](RequireRegistrationForAll.cfg) requires registration for configuration or fixtures. |
+| `AllDeclarationsAccountedFor` checks both directions. Each native project needs exactly one registration with the right owner. Every registration needs a native project. | [TrustParent](TrustParent.cfg) hides an unregistered child. [TreatTestsAsFixtures](TreatTestsAsFixtures.cfg) exempts test projects. [RequireRegistrationForAll](RequireRegistrationForAll.cfg) requires registration for configuration or installed copies. |
 | [ENG-001](../docs/06-acceptance/first-version.md#native-project-ownership) · `ExactRegistration` selects the file, its owner and whether it supplies a Project ID. | [TrustParticipant](TrustParticipant.cfg) accepts the group's suite under a member. |
 | `OnlyPrimaryEntries` selects candidates for Project ID resolution. | [AllFilesAsEntries](AllFilesAsEntries.cfg) gives every additional project an independent ID. |
 
 The [configuration](CheckDiscovery.cfg) varies four observed files,
-six possible claims, two independent observations that a file serves
-only as a fixture or configuration, and scan completeness. TLC checks
+six possible claims, two independent observations that a file is
+configuration only or a verified deployment, and scan completeness. TLC checks
 `2⁴ × 2⁶ × 2² × 2 = 8,192` snapshots. The model assumes the local
 boundaries and which files declare native projects. It needs no input
 about which projects run tests. The [checkout probes](../../verification/project-catalog/README.md#probe-for-missed-registrations)

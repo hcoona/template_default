@@ -154,7 +154,7 @@ Report the path and the evidence behind any failure.
 | Finding | Effect on verification |
 | --- | --- |
 | Native project | Require exactly one registration at its owner. Report a missing registration even inside a registered parent. |
-| Configuration, copy or input only | No registration is needed. Reject a registration that points here, even if the file contains a usable name. |
+| Configuration only or verified deployment | Reject a registration that points here, even if the file contains a usable name. |
 | Unresolved | Fail verification as incomplete. Identify unreadable, malformed, unsupported or conflicting evidence. Neither adding a registration nor ignoring the file resolves the uncertainty. |
 
 If enumeration fails, identify the affected scope and fail verification
@@ -210,28 +210,24 @@ successful scan cannot establish exclusive use outside its observations.
 
 ### Copies and fixtures
 
-Exclude one file when its origin accounts for that exact path, its
-current contents and a single active source or established input role.
-For instance, compare a deployed skill file with its project-relative
-path, active owner and digest in the [APM lock](../../../apm.lock.yaml).
-An unrelated record, a matching filename or identical bytes at another
-path leave the file subject to ordinary discovery.
+Recognize an installed copy only through a native deployment record.
+For an APM file, match its exact project-relative path, single active
+owner and current digest against the [lock](../../../apm.lock.yaml).
+Without a record for that path, apply ordinary discovery even to an
+identical file beside the deployment.
 
-If a record for that path is stale, incomplete or disputed, report the
-file as unresolved. Do the same when independent evidence shows an
-authored project at a claimed copy or input. Never extend an exclusion
-to an entire directory. An ignored deployment need not exist for
-verification. A direct lookup still needs current evidence to call it a
-copy. Check installation integrity separately with [APM](../../../docs/02-architecture/apm-packages.md#install-and-update).
+Report a stale, incomplete or disputed record as unresolved. Do the
+same when independent evidence shows project use at the deployed path.
+An ignored deployment need not exist for verification. A direct lookup
+still needs current evidence to identify a copy. Check installation
+integrity separately with [APM](../../../docs/02-architecture/apm-packages.md#install-and-update).
 
-Test data can intentionally be malformed. Excluding a fixture requires
-reproducible evidence of its data-only role. A test reading the file or
-[embedding it as a resource](../../verification/native-discovery.md#msbuild)
-proves one use. Review other uses, including build references. A review
-comment cannot change what a fresh checkout establishes. Without a
-checkable record the ordinary discovery rules apply. A suite can keep a
-template such as `Orders.csproj.in` and materialize the native filename
-in a temporary test directory.
+Keep test inputs such as [`Project.csproj.in`](../../../verification/fixtures/Project.csproj.in)
+outside the four native filename patterns. A suite can create the
+native file in a temporary directory. Reviewers check how the suite
+uses its data. A file named `Orders.csproj` in `tests/fixtures/` still
+undergoes ordinary discovery, even if a test
+[embeds it as a resource](../../verification/native-discovery.md#msbuild).
 
 Check the [discovery cases](../06-acceptance/first-version.md#discovery)
 independently of agreement between commands.

@@ -59,6 +59,10 @@ A test file such as `review-adr/tests/test_install.py`
 has no native project declaration of its own. It belongs to the local
 suite without a separate catalog entry. The [discovery rule](../03-requirements/project-groups.md#discovery)
 also distinguishes native projects from configuration and fixtures.
+For a sample manifest, keep a [template](../../verification/fixtures/Project.csproj.in)
+in the suite and give it the native filename in a temporary directory.
+The [discovery proposal](../../eng/docs/03-requirements/first-version.md#copies-and-fixtures)
+checks native filenames even under `tests/fixtures/`.
 
 ## Native build and test inputs
 
@@ -95,7 +99,7 @@ The current catalog supports one level of groups.
 
 Nested projects [inherit enclosing rules](../01-governance/document-governance.md#scope-and-inheritance).
 An invalid child entry leaves its ownership unresolved. Do not assign its
-tests to a parent. A project copy used as test input is a fixture.
+tests to a parent.
 
 ## Planned automation
 
