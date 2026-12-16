@@ -39,7 +39,8 @@ def tla_jar() -> Path:
         ("eng", "CheckEvidence", "GuessFromCatalog", "FindingsMatchEvidence"),
         ("eng", "CheckEvidence", "ReturnUnresolved", "LookupNeedsEvidence"),
         ("eng", "CheckEvidence", "SuppressMissing", "SeparateAbsence"),
-        ("eng", "CheckDiscovery", "CheckDiscovery", 8192),
+        ("eng", "CheckDiscovery", "CheckDiscovery", 16384),
+        ("eng", "CheckDiscovery", "IgnoreOwnerType", "ExactFindings"),
         ("eng", "CheckDiscovery", "TrustParent", "AllDeclarationsAccountedFor"),
         (
             "eng",

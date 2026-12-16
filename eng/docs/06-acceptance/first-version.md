@@ -162,6 +162,7 @@ on the same checkout. Reset the example between variations.
 | Register a file under two owners | Report the competing claims. Withhold the affected owner and fail verification. |
 | List the primary project again as an additional project | Catalog evaluation fails. Neither command can establish a unique owner. |
 | Assign the group suite to one participant or a nested child's helper to its parent | Report the scope mismatch even if there is only one registration. Fail that lookup and verification. |
+| Add a component with ID `Checkout` at `Checkout/Worker/`. Give it and group `Checkout` each a registered `tests/Unit.csproj`. | Both lookups succeed with the same Project Path and different owner types. Remove either registration. Only that file loses its lookup and verification fails at its path. |
 | Delete only the helper file | Verification reports the stale registration. The primary project lookup stays unchanged. |
 | Add another test file to an existing suite without introducing a project | Its lookup returns the suite owner. No new registration is needed. |
 

@@ -7,17 +7,21 @@ Client == "Client/package.json"
 Unit == "Checkout/Orders/tests/Orders.UnitTests/Orders.UnitTests.csproj"
 Suite == "Checkout/tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj"
 
+Component(id) == <<"component", id>>
+Group(path) == <<"group", path>>
 Claim(path, owner, isPrimary) == [path |-> path, owner |-> owner, isPrimary |-> isPrimary]
-Parent == Claim(Main, "Orders", TRUE)
-Additional == Claim(Child, "Orders", FALSE)
-Promoted == Claim(Child, "Orders.Rules", TRUE)
-Standalone == Claim(Client, "Client", TRUE)
-ComponentTest == Claim(Unit, "Orders", FALSE)
-GroupTest == Claim(Suite, "Checkout", FALSE)
-Participant == Claim(Suite, "Orders", FALSE)
+Parent == Claim(Main, Component("Orders"), TRUE)
+Additional == Claim(Child, Component("Orders"), FALSE)
+Promoted == Claim(Child, Component("Orders.Rules"), TRUE)
+Standalone == Claim(Client, Component("Client"), TRUE)
+ComponentTest == Claim(Unit, Component("Orders"), FALSE)
+GroupTest == Claim(Suite, Group("Checkout"), FALSE)
+Participant == Claim(Suite, Component("Orders"), FALSE)
+Namesake == Claim(Suite, Component("Checkout"), FALSE)
+WrongOwners == {Participant, Namesake}
 
 Paths == {Child, Client, Unit, Suite}
-Options == {Additional, Promoted, Standalone, ComponentTest, GroupTest, Participant}
+Options == {Additional, Promoted, Standalone, ComponentTest, GroupTest} \cup WrongOwners
 VARIABLES scanned, observed, registered, nonProjects
 
 Init ==
@@ -42,19 +46,19 @@ Files == observed \cup {Main}
 Claims == registered \cup {Parent}
 \* A promoted child has its own boundary. Group tests stay at the group.
 Local == [p \in Paths \cup {Main} |->
-    CASE p = Suite -> "Checkout"
-      [] p = Client -> "Client"
-      [] p = Child /\ Promoted \in Claims -> "Orders.Rules"
-      [] OTHER -> "Orders"]
+    CASE p = Suite -> Group("Checkout")
+      [] p = Client -> Component("Client")
+      [] p = Child /\ Promoted \in Claims -> Component("Orders.Rules")
+      [] OTHER -> Component("Orders")]
 Category(p, excluded) == IF p \in excluded THEN "outside" ELSE "project"
 Categories(excluded) == [p \in Files |-> Category(p, excluded)]
 Report == Discovery(scanned, Files, Claims, Categories(nonProjects), Local)
 
 \* Derive the expected results from the individual examples.
 At(p) == {c \in Claims : c.path = p}
-Double(p) ==
+Competing(p) ==
     \/ p = Child /\ {Additional, Promoted} \subseteq Claims
-    \/ p = Suite /\ {GroupTest, Participant} \subseteq Claims
+    \/ p = Suite /\ Cardinality(({GroupTest} \cup WrongOwners) \cap Claims) > 1
 
 ExactFindings ==
     /\ Report.complete = scanned
@@ -63,22 +67,22 @@ ExactFindings ==
         /\ (p \in Report.unregistered) <=>
             (p \in Files /\ p \notin nonProjects /\ At(p) = {})
         /\ (p \in Report.conflicting) <=>
-            (Double(p) \/ (p \in Files \cap nonProjects /\ At(p) # {}))
+            (Competing(p) \/ (p \in Files \cap nonProjects /\ At(p) # {}))
         /\ (p \in Report.misplaced) <=>
-            ((p = Suite /\ Participant \in Claims) \/ (p = Child /\ Double(p)))
+            (WrongOwners \cap At(p) # {} \/ (p = Child /\ Competing(p)))
         /\ (p \in Report.missing) <=> (scanned /\ p \notin Files /\ At(p) # {})
 
 AllDeclarationsAccountedFor ==
     AccountedFor(Report) <=>
         /\ scanned
-        /\ Participant \notin Claims
+        /\ WrongOwners \cap Claims = {}
         /\ \A c \in Claims : c.path \in Files \ nonProjects
         /\ \A p \in Files \ nonProjects : Cardinality(At(p)) = 1
 
 ExactRegistration ==
     \A p \in Paths \cup {Main} :
         Registration(Files, Claims, Report, p) =
-            IF p \in Files \ nonProjects /\ ~Double(p) /\ Participant \notin At(p)
+            IF p \in Files \ nonProjects /\ ~Competing(p) /\ WrongOwners \cap At(p) = {}
             THEN At(p) ELSE {}
 
 \* After resolving the catalog boundary, a direct lookup only observes
@@ -109,6 +113,11 @@ TreatTestsAsFixtures ==
 AssumeMissing ==
     [Discovery(scanned, Files, Claims, Categories(nonProjects), Local)
         EXCEPT !.missing = PathsOf(Claims) \ Files]
+
+IgnoreOwnerType ==
+    LET claims == {[c EXCEPT !.owner = c.owner[2]] : c \in Claims}
+        owners == [p \in DOMAIN Local |-> Local[p][2]]
+    IN Discovery(scanned, Files, claims, Categories(nonProjects), owners)
 
 TrustParticipant(fs, cs, report, p) ==
     IF p \in fs \ report.conflicting THEN ClaimsFor(cs, p) ELSE {}

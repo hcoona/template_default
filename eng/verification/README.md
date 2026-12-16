@@ -140,21 +140,23 @@ exercises a template outside the candidate filename patterns.
 [CheckDiscovery](CheckDiscovery.tla) fixes the primary project for Orders.
 It varies the presence of a nested declaration, a standalone package,
 a component test and a group test. The nested file can be a helper or
-the primary project of an independent child. The group suite can also
-be claimed by a participant.
+the primary project of an independent child. Two invalid claims on
+the group suite come from a participant and from a component whose
+ID matches the Group Path. Only the owner type distinguishes the
+latter claim from the group's own registration.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
-| [ENG-002](../docs/03-requirements/first-version.md#discovery) · `ExactFindings` identifies unregistered, conflicting, misplaced and missing files. | [AssumeMissing](AssumeMissing.cfg) treats unseen files as deleted after a partial scan. |
+| [ENG-002](../docs/03-requirements/first-version.md#discovery) · `ExactFindings` identifies unregistered, conflicting, misplaced and missing files. | [AssumeMissing](AssumeMissing.cfg) treats unseen files as deleted after a partial scan. [IgnoreOwnerType](IgnoreOwnerType.cfg) confuses group `Checkout` with component `Checkout`. |
 | `AllDeclarationsAccountedFor` checks both directions. Each project needs exactly one registration with the right owner. Every registration needs a project. | [TrustParent](TrustParent.cfg) hides an unregistered child. [TreatTestsAsFixtures](TreatTestsAsFixtures.cfg) exempts test projects. [RequireRegistrationForAll](RequireRegistrationForAll.cfg) requires registration for configuration or installed copies. |
 | [ENG-001](../docs/06-acceptance/first-version.md#project-ownership) · `ExactRegistration` selects the file, its owner and whether it supplies a Component ID. | [TrustParticipant](TrustParticipant.cfg) accepts the group's suite under a member. |
 | [Local lookup](../docs/02-architecture/ownership.md#where-the-commands-diverge) · `LocalRegistration` checks that observing just one file and its claims gives the same registration as a wider scan with the same boundary. | [RequireCleanInventory](RequireCleanInventory.cfg) suppresses a valid registration when the wider scan is incomplete or finds an unrelated defect. |
 | `OnlyPrimaryProjects` selects candidates for Component ID resolution. | [AllProjectsAsPrimary](AllProjectsAsPrimary.cfg) gives every additional project an independent ID. |
 
 The [configuration](CheckDiscovery.cfg) varies four observed files,
-six possible claims, two independent observations that a file is
+seven possible claims, two independent observations that a file is
 configuration only or a verified deployment, and scan completeness. TLC checks
-`2⁴ × 2⁶ × 2² × 2 = 8,192` snapshots. The model assumes the local
+`2⁴ × 2⁷ × 2² × 2 = 16,384` snapshots. The model assumes the local
 boundaries and which files declare projects. It needs no input
 about which projects run tests. The [checkout probes](../../verification/catalog/README.md#probe-for-missed-registrations)
 and [CLI scenarios](../docs/06-acceptance/first-version.md#discovery)
