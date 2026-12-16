@@ -16,17 +16,12 @@ mise exec -- uv run --locked pytest verification/test_catalog.py
 ```
 
 Expect one standalone component and four members of `Checkout`. The five
-primary projects supply the Component IDs. The [schema tests](../test_catalog.py)
-check the four additional projects owned by `Orders` and the project owned directly
-by `Checkout` in the [registration example](../../docs/06-acceptance/groups.md#project-registrations).
+primary projects designate the files to inspect for Component IDs.
+The [schema tests](../test_catalog.py) check the four additional projects
+owned by `Orders` and the group project owned by `Checkout` in the
+[registration example](../../docs/06-acceptance/groups.md#project-registrations).
 Only the client has both a public library and an internal application.
 An empty contract map means no commitments were supplied.
-
-As a control, keep only `amends "Catalog.pkl"` in a copy beside the
-schema. Rendering succeeds with empty `components` and `groups` maps.
-With two components, give only the second an invalid audience. Rendering
-fails even when the first component is valid. The [CLI scenarios](../../eng/docs/06-acceptance/first-version.md#eng-002)
-distinguish these outcomes.
 
 In a temporary copy, try each of these variations separately. Expect
 rendering to fail.
@@ -46,6 +41,21 @@ Add a top-level component at `Checkout/Client` while retaining the group
 member. This **passes** the sample type checks. The two keys occur in
 different maps. Final root and identity checks need the combined inventory.
 The relative path constraint alone cannot establish filesystem containment.
+
+## Evaluation and inspection
+
+The [Pkl tests](../test_catalog.py) exercise the proposed
+[catalog contract](../../eng/docs/04-contracts/catalog-evaluation.md)
+with temporary modules that amend the schema.
+
+| Input | Observed with the repository's Pkl CLI |
+| --- | --- |
+| Only `amends "Catalog.pkl"` | Full rendering succeeds with empty `components` and `groups` maps. |
+| Valid `Orders` followed by `Client` with an invalid audience | Reading `components["Orders"].primaryProject` succeeds. Rendering the whole module fails. |
+| `Client` registered with `package.json` absent, present with either of two names, or malformed | The four full evaluations give the same registrations. |
+
+These tests observe the evaluator. The [command scenarios](../../eng/docs/06-acceptance/first-version.md#local-answer-and-checkout-verdict)
+still need to check how the installed tool handles each outcome.
 
 ## Probe for missed registrations
 

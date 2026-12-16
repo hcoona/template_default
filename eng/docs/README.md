@@ -47,6 +47,8 @@ starts with the intent and constraints above (L0). The
 [logical architecture proposal](02-architecture/ownership.md) (L3)
 maps the [draft requirements](03-requirements/first-version.md) and
 behavioral checks below to the responsibilities of each command.
+The [catalog contract draft](04-contracts/catalog-evaluation.md) (L4)
+distinguishes a failed evaluation from a missing or unreadable project.
 Implementation and CLI acceptance are pending.
 
 | L1 guarantee | L2 evidence | Remaining acceptance work |

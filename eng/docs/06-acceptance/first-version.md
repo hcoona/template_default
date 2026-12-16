@@ -74,6 +74,7 @@ containing no registered claims. The local answers must agree.
 | Variation | Both `review-adr` lookups | Catalog verification |
 | --- | --- | --- |
 | No changes | Return the owner and test root. | Pass. |
+| Give only the second component an invalid audience in the [catalog](../04-contracts/catalog-evaluation.md#evaluation-result) | Both lookups fail without an owner, even if reading the first component alone succeeds. | Fail catalog evaluation. Do not report an empty checkout. |
 | Remove the registered `review-docs` manifest, keeping its registration | Unchanged. | Fail and identify the missing primary project. |
 | Keep the `review-docs` manifest readable but remove its required name | Unchanged. | Fail and identify the missing name. |
 | Add `Unowned/tests/test_example.py` | Unchanged. Querying the file itself finds no registered owner. | Pass. Review any actual suite against its requirement. |
