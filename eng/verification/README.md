@@ -129,8 +129,12 @@ given the observations. The [native probes](native-discovery.md) and
 [acceptance cases](../docs/06-acceptance/first-version.md#candidate-evidence)
 cover how real files can supply or contradict the evidence. The
 [APM probe](native-discovery.md#apm) checks native ownership validation
-separately. Reading the lock and hashing files remain
-[CLI acceptance work](../docs/06-acceptance/first-version.md#deployment-records).
+separately. After a frozen install, [`test_deployment_records`](../../verification/test_eng_cli.py)
+runs the CLI without APM on the search path. It checks [path and digest matching](../docs/06-acceptance/first-version.md#deployment-records)
+through [`Deployments.Match`](../src/Deployments.cs). A direct query detects
+an edited copy even when Git ignores it. Tracking the manifest brings
+it into the inventory. An identical bundle at an unrecorded path still
+needs registration.
 
 Reviewers check fixture use. The [MSBuild test](../../verification/component-layout.md#shared-properties-and-package-versions)
 exercises a template outside the candidate filename patterns.
@@ -345,10 +349,20 @@ Run `mise exec -- uv run --locked pytest verification/test_eng_delivery.py`.
 The [tests](../../verification/test_eng_delivery.py) use a local package
 source and temporary Git worktrees.
 
-- `test_installed_eng` packs the CLI twice at one version. It compares
-  the installed libraries with the package, checks both commands across
-  a registration change and observes the effect of an uncommitted change
-  to Python name normalization in the second installation.
+`test_installed_eng` compares the installed CLI libraries with the package. Both commands use one installation across a registration
+change and two worktrees at one commit. Breaking and repairing the catalog
+in one worktree affects only that worktree.
+
+For a control, the Python name `Order.Tools` conflicts with a Node.js
+component named `order-tools`. Both commands report `identity-conflict`.
+An uncommitted edit to [Python normalization](../src/ProjectInspector.cs)
+preserves source size and modification time. A second installation at
+the same version now returns `order_tools` and passes verification.
+After restoring the original rule, the first installation again reports
+the conflict in both commands. The changed rule exists only in the test checkout.
+
+The other tests use disposable tools to expose execution details
+that the [CLI results](../docs/04-contracts/command-results.md) omit.
 
 - `test_installed_reader_across_commits` installs [one reader](../../verification/fixtures/ReadCatalog.cs.in)
   and removes the SDK command from its search path. Both argument lists

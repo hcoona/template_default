@@ -355,8 +355,8 @@ def test_installed_eng(
             assert installed.read_bytes() == data
         return app
 
-    def run(app: Path, *args: str, status: str = "ok"):
-        result = subprocess.run([app, *args], cwd=caller, capture_output=True)
+    def run(app: Path, *args: str, cwd: Path = caller, status: str = "ok"):
+        result = subprocess.run([app, *args], cwd=cwd, capture_output=True)
         assert result.returncode == (0 if status == "ok" else 1), result
         assert not result.stderr
         body = json.loads(result.stdout.decode("utf-8"))
@@ -368,8 +368,9 @@ def test_installed_eng(
     monkeypatch.setenv("PATH", str(first.parent), prepend=os.pathsep)
     verify = ("verify", "catalog")
     query = ("context", name)
-    assert "context" not in run(first, *verify)
-    expected = run(first, *query)["context"]
+    baseline = {args: run(first, *args) for args in (verify, query)}
+    assert "context" not in baseline[verify]
+    expected = baseline[query]["context"]
     assert expected["path"] == target.relative_to(root).as_posix()
     assert expected["owner"]["id"] == "order-tools"
     assert expected["guidance"] == ["AGENTS.md", "Orders/tests/README.md"]
@@ -391,21 +392,52 @@ def test_installed_eng(
         == "unregistered-project"
     )
     git(root, "switch", "-q", "main")
-    assert expected == run(first, *query)["context"]
-    catalog.write_text("invalid catalog")
-    for args in (verify, query):
-        failed = run(first, *args, status="incomplete")
+    review = tmp_path / "linked worktree"
+    git(root, "worktree", "add", "-q", "--detach", str(review), "HEAD")
+    other_caller = review / caller.relative_to(root)
+    other_catalog = review / catalog.name
+    other_catalog.write_text("invalid catalog")
+    for args, result in baseline.items():
+        failed = run(first, *args, cwd=other_caller, status="incomplete")
         assert "context" not in failed
         assert failed["diagnostics"][0]["code"] == "catalog-evaluation"
-    catalog.write_text(original)
-    run(first, *verify)
+        assert run(first, *args) == result
+    other_catalog.write_text(original)
+    for args, result in baseline.items():
+        assert run(first, *args, cwd=other_caller) == result
+
+    # Only build A normalizes Order.Tools to the Node.js component's ID.
+    # The conflict makes the choice of executable observable in both commands.
+    peer = root / "Client"
+    peer.mkdir()
+    (peer / "package.json").write_text('{"name":"order-tools"}')
+    catalog.write_text(
+        original.replace(
+            "components {",
+            'components {\n  ["Client"] { primaryProject = "package.json" }',
+        )
+    )
+
+    def check_conflict() -> None:
+        for args in (verify, query):
+            failed = run(first, *args, status="failed")
+            assert "context" not in failed
+            assert {d["code"] for d in failed["diagnostics"]} == {"identity-conflict"}
+
+    check_conflict()
 
     # Change only the normalization rule in this throwaway copy. Both
     # packages share a version, and the first stays on the search path.
     reader = source / "ProjectInspector.cs"
-    rule = reader.read_text()
-    reader.write_text(rule.replace('Replace(id, "-")', 'Replace(id, "_")'))
+    rule = reader.read_bytes()
+    before = reader.stat()
+    reader.write_bytes(rule.replace(b'Replace(id, "-")', b'Replace(id, "_")'))
+    os.utime(reader, ns=(before.st_atime_ns, before.st_mtime_ns))
+    assert reader.stat().st_size == before.st_size
+    assert reader.stat().st_mtime_ns == before.st_mtime_ns
     second = package("second")
     assert run(second, *query)["context"]["owner"]["id"] == "order_tools"
-    run(second, *verify)
-    assert expected == run(first, *query)["context"]
+    assert run(second, *verify) == baseline[verify]
+    reader.write_bytes(rule)
+    check_conflict()
+    assert expected == run(first, *query, cwd=other_caller)["context"]

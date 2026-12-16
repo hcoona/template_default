@@ -1,7 +1,6 @@
 """Verify the workspace's locked local skill and hook deployments."""
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -11,20 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.apm
-def test_workspace_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("APM_HOME", str(tmp_path / "apm-home"))
-    workspace = tmp_path / "workspace"
-    subprocess.run(["git", "init", "-q", workspace], check=True)
-    for filename in ("apm.yml", "apm.lock.yaml", ".gitignore"):
-        shutil.copyfile(ROOT / filename, workspace / filename)
-
-    skills = ("review-adr", "review-docs")
-    for name in (*skills, "protect-inputs"):
-        package = Path(name) / "src" / name
-        shutil.copytree(ROOT / package, workspace / package)
-
-    subprocess.run(["apm", "install", "--frozen"], cwd=workspace, check=True)
-    for name in skills:
+def test_workspace_install(apm_workspace: Path) -> None:
+    workspace = apm_workspace
+    for name in ("review-adr", "review-docs"):
         source = ROOT / name / "src" / name
         deployed = workspace / ".agents/skills" / name
         expected = {"SKILL.md", "apm.yml"}

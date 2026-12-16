@@ -112,7 +112,7 @@ starting from the unchanged catalog. Compare the schema check with the
 
 | Variation | `hk check --all` | `eng verify catalog` |
 | --- | --- | --- |
-| Keep `eng`, both skills and the root workspace files in place | Pass | Pass with no diagnostics |
+| Use the unchanged [registered projects](../../repoCatalog.pkl) and root configuration | Pass | Pass with no diagnostics |
 | Add an unregistered `Client/package.json` | Pass | Report the file and fail |
 | Add the same file under `review-adr/Client/` instead | Pass | Report the nested file and fail |
 | Add a test project at `review-adr/tests/Extra.csproj` | Pass | Report the unregistered test project and fail |

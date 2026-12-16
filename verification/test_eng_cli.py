@@ -91,6 +91,94 @@ def test_documented_context(assembly: Path) -> None:
     assert run_eng(assembly, ROOT, "context", path) == expected
 
 
+def check_workspace_roles(assembly: Path, root: Path) -> None:
+    for source, name, primary in (
+        ("review-adr/src/review-adr/apm.yml", "review-adr", True),
+        ("review-docs/src/review-docs/apm.yml", "review-docs", True),
+        ("protect-inputs/src/protect-inputs/apm.yml", "protect-inputs", True),
+        ("eng/src/eng.csproj", "eng", True),
+        ("eng/tests/Eng.Tests/Eng.Tests.csproj", "eng", False),
+    ):
+        context = run_eng(assembly, root, "context", source)["context"]
+        assert context["owner"]["id"] == name
+        assert context["project"]["primary"] is primary
+    hook = "protect-inputs/src/protect-inputs/.apm/hooks/originals.json"
+    authored = run_eng(assembly, root, "context", hook)["context"]
+    assert authored["role"] == "owned"
+    assert authored["owner"]["id"] == "protect-inputs"
+    for path, role in (
+        ("apm.yml", "configuration"),
+        ("pyproject.toml", "configuration"),
+        (".agents/skills/review-adr/apm.yml", "deployment"),
+        (".agents/skills/review-adr/SKILL.md", "deployment"),
+        (".github/hooks/protect-inputs-originals.json", "deployment"),
+    ):
+        context = run_eng(assembly, root, "context", path)["context"]
+        assert context == {"path": path, "role": role, "guidance": []}
+
+
+@pytest.mark.apm
+def test_deployment_records(
+    assembly: Path, apm_workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = apm_workspace
+    for path in (
+        "repoCatalog.pkl",
+        "pyproject.toml",
+        "verification/catalog/Catalog.pkl",
+        "verification/catalog/Export.pkl",
+        "eng/src/eng.csproj",
+        "eng/tests/Eng.Tests/Eng.Tests.csproj",
+    ):
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / path, root / path)
+
+    # After the frozen install, eng has only the lock and checkout as evidence.
+    search = os.environ["PATH"].split(os.pathsep)
+    monkeypatch.setenv(
+        "PATH", os.pathsep.join(p for p in search if not shutil.which("apm", path=p))
+    )
+    assert shutil.which("apm") is None
+    run_eng(assembly, root, *VERIFY)
+    check_workspace_roles(assembly, root)
+
+    def check_mismatch(path: str, *args: str) -> None:
+        result = run_eng(assembly, root, *args, status="incomplete")
+        assert "context" not in result
+        assert [(d["code"], d["path"]) for d in result["diagnostics"]] == [
+            ("unresolved-evidence", path)
+        ]
+
+    bundle = ".agents/skills/review-adr"
+    manifest = f"{bundle}/apm.yml"
+    for path in (f"{bundle}/SKILL.md", manifest):
+        file = root / path
+        original = file.read_bytes()
+        file.write_bytes(original + b"\n")
+        check_mismatch(path, "context", path)
+        run_eng(assembly, root, *VERIFY)
+        if path == manifest:
+            subprocess.run(["git", "add", "-f", "--", path], cwd=root, check=True)
+            check_mismatch(path, *VERIFY)
+        file.write_bytes(original)
+    run_eng(assembly, root, *VERIFY)
+
+    # Even identical contents at a different path need their own evidence.
+    extra = f"{bundle}/extra"
+    shutil.copytree(root / "review-adr/src/review-adr", root / extra)
+    subprocess.run(["git", "add", "-f", "--", extra], cwd=root, check=True)
+    unknown = f"{extra}/apm.yml"
+    for args, codes in (
+        (("context", unknown), {"unregistered-project", "no-owner"}),
+        (VERIFY, {"unregistered-project"}),
+    ):
+        result = run_eng(assembly, root, *args, status="failed")
+        assert "context" not in result
+        assert {(d["code"], d["path"]) for d in result["diagnostics"]} == {
+            (code, unknown) for code in codes
+        }
+
+
 def invoke(assembly: Path, checkout: Path, *args: str, status: str = "ok"):
     return run_eng(assembly, checkout / "Orders/src", *args, status=status)
 

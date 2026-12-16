@@ -2,8 +2,9 @@
 
 See the [test guide](../../tests/README.md) for automated coverage. Start with this
 checkout, including the [catalog](../../../repoCatalog.pkl), [typed export](../../../verification/catalog/Export.pkl),
-both authored skill packages, the [test suite](../../../review-adr/tests/README.md)
-and the [workspace manifest](../../../apm.yml). Vary one fact at a time.
+the [authored APM packages](../../../docs/02-architecture/apm-packages.md#source-and-consumer),
+the [test suite](../../../review-adr/tests/README.md) and the
+[workspace manifest](../../../apm.yml). Vary one fact at a time.
 
 Run the examples with a [matching executable](#eng-004). For an isolated
 fixture with no CLI project, such as an empty checkout, use the
@@ -113,16 +114,16 @@ containing no registered claims. The local answers must agree.
 | Variation | Both `review-adr` lookups | Catalog verification |
 | --- | --- | --- |
 | No changes | Return the owner and test root. | Pass. |
-| Give only the second component an invalid audience in the [catalog](../04-contracts/catalog-evaluation.md#evaluation-result) | Both lookups fail without an owner, even if reading the first component alone succeeds. | Fail catalog evaluation. Do not report an empty checkout. |
+| Give only `review-docs` an invalid audience in the [catalog](../04-contracts/catalog-evaluation.md#evaluation-result) | Both lookups fail without an owner, even if reading `review-adr` alone succeeds. | Fail catalog evaluation. Do not report an empty checkout. |
 | Remove the registered `review-docs` manifest, keeping its registration | Unchanged. | Fail and identify the missing primary project. |
 | Keep the `review-docs` manifest readable but remove its required name | Unchanged. | Fail and identify the missing name. |
 | Add `Unowned/tests/test_example.py` | Unchanged. Querying the file itself finds no registered owner. | Pass. Review any actual suite against its requirement. |
 | Add an unregistered named package at `review-adr/Client/package.json` | Unchanged. A direct lookup of the new manifest reports the gap without naming an owner. | Fail and identify the nested manifest. |
 | Give `review-docs` the Component ID `review-adr` | Fail without an owner because the ID is ambiguous. | Fail and identify both claims. |
-| A read error leaves the second component's ID unknown | Fail without an owner because the second claim cannot be ruled out. | Fail and identify the unreadable input. |
-| Deny access to the second primary project's parent directory while leaving its catalog registration intact | Fail without an owner. A negative existence check cannot prove the missing ID is harmless. | Fail at the inaccessible path. Do not report the declaration as deleted. |
+| A read error hides the Component ID of `review-docs` | Fail without an owner because the second claim cannot be ruled out. | Fail and identify the unreadable input. |
+| Deny access to `review-docs/src/review-docs/` while leaving its catalog registration intact | Fail without an owner. A negative existence check cannot prove the missing ID is harmless. | Fail at the inaccessible path. Do not report the declaration as deleted. |
 | Register an additional project for `review-docs`, then deny access to its file | Unchanged. A direct lookup of the additional project fails. | Fail with the file's read error. |
-| Make a complete read of the second manifest establish invalid syntax and no usable ID | Unchanged. The second component's own lookup fails. | Fail with the syntax error at the manifest. |
+| Read the entire `review-docs` manifest and establish invalid syntax with no usable ID | Unchanged. The `review-docs` lookup fails. | Fail with the syntax error at the manifest. |
 
 ## ENG-002
 
@@ -239,13 +240,15 @@ on the same checkout. Reset the example between variations.
 ### Discovery
 
 Compare [authored declarations](../03-requirements/first-version.md#discovery)
-with registrations in the catalog. Keep both review skills registered
-unless a row says otherwise.
+with [registrations](../../../repoCatalog.pkl). Start each variation from
+the unchanged checkout.
 
 | Variation | Expected observation |
 | --- | --- |
-| Check the [workspace manifest](../../../apm.yml), [automation environment](../../../pyproject.toml) and the manifests of both skills and both `eng` projects | Six files to inspect, four projects and three Component IDs. The workspace and environment need no registrations. |
-| Install both skills and repeat | The installed manifests introduce no new projects or duplicate IDs. |
+| Query the root [workspace manifest](../../../apm.yml) and [automation environment](../../../pyproject.toml) | Both are configuration without a project or owner. |
+| Query the authored manifests of `review-adr`, `review-docs` and [`protect-inputs`](../../../protect-inputs/src/protect-inputs/apm.yml) | Each is the primary project of its own component. A hook package needs no skill file. |
+| Query the [CLI](../../src/eng.csproj) and [test project](../../tests/Eng.Tests/Eng.Tests.csproj) | Both belong to `eng`. Only the CLI project supplies its ID. |
+| Install the workspace and repeat | The source owners stay the same. [Deployed files](#deployment-records) introduce no projects or duplicate IDs. |
 | Add `Client/package.json` with a unique name and `"private": true`, then repeat inside a registered component | Both placements fail until the declaration is accounted for. Check before staging and again after committing. |
 | Give `Client/package.json` a unique name and a library export. Register it as the primary project of `Client`. | Verification succeeds and the native name supplies the ID. |
 | Add workspace members to the registered `Client/package.json` while keeping its own library export | Verification passes. A direct lookup still returns `Client` and the same Component ID. Removing only the registration fails both checks for this manifest. |
@@ -326,10 +329,11 @@ and reset the checkout between cases.
 
 | Variation | Expected observation |
 | --- | --- |
-| Query an ignored, locked manifest and its recorded `SKILL.md`, then edit each file and repeat | First report `deployment`. After each edit report `incomplete` for that file without a source owner. |
+| Query the [recorded](../../../apm.lock.yaml) Copilot hook and its [source](../../../protect-inputs/src/protect-inputs/.apm/hooks/originals.json) | Only the installed hook is a `deployment`. The authored file belongs to `protect-inputs`. |
+| Query an ignored, locked manifest and its recorded `SKILL.md`, then edit each file and repeat | First report `deployment`. After each edit report `incomplete` for that file without a source owner. Verification still passes while the files remain ignored and untracked. |
 | Repeat with a deployment under a registered component. Add a byte-identical `SKILL.md` beside the deployed directory at an unrecorded path. | The matched file has no source owner. The unrecorded file follows its enclosing component. |
 | Put a byte-identical bundle at a second tracked path inside the deployment directory | Inspect the new manifest independently. Report the missing registration for an authored bundle even when [APM audit passes](../../verification/native-discovery.md#apm). |
-| Track a deployed manifest and change its contents without updating the lock | Verification fails at that path. A direct lookup reports the mismatch and withholds the owner. Adding a registration cannot resolve it. |
+| Track a deployed manifest and change its contents without updating the lock | Both commands report `incomplete` with `unresolved-evidence` at that path. The lookup withholds the owner. Adding a registration cannot resolve it. |
 | For an in-scope file with a deployment record, try an unavailable lock digest, a failed file read and both together | Each case is unresolved. Neither command can identify a copy, even when both digests are unavailable. |
 | Leave the source registered and remove the ignored deployment | Catalog verification still passes. A checkout needs no local installation to establish its authored projects. |
 
