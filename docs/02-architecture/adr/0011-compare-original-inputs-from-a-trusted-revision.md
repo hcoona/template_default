@@ -4,10 +4,10 @@
 
 Proposed
 
-Deferred by the maintainer on 2026-12-16. The [current approach](../../01-governance/repository-checks.md#reviewing-changes-to-checks)
-keeps checks with the candidate and protects independent review of the
-full diff. The extra environment would need a demonstrated benefit.
-The choice of implementation language remains open.
+Deferred by the maintainer on 2026-12-16. Reviewers use the
+[Git diff](../../04-contracts/original-inputs.md#comparison) directly.
+Revisit a dedicated comparison tool only if it offers a demonstrated
+benefit over this approach.
 
 ## Scope
 
@@ -54,7 +54,7 @@ comparison and avoid an additional tool installation for ordinary commits.
 
 | Option | Coverage and authority | Maintenance and local feedback |
 | --- | --- | --- |
-| Run the candidate's checks and review the full diff independently | Reviewers can see changes omitted by the checker and assess changes to its rules. A reviewer can still miss a weakened guarantee. | Allows one atomic change and uses the same checks locally and in CI. Requires independent access to the diff and a protected review requirement. |
+| Review the Git diff directly and run the candidate's checks | Reviewers can see paths on both sides and assess changes to the rules. A reviewer can still miss a weakened guarantee. | Uses Git locally and in PR review. Requires access to the complete change. |
 | Add a command to a trusted build of `eng` | Can read both trees independently if it discovers inputs outside the catalog. | Reuses the CLI's diagnostics. Requires selecting a trusted .NET artifact for a repository rule that needs no ownership resolution. |
 | Use a PR service's change list alone | Convenient for navigation. Missing pages, collapsed renames or unavailable content would need separate handling. | Couples the check to a provider and requires another local path. |
 | Compare the two Git trees with a repository script | A trusted copy can enumerate both sides without evaluating candidate code. The candidate can propose moves as data. | Reuses the Python environment locally and in CI. Requires a trusted means to select and run the script. |

@@ -1,7 +1,7 @@
 --------------------------- MODULE InputProtocol ----------------------------
 EXTENDS OriginalInputs
 
-\* One attempt to publish a prepared commit or rely on a PR check.
+\* One attempt to publish a prepared commit or rely on a PR review.
 \* The facts describe completed observations, including unavailable results.
 CONSTANT Requests, Facts(_), Replacements(_)
 VARIABLES request, live, phase, published
@@ -10,7 +10,7 @@ Data == Facts(request)
 
 Init ==
     /\ request \in Requests /\ live = Data.key
-    /\ phase = IF Data.local THEN "admit" ELSE "compare"
+    /\ phase = IF Data.local THEN "admit" ELSE "diff"
     /\ published = <<>>
 
 \* Staging checks use an isolated copy when the live tree could be written.
@@ -24,36 +24,26 @@ LocalStep ==
       [] phase = "inspect" -> IF MatchesSelection(Data.key, Data.prepared)
                               THEN "ready" ELSE "reject"
 
-\* The candidate runs its own checks. The independent PR review sees
-\* the full diff even when a check reports no changed inputs.
-NeedsReview(key, reported, diff) ==
-    reported # {} \/ key.moves # {} \/ diff.inputs # {} \/ diff.criteria
-
-ReviewCovers(reported, diff, review) ==
-    /\ reported = diff.inputs
-    /\ reported \subseteq review.paths
-    /\ (diff.criteria => review.criteriaChecked)
+\* Every PR needs independent review, including one with no input changes.
+Independent(key, r) == r.trusted /\ r.independent /\ r.pair = key
+CriteriaCovered(diff, r) == diff.criteria => r.criteriaChecked
 
 ReviewStep ==
     LET key == Data.key
-        c == Data.comparison
         diff == Data.diff
         r == Data.review
-        d == Changes(c.old, c.new)
-        needed == Affected(d)
+        d == Changes(diff.old, diff.new)
         judgment == ConfirmationPaths(d, key.moves, r.concerns)
         absent == [trusted |-> FALSE, pair |-> key, paths |-> {}]
-    IN CASE phase = "compare" ->
-                IF c.key # key \/ ~c.complete \/ diff.key # key \/ ~diff.complete
-                THEN "reject"
-                ELSE IF NeedsReview(key, needed, diff) THEN "review" ELSE "ready"
+    IN CASE phase = "diff" ->
+                IF diff.key = key /\ diff.complete THEN "review" ELSE "reject"
          [] phase = "review" ->
-                IF ~r.independent \/ ~r.trusted \/ r.pair # key \/
-                    ~ReviewCovers(needed, diff, r) THEN "reject"
+                IF ~Independent(key, r) \/ ~CriteriaCovered(diff, r) \/
+                    ~(Affected(d) \subseteq Reviewed(key, r)) THEN "reject"
                 ELSE IF judgment # {} THEN "confirm"
-                ELSE IF Satisfied(key, c, r, absent) THEN "ready" ELSE "reject"
+                ELSE IF Satisfied(key, diff, r, absent) THEN "ready" ELSE "reject"
          [] phase = "confirm" ->
-                IF Satisfied(key, c, r, Data.confirmation) THEN "ready" ELSE "reject"
+                IF Satisfied(key, diff, r, Data.confirmation) THEN "ready" ELSE "reject"
 
 Open == published = <<>>
 Decided == phase \in {"ready", "reject"}

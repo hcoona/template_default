@@ -19,14 +19,16 @@ and resolve review concerns. Clear, uncontested additions and appends need
 no extra approval specific to input protection. The maintainer permits
 both people and agents to relocate originals with an explicit one-to-one
 mapping, unchanged content, updated repository references, independent
-AI review and maintainer confirmation.
+AI review and maintainer confirmation. The maintainer agreed to review
+Git diffs directly, excluded investigating the editing tool from PR
+review and proposed best-effort interception of agent writes.
 
 The [division of responsibilities](../01-governance/repository-checks.md#where-a-rule-belongs)
 informs the proposed safeguards, including how to handle missing paths
 and stale reviews. The [current rule](../01-governance/document-governance.md#original-input)
 applies today. The [architecture](../02-architecture/input-protection.md)
-and [contracts](../04-contracts/original-inputs.md) describe the planned
-hooks and PR checks. Dedicated enforcement remains to be implemented.
+and [contracts](../04-contracts/original-inputs.md) describe the proposed
+agent hook and how to review changes.
 The [model checks](../../verification/README.md#original-input-protection)
 exercise the requirements under explicit assumptions.
 
@@ -34,27 +36,29 @@ exercise the requirements under explicit assumptions.
 
 Protect original material under `docs/00-human-input/` at each
 [documentation scope](../02-architecture/documentation-layout.md#directories-by-purpose).
-Except for a [pure move](#input-005), a covered agent action must stop
-before writing there, including through a tool, a different path to the
-same target or a move across the boundary.
-This includes creating a file, fixing a typo and temporarily replacing a
-working file during checks. Resolve uncertain write targets before the
-action proceeds.
+Agents must leave the content intact. The only permitted change to the
+collection by an agent is a [pure move](#input-005). This rule covers
+indirect and temporary writes, including checks that replace a working
+file and later restore it.
+
+Rely on agents to follow this rule. Use a best-effort agent hook to
+block recognized violations before execution. Test and document which
+actions it can see. A missed action remains subject to the same rule.
 
 Reading, checking and proposing a correction elsewhere remain possible.
 When authorized to commit, an agent must preserve the human's selection,
 including any partial staging, and leave the original files intact.
 [Exercise both permissions](../06-acceptance/original-inputs.md#input-001)
-with the same material. An unavailable or bypassed hook gives no evidence
-about who wrote it.
+with the same material. Neither a silent hook nor the Git history can
+establish who performed a particular write.
 
 ## INPUT-002
 
-Compare the PR base with the candidate under review. Account for
-every affected original on either side, including nested scopes that
-disappear from the candidate's catalog. Identify each new file, exact
+Use the [Git diff](../04-contracts/original-inputs.md#comparison) to find
+every affected original on either side of the change, including nested
+scopes that disappear from the catalog. Identify each new file, exact
 append, other edit and missing original by path. An append retains the
-entire prior content as a prefix. Report all changed paths together.
+entire prior content as a prefix.
 
 A missing original or replacement by an indirect reference cannot pass
 as a correction. An incomplete comparison cannot establish an unchanged
@@ -69,8 +73,10 @@ by a comparison tool carries no authority.
 Every PR change to original material requires review by an additional
 AI agent independent of the authoring work. Review the full change for
 source, attribution, qualifications and preservation of prior meaning.
-A human can record a conversation containing agent output. Retain the
-speaker of each message and distinguish a question from a decision.
+Whether an agent edited the file is outside the scope of PR review.
+
+For example, a human can record a conversation containing agent output.
+Check who made each statement and distinguish a question from a decision.
 
 Apply the following conditions to each affected input. An unresolved
 source, a disputed interpretation or missing evidence leaves the review
@@ -91,12 +97,10 @@ when adopting a proposal.
 
 ## INPUT-004
 
-Review and confirmation must cover the same baseline, candidate and
-move mapping as the comparison. Reassess when any of them changes.
-The reviewer must have access to the full PR diff independently of
-the candidate's report. Include [changes to the evaluation criteria](../01-governance/repository-checks.md#reviewing-changes-to-checks)
-even when the report lists no input changes. A candidate cannot cancel
-required review or supply its own approval.
+During [ordinary PR review](../01-governance/repository-checks.md#where-a-rule-belongs),
+inspect the complete diff, including [changes to the evaluation criteria](../01-governance/repository-checks.md#reviewing-changes-to-checks)
+even when no original changed. Review and confirmation must cover the
+same baseline, candidate and move mapping. Reassess when any of them changes.
 Partial coverage, a missing independent review or a stale confirmation
 cannot establish completion. [Vary the evidence](../06-acceptance/original-inputs.md#input-004)
 while keeping the proposed text fixed.

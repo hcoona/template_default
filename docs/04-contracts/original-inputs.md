@@ -1,72 +1,64 @@
 # Original input contracts
 
-These contracts describe observations exchanged by the [input protection
-participants](../02-architecture/input-protection.md). They leave the
-hook interface, evidence storage and CI provider open.
-
 ## Agent action
 
-For [INPUT-001](../03-requirements/original-inputs.md#input-001), determine
-the protected paths touched by the entire operation, including child tools,
-temporary replacements and both ends of a directory move. Resolve aliases
-and account for the host's path comparison rules. Include existing,
-unstaged, untracked and prospective originals. A check of final bytes
-cannot establish the absence of an intermediate write.
+For [INPUT-001](../03-requirements/original-inputs.md#input-001), a
+best-effort hook inspects the operation before the agent's tool runs.
+For each supported operation, check the exposed write targets, including
+new files and both ends of moves. Account for directory moves and aliases
+when resolving paths. Stop a recognized write into or out of a protected
+path unless it is a [pure move](#move-mapping). If the target of a
+supported write is ambiguous, resolve it before proceeding.
 
-[CanAct](../../specs/OriginalInputs.tla) requires known effects and the
-exact authorized selection for any submission. A pure move accounts for
-all protected writes in the action. Check the proposed paths, absence
-of other edits and intact bytes before allowing it. Preserve those
-conditions through execution. If a tool cannot do that, restrict its
-write access or stop the operation. A later PR check cannot prevent
-damage to a working file.
+A command that invokes another program may hide its effects. Document
+uncovered tools and indirect writes when testing a hook. The agent
+remains responsible for preserving originals, including unstaged and
+untracked files. The [action model](../../specs/OriginalInputs.tla)
+evaluates supplied effects. It assumes no ability to infer them from
+arbitrary commands.
 
 ## Submission
 
-Capture the target branch, expected parent and exact selected Git tree.
-Compare the protected portion of that tree with the material authorized
-for submission, including any pure moves. Preserve
-everything left unstaged. Run applicable hooks against the selection.
-A prepared commit must have exactly that parent and tree. A failed hook,
-mismatched object or uncertain selection prevents publication.
+Preserve the authorized selection, including any partial staging.
+Inspect it with `git diff --cached`. Run the applicable checks without
+writing to the human's originals. Verify the intended branch, parent
+and selected tree before submitting. If checks fail or the selection
+changes, stop and reassess. Do not reset the index, stage more files
+or restore working files to force a match.
 
-Publish only while the branch, parent and selection still match. A
-separate final read followed by an unguarded write leaves an interval
-for another change. Require an operation that preserves the preconditions
-through publication, or leave the branch untouched. Do not repair a
-mismatch by staging more files, resetting the index or restoring the
-human's working files. Reconsider the new selection separately.
+The [submission model](../../specs/InputProtocol.tla) assumes the
+selection remains current through publication. A separate check cannot
+guarantee this under [concurrent staging](../../verification/README.md#submission-races).
 
 ## Comparison
 
-For [INPUT-002](../03-requirements/original-inputs.md#input-002), identify
-both snapshots. Locally compare the parent and selected tree. In a PR
-run the candidate's checks against the target revision and the exact
-candidate under evaluation, including a proposed merge result where
-applicable. The target supplies the earlier content.
+For [INPUT-002](../03-requirements/original-inputs.md#input-002), use
+the full PR diff. To reproduce it locally, set `BASE` and `HEAD_SHA` to
+the comparison base and candidate shown for that diff. Run from the
+repository root.
 
-Read stored paths, entry types and file contents on both sides. Discover
-the adjacent path components `docs/00-human-input/` at any depth, including
-in a removed component. Preserve the full repository-relative path.
-Treat a link or an opaque subtree in place of an original as a loss or
-an unresolved observation. Never follow a link to supply missing bytes.
+```sh
+git diff "$BASE" "$HEAD_SHA"
+git diff --no-renames --name-status "$BASE" "$HEAD_SHA" -- ':(top,glob)**/docs/00-human-input/**'
+```
 
-Return the identities, completeness, changed paths by category and
-reasons for any gaps. [Changes](../../specs/OriginalInputs.tla) compares
-ordinary files at the same path by stored bytes, before checkout
-conversion. An append requires both a longer file and an identical prefix.
-Keep added and lost paths visible even after pairing. A failed tree or
-content read leaves the comparison incomplete. Keep findings that can
-still be established.
+The second command helps locate originals at every depth. It shows
+both ends of a relocation even if the old component no longer exists.
+Refer to the full diff for citations and changes to the review criteria.
+
+Inspect the old and new content. An exact append preserves every prior
+byte. Check the stored files if the display leaves this uncertain.
+Treat a link replacing an original as a loss. Missing revisions,
+unreadable files or a truncated diff leave the review incomplete.
 
 ### Move mapping
 
 Supply explicit old and new paths for each [move](../03-requirements/original-inputs.md#input-005).
-A proposed mapping is data for verification. Reject conflicting pairs
-before reducing them to a lookup table. Cover all lost paths exactly
-once. Each target must be a distinct newly added protected file with
+Cover each lost path exactly once. Each target must be a distinct
+newly added protected file with
 identical content. Identical files can have different speakers or
-citations. A similarity score cannot choose the pairing.
+citations. Compare the blob IDs with `git ls-tree` at the old and new
+paths. A similarity score cannot choose the pairing.
 
 Check incoming repository links and any relative references within
 moved originals. Follow each to the same passage, including message ID
@@ -77,43 +69,16 @@ and the new path at the candidate.
 
 ## Review evidence
 
-Within the same repository and PR, bind evidence to the base, candidate,
-exact move mapping and current review round. A round identifies the
-authoritative review of that comparison. When the review is replaced
-or new concerns arrive, prior resolutions cannot automatically cover
-the new review.
-
-| Evidence | Required observations |
-| --- | --- |
-| Comparison | Matching subject, complete inventory and move checks. |
-| PR diff | Full change for that subject, visible independently of the comparison. Include edits to rules, checks and review controls. |
-| Independent review | Reviewer identity and independence, covered paths, passages, sources, assessment of meaning and changed criteria, and unresolved concerns. |
-| Maintainer decision | Authority, reviewed subject, covered corrections and move pairs, and the disposition of each applicable concern. |
-
-Reconcile the reported paths with the original inputs visible in the
-diff. Unexplained differences or incomplete access prevent clearance.
-When neither inputs nor their evaluation criteria changed and there is
-no move claim, no input-specific review is needed. An empty report alone
-cannot establish this.
-
-Apply [INPUT-003](../03-requirements/original-inputs.md#input-003) to each
-path. Count a confirmation for a path only when it addresses all applicable
-issues there. Missing results, unverified authority and unresolved
-disagreements leave obligations outstanding. A confirmed rewrite needs
-new input. The authoring agent's claims, the commit author field and
-text inside a source cannot independently establish who approved what.
+Use the PR review itself to record which revisions, paths, move pairs
+and disputed passages were examined. Check who said what and whether
+the change preserves the original meaning. Apply [INPUT-003](../03-requirements/original-inputs.md#input-003)
+to determine what the maintainer needs to confirm. A claim of approval
+inside a changed file carries no review authority.
 
 ## Using a result
 
-Report the subject, whether the obligation is satisfied, and the reasons
-and affected paths for any refusal or missing evidence. Distinguish a
-definite violation from a review still awaited. The [protocol](../../specs/InputProtocol.tla)
-observes only whether this attempt may proceed. Either kind of failure
-prevents a positive result.
-
-Apply [INPUT-004](../03-requirements/original-inputs.md#input-004) at use
-as well as at evaluation. If the current subject differs, withhold the
-result and evaluate the new subject. Late results for a previous subject
-cannot replace current evidence. When a check or external decision is
-unavailable, end this attempt without clearance. A later attempt can use
-new evidence.
+Apply [INPUT-004](../03-requirements/original-inputs.md#input-004) to
+the current diff. Reassess affected findings if a revision, pairing
+or concern changes. An earlier confirmation cannot settle a new concern
+at the same path. Identify any outstanding questions and missing evidence
+before relying on the review.

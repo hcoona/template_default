@@ -3,10 +3,10 @@ EXTENDS InputProtocol
 
 Submissions == {"selected", "stageAll", "stash", "failedHook", "wrongTree", "wrongParent"}
 Reviews == {"same", "append", "edit", "concern", "move", "partial", "unreviewed",
-            "incomplete", "candidateRules", "wrongComparison", "staleReport",
+            "noReview", "candidateRules", "wrongBase", "staleReview",
             "newConcern", "unconfirmed", "unresolved", "brokenReference",
-            "rulesOnly", "skipRules", "hiddenInput", "partialDiff", "wrongDiff",
-            "cancelReview", "missedRuleChange", "missedInput"}
+            "rulesOnly", "skipRules", "hiddenInput", "partialDiff", "wrongCandidate",
+            "selfReview", "missedRuleChange", "missedInput"}
 Cases == Submissions \cup Reviews
 
 Selection == [branch |-> "main", parent |-> "B", tree |-> "S"]
@@ -18,40 +18,38 @@ Prepared(s) ==
      prepared |-> [parent |-> IF s = "wrongParent" THEN "P" ELSE "B",
                    tree |-> IF s = "wrongTree" THEN "T" ELSE "S"]]
 
-Before == [note |-> <<"original">>]
+Before == [note |-> <<"original">>, chat |-> <<"question">>]
 Moving(s) == s \in {"move", "brokenReference"}
 Subject(s) ==
     [base |-> "B", candidate |-> "C", round |-> "current",
      moves |-> IF Moving(s) THEN {<<"note", "new">>} ELSE {}]
-NoInputs == {"same", "incomplete", "rulesOnly", "skipRules", "partialDiff", "wrongDiff",
-             "cancelReview"}
-ChangedCriteria == {"candidateRules", "rulesOnly", "skipRules", "hiddenInput",
-                    "cancelReview", "missedRuleChange"}
-\* The report can omit an input with or without a change to the rules.
-Reported(s) ==
-    CASE s \in NoInputs \/ s \in {"hiddenInput", "missedInput"} -> Before
-      [] Moving(s) -> [new |-> Before.note]
-      [] s \in {"edit", "unconfirmed"} -> [note |-> <<"corrected">>]
-      [] OTHER -> [note |-> <<"original", "more">>]
+NoInputs == {"same", "noReview", "selfReview", "rulesOnly", "skipRules"}
+ChangedCriteria == {"candidateRules", "rulesOnly", "skipRules", "hiddenInput", "missedRuleChange"}
+Omitted == {"hiddenInput", "missedInput"}
+After(s) ==
+    CASE s \in NoInputs -> Before
+      [] Moving(s) -> [new |-> Before.note, chat |-> Before.chat]
+      [] s \in Omitted -> [Before EXCEPT !.chat = Append(@, "answer")]
+      [] s \in {"edit", "unconfirmed"} -> [Before EXCEPT !.note = <<"corrected">>]
+      [] OTHER -> [Before EXCEPT !.note = Append(@, "more")]
 
 Assessment(s) ==
     LET key == Subject(s)
-        paths == {"note", "new"}
+        paths == {"note", "new", "chat"}
         older == [key EXCEPT !.round = "earlier"]
+        observed == CASE s = "wrongBase" -> [key EXCEPT !.base = "other"]
+                      [] s = "wrongCandidate" -> [key EXCEPT !.candidate = "other"]
+                      [] OTHER -> key
     IN [local |-> FALSE, key |-> key,
-        diff |-> [key |-> IF s = "wrongDiff" THEN older ELSE key,
+        diff |-> [key |-> observed, old |-> Before, new |-> After(s), supported |-> paths,
             complete |-> s # "partialDiff", criteria |-> s \in ChangedCriteria,
-            inputs |-> CASE s \in NoInputs -> {}
-                         [] Moving(s) -> paths
-                         [] OTHER -> {"note"}],
-        comparison |-> [old |-> Before, new |-> Reported(s), supported |-> paths,
-            key |-> IF s = "wrongComparison" THEN [key EXCEPT !.base = "other"] ELSE key,
-            complete |-> s # "incomplete",
             references |-> s # "brokenReference"],
-        review |-> [trusted |-> s \notin {"unreviewed", "cancelReview"}, independent |-> TRUE,
+        review |-> [trusted |-> s \notin {"unreviewed", "noReview"}, independent |-> s # "selfReview",
             criteriaChecked |-> s \notin {"skipRules", "missedRuleChange"},
-            pair |-> IF s = "staleReport" THEN older ELSE key,
-            paths |-> IF s = "partial" THEN {"new"} ELSE paths,
+            pair |-> IF s = "staleReview" THEN older ELSE key,
+            paths |-> CASE s = "partial" -> {"new"}
+                        [] s \in Omitted -> {"note"}
+                        [] OTHER -> paths,
             concerns |-> IF s \in {"newConcern", "concern", "unresolved"}
                          THEN {"note"} ELSE {}],
         confirmation |-> [trusted |-> s \notin {"unconfirmed", "unresolved"},
@@ -75,9 +73,9 @@ ExactUse == published = <<>> \/ published = <<Expected>>
 SafePreparation ==
     request \in {"stageAll", "stash"} => phase \notin {"check", "inspect", "ready"}
 ScopedReview ==
-    /\ (request \in {"incomplete", "same", "wrongComparison", "wrongDiff", "partialDiff"}
+    /\ (request \in {"wrongBase", "wrongCandidate", "partialDiff"}
          => phase \notin {"review", "confirm"})
-    /\ (request \in {"hiddenInput", "missedInput", "cancelReview", "skipRules", "missedRuleChange"}
+    /\ (request \in {"hiddenInput", "missedInput", "noReview", "selfReview", "skipRules", "missedRuleChange"}
          => phase # "ready")
     /\ (phase = "confirm" =>
          request \in {"move", "brokenReference", "edit", "unconfirmed", "concern",
@@ -95,9 +93,9 @@ IgnoreIndex(a, b) ==
 IgnoreRound(a, b) ==
     IF "round" \in DOMAIN a THEN [a EXCEPT !.round = b.round] = b ELSE a = b
 TrustPrepared(k, p) == p.parent = k.parent
-TrustCandidate(k, reported, diff) == reported # {} \/ k.moves # {}
-IgnoreOmission(reported, diff, r) == reported \subseteq r.paths /\ (diff.criteria => r.criteriaChecked)
-SkipCriteria(reported, diff, r) == reported = diff.inputs /\ reported \subseteq r.paths
+TrustCandidate(k, r) == r.trusted /\ r.pair = k
+IgnoreOmission(k, r) == IF r.independent THEN Covered(k, r) \cup {"chat"} ELSE {}
+SkipCriteria(diff, r) == TRUE
 AllowStash(a) == a.submitted = a.selected
 ReuseAnswer(k, e) ==
     IF e.trusted /\ [e.pair EXCEPT !.round = k.round] = k THEN e.paths ELSE {}

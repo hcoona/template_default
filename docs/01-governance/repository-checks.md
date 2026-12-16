@@ -23,26 +23,28 @@ from local hooks and CI. A rule can also require judgment.
 | What should an agent know in this scope? | A short pointer in `AGENTS.md`. Add nested instructions only for local differences. | Point to the rules for preserving original inputs. |
 | How should a particular task be done? | A skill, loaded for that task. | [Review documentation](../../review-docs/src/review-docs/SKILL.md) by tracing a disputed claim to its speaker. |
 | Can a tool decide the result from the inputs? | A schema, analyzer, command or test. | The [ADR index check](../../scripts/adr_index.py) compares the index with the records. |
-| When would feedback help an agent? | An agent hook at the point of action. | Stop an agent from changing the content of an [original input](../03-requirements/original-inputs.md#input-001). |
+| When would feedback help an agent? | An agent hook at the point of action. | Block a detectable attempt to edit an [original input](../03-requirements/original-inputs.md#input-001). |
 | What should every contributor check locally? | A Git hook for fast feedback. | [hk](#before-a-commit) runs the index check before a commit. |
-| Which results must hold before merge? | Required CI checks and protected merge rules. | Run the candidate's checks and protect the [independent review](#reviewing-changes-to-checks) from cancellation by that PR. |
+| Which results should the host enforce before merge? | Required CI checks and protected merge rules. | Require a passing build for the candidate revision. |
 | Who can perform an operation? | Permissions on the resource or execution environment. | Limit who can change a protected rule. |
 | What might a passing check miss? | An independent AI or human reviewer compares the change with intent and evidence. | Removing an invariant can leave a passing model with weaker guarantees. |
 | Who accepts changes to intent or risk? | The human maintainer. | Decide whether the weaker guarantee is acceptable. |
 
-For [original inputs](document-governance.md#original-input), a diff can
-identify changed passages. The [review requirements](../03-requirements/original-inputs.md#input-003)
-distinguish independent AI review from maintainer confirmation. A local
-hook alone cannot establish authorship or preservation of meaning.
-Agent hooks, dedicated input protection and PR checks are planned work.
-See the [active Git checks](#before-a-commit).
+Review every PR independently using the full diff. Include
+[original input review](../03-requirements/original-inputs.md#input-003)
+when the diff touches source material. The same independent AI reviewer
+can cover both. A passing check gives no evidence of review. Configuring
+the host to require approval is a separate enforcement choice.
+
+The [active Git hooks](#before-a-commit) run at commit time. The proposed
+[agent hook](../04-contracts/original-inputs.md#agent-action) would run
+before an edit.
 
 ## Reviewing changes to checks
 
 Change a rule, its implementation and its tests together. Run the checks
-from the candidate revision. Give the independent reviewer the complete
-PR diff directly, including changes to the checks themselves. Keep the
-requirement to obtain that review outside the PR's control.
+from the candidate revision. Review changes to the checks themselves
+even when their results show no issues.
 
 For each affected guarantee, ask what could pass after this change that
 would have failed before. Use a concrete example to check the answer.
@@ -51,7 +53,7 @@ would have failed before. Use a concrete example to check the answer.
 | --- | --- |
 | Requirement or acceptance criterion | Trace changed wording and exceptions to the source and the maintainer's decisions. |
 | Checker, model or test | Look for omitted paths, weaker assertions, narrower inputs, removed invariants and skipped cases. |
-| Hooks, CI or review instructions | Check who still receives the diff, what still runs and whether a required review can be skipped. |
+| Hooks, CI or review instructions | Check which actions the hooks can see, what still runs and which changes a reviewer might miss. |
 
 Apply this review even if only the evaluation criteria changed. Report
 any lost coverage, its effect and the evidence for accepting the change.
@@ -146,7 +148,7 @@ message under review. The full file check has no commit message to inspect.
 
 ## Sources
 
-- **Agent summary of the 2026-12-16 review.** The maintainer agreed to run checks with the changes they evaluate and use independent review of the full diff to assess changes in verification strength. The PR must be unable to cancel that review. The separate execution environment in [ADR-0011](../02-architecture/adr/0011-compare-original-inputs-from-a-trusted-revision.md#status) remains deferred.
+- **Agent summary of the 2026-12-16 review.** The maintainer agreed to run checks with the changes they evaluate and use independent review of the full diff to assess changes in verification strength. The maintainer expects review on every PR.
 - **Agent summary of the 2026-12-15 review.** The maintainer asked to distinguish the roles of hooks, skills and review. In the [workflow export](../00-human-input/2026-12-14_01_tla-to-csharp-workflow.json), user message `04177807-d15f-4750-838d-92e44720bd23` asks how to distribute constraints. Final assistant response `9a09e9e8-9c75-5ff8-b220-8851a753db17`, sections 1–2, 7–10 and 13, proposes the division used here.
 - **Derived from** [Tool choices, Wave 1](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-1) on shared hooks and commit messages and [Wave 2](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-2) on Pkl and file attributes.
 - **Derived from** [Dependency version management](../00-human-input/2026-12-14_03_dependency-version-management.md) on declaring stable version ranges and locking exact versions.

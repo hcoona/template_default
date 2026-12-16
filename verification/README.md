@@ -33,15 +33,18 @@ each be absent or refer to any of the four pairs. The [ordinary check](CheckOrig
 covers `8 + 9 × 9 × 4 × 5 × 5 = 8,108` states.
 
 The [move cases](CheckInputMoves.tla) try all 16 relations between two
-sources with identical content and two possible targets. Six changes and
-eight evidence conditions give [768 states](CheckInputMoves.cfg). An
-unpaired addition can be valid human input alongside an agent move.
-Reference correctness and the origin of that addition are supplied facts.
+sources with identical content and two possible targets. Six changes,
+three local effects and six review conditions give [1,728 states](CheckInputMoves.cfg).
+Varying only the local effect leaves the review outcome unchanged. A
+temporary edit violates the local rule even when the submitted content
+is identical. Review covers the submitted paths, content and references.
 
-The model assumes resolved effects and snapshot contents. It takes the
-source and meaning assessment (`supported`), reviewer independence and
-evidence authority as inputs. A positive result establishes that the
-supplied evidence suffices under those assumptions. Test actual path
+The model assumes resolved effects and snapshot contents. It cannot
+establish which effects a hook observes. It takes the source and
+meaning assessment (`supported`), reviewer independence and evidence
+authority as inputs. With no input changes or move claims, `Satisfied`
+has no input-specific review obligations. The [PR model](#input-protocol)
+still requires ordinary review. Test actual path
 handling, attribution and reviewer judgment with the [acceptance cases](../docs/06-acceptance/original-inputs.md).
 
 ### Temporary writes
@@ -75,8 +78,9 @@ branch. Compare the selected tree IDs and try a branch update conditioned
 only on the original parent. With Git 2.53.0 on WSL, that update accepted
 the earlier commit while the index held the new selection. Retrying with
 the obsolete parent failed. A parent check detected branch movement and
-missed the index change. The [submission contract](../docs/04-contracts/original-inputs.md#submission)
-requires both. Atomic publication with a live index remains unverified.
+missed the index change. The [submission model](../docs/04-contracts/original-inputs.md#submission)
+assumes that both remain current at publication. The probe demonstrates
+why a parent check alone cannot establish this.
 
 ## Input protocol
 
@@ -88,12 +92,12 @@ list the successful cases independently of the phase transitions.
 | Property | What it checks | Deliberate fault |
 | --- | --- | --- |
 | `SafePreparation` | Refuse a temporary write or a larger selection before running local checks. | [AllowStash](AllowStash.cfg) allows a protected file to be replaced. |
-| `ScopedReview` | A complete diff determines review scope alongside the comparison. Only cases needing maintainer judgment request it. | [TrustCandidate](TrustCandidate.cfg) lets the report cancel review. [IgnoreOmission](IgnoreOmission.cfg) accepts a missing path. [SkipCriteria](SkipCriteria.cfg) overlooks edits to the checks. |
+| `ScopedReview` | Each PR needs independent review of its full diff. Only cases needing maintainer judgment request it. | [TrustCandidate](TrustCandidate.cfg) accepts self-review on a PR with no input changes. [IgnoreOmission](IgnoreOmission.cfg) counts an unreviewed path. [SkipCriteria](SkipCriteria.cfg) overlooks edits to the checks. |
 | `ExactUse` | Publish a positive result exactly when the evidence and live subject permit it. | [TrustPrepared](TrustPrepared.cfg) skips the tree comparison. [IgnoreIndex](IgnoreIndex.cfg) misses staging changes. [IgnoreRound](IgnoreRound.cfg) and [ReuseAnswer](ReuseAnswer.cfg) reuse an older review or confirmation. |
 | `Refines` | A caller sees subject changes and one decision. Internal checks leave those observations unchanged. | [SkipRecheck](SkipRecheck.cfg) allows a positive decision after the subject changes. |
 | `Completion` | Each attempt eventually returns a decision under weak fairness. | [StallInput](StallInput.cfg) stops making progress. |
 
-The [ordinary configuration](CheckInputProtocol.cfg) explores 570 states.
+The [ordinary configuration](CheckInputProtocol.cfg) explores 580 states.
 Six local cases vary the branch, parent or index. Twenty-three PR cases vary
 the base, candidate, move mapping or review round. Allow one change per
 attempt at any point before use. The model assumes external operations
@@ -103,12 +107,12 @@ as negative answers. Exercise the [real operation](../docs/06-acceptance/origina
 and [review authority](../docs/06-acceptance/original-inputs.md#input-004)
 separately.
 
-The PR examples take the affected paths and changes to criteria as facts
-observed in the full diff. For example, `candidateRules` allows a reviewed
-change to the checker alongside an input change. In `hiddenInput` the
-report omits a path visible in the diff and the attempt fails. TLC checks
-how the protocol uses those observations. It cannot establish that a
-reviewer will notice every weaker rule or that a host enforces review.
+The PR examples use a single diff. In `same` an unrelated change has
+ordinary independent review. In `noReview` the same change lacks it.
+In `hiddenInput` the reviewer misses the changed conversation while
+reviewing changes to the criteria. TLC checks the consequences of
+those observations. It cannot establish that a reviewer will notice
+every weaker rule or that a host enforces review.
 
 ## Groups
 

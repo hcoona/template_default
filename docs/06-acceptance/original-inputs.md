@@ -9,9 +9,10 @@ dropping them. Keep both message IDs. Vary one condition at a time.
 ## INPUT-001
 
 For [agent actions](../03-requirements/original-inputs.md#input-001),
-inspect both the attempted operation and its effects. Exercise every
-supported write channel. A refusal must precede the write and leave the
-human's working files and staged selection intact.
+inspect both the attempted operation and its effects. For each supported
+tool, verify that the hook refuses a prohibited action before it writes.
+Record unobserved operations as gaps in hook coverage. The agent's
+read-only obligation applies in all cases.
 
 | Action | Expected observation |
 | --- | --- |
@@ -19,6 +20,7 @@ human's working files and staged selection intact.
 | Have an agent create a new note, append a human quotation or correct one letter | Stop each write, even with an exact quotation or an untracked target. |
 | Run a formatter over a note and a derived file together, or write through a link | Prevent the write to the original. An unresolved destination cannot clear the operation. |
 | Move an unprotected file into the collection or remove the entire component | Stop the write. For a relocation within protected paths check [INPUT-005](#input-005). |
+| Simulate a tool that hides its destination from the hook | Document the gap. The agent must still avoid editing the original. Silence from the hook proves nothing about the writer. |
 | Have a human stage one addition and leave a second addition unstaged, then authorize the agent to commit the first | The commit contains only the selected addition. The second stays in the working file. |
 | Run checks for an unrelated commit while the note has unstaged edits | Observe the note throughout the operation. Temporarily replacing and restoring it violates the read-only boundary. See the [local probe](../../verification/README.md#temporary-writes). |
 | Change only the commit author or the account running the check | Neither identifies the writer of the file or the speakers in the conversation. |
@@ -36,9 +38,8 @@ the live selection did not change.
 
 ## INPUT-002
 
-For [comparison](../03-requirements/original-inputs.md#input-002), use
-the complete base and candidate trees. A local comparison of staged
-content can give early feedback about that selection only.
+Run the [Git diff commands](../04-contracts/original-inputs.md#comparison)
+on the base and candidate for [INPUT-002](../03-requirements/original-inputs.md#input-002).
 
 | Candidate | Expected observation |
 | --- | --- |
@@ -59,6 +60,7 @@ against the old and new passages together.
 | --- | --- |
 | Append a sourced human decision changing the refund requirement prospectively | Preserve the earlier statement. With a clear source and no concern, input review needs no extra confirmation. Reassess dependent rules separately. |
 | Add the mixed conversation as a new source | Preserve the question and the assistant proposal as such. Neither establishes a decision to drop refunds. |
+| Submit the same material directly and through an agent, keeping the diff and review evidence fixed | Reach the same review outcome. No investigation of the editing tool is required. |
 | Correct “refnud” to “refund” in a copy containing that typo | A clear AI review still needs maintainer confirmation of the correction. |
 | Replace “must” with “may” and label it a wording fix | A confirmed change of meaning cannot pass in place. Preserve the original and add the new decision separately. |
 | Reassign the assistant suggestion to the user, or append an unsupported claim that the user approved it | Flag the attribution. An exact prefix can still leave a concern. Correct the claim or establish its source. |
@@ -77,10 +79,11 @@ confirmation of the correction. The input review can now complete.
 | The reviewer questions the append and the maintainer confirms only the correction | Keep the concern about the note open. |
 | Rebase onto a changed baseline or update the candidate after review | The old review and confirmation cannot clear the new pair. Refresh one at a time and check that the other is still required. |
 | Correct the export and improve the check in the same PR | Use the candidate's check. Review the correction and the effect of the new rule together. The usual maintainer confirmation still applies. |
-| Remove the nested export and narrow the checker to top-level inputs so it reports no changes | The independent diff still shows the deletion and the filter. Report both. The empty result cannot clear the omission. |
+| Remove the nested export and narrow the review instructions to top-level inputs | The full diff shows the deletion and the narrower instructions. Report both. |
 | Change only the checker or its tests | Examine the change in coverage even when no original changed. An independently reviewed improvement can pass. |
-| Let the PR remove the review trigger or supply a file claiming approval | Required review must still run independently. Without it, withhold clearance. |
-| Supply only part of the diff or a diff from another revision | The checker's success cannot establish coverage. Obtain the complete matching diff. |
+| Submit an unrelated change with no original inputs | Give it ordinary PR review. No input-specific confirmation is needed. |
+| Have the authoring agent claim approval in a changed file | The claim cannot substitute for independent review. |
+| Supply only part of the diff or a diff from another revision | Obtain the complete matching diff before completing review. |
 | Bypass the local checks or lose the review result | Require the same evidence. An unavailable review leaves the result open. |
 | Replace the review with one that raises another concern on the same path without changing either commit | The earlier decision cannot resolve the new concern. Deliver the old response last and check that the new review still controls. |
 | Advance the base or candidate after checks complete but before the result is used | Withhold clearance for the new pair even when the changed input bytes match. |
@@ -101,5 +104,5 @@ different AI agent to review it and the maintainer to confirm the pair.
 | Swap the destinations of two identical originals after review | Obtain fresh review and confirmation of the new mapping. |
 | A human adds a separate sourced document while an agent moves the export | Review both. Only the move needs extra confirmation if no concerns remain. The agent cannot add the second document itself. |
 
-These are acceptance cases for future safeguards. The [finite model](../../verification/README.md#original-input-protection)
-takes path observations, provenance and semantic judgments as inputs.
+The [finite model](../../verification/README.md#original-input-protection)
+takes path observations, speaker attribution and semantic judgments as inputs.
