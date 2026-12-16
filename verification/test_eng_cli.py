@@ -73,6 +73,51 @@ def invoke(assembly: Path, checkout: Path, *args: str, status: str = "ok"):
     return body
 
 
+def register_peer(checkout: Path, manifest: str) -> Path:
+    sibling = checkout / "Client"
+    sibling.mkdir()
+    catalog = CATALOG.replace(
+        "components {",
+        'components {\n    ["Client"] { primaryProject = "' + manifest + '" }',
+    )
+    (checkout / "repoCatalog.pkl").write_text(catalog)
+    return sibling / manifest
+
+
+@pytest.mark.parametrize(
+    ("manifest", "source"),
+    [
+        ("package.json", '{"name":"Orders"}'),
+        ("apm.yml", "name: Orders\nversion: 0.1.0\n"),
+    ],
+)
+def test_bom_preserves_competing_claim(
+    checkout: Path, assembly: Path, manifest: str, source: str
+) -> None:
+    peer = register_peer(checkout, manifest)
+    peer.write_text(source, encoding="utf-8-sig")
+    if manifest == "apm.yml":
+        (peer.parent / "SKILL.md").touch()
+    for args in (SOURCE, VERIFY):
+        result = invoke(assembly, checkout, *args, status="failed")
+        assert "context" not in result
+        assert {d["code"] for d in result["diagnostics"]} == {"identity-conflict"}
+
+
+def test_invalid_name_does_not_abort_the_command(
+    checkout: Path, assembly: Path
+) -> None:
+    peer = register_peer(checkout, "package.json")
+    peer.write_text(r'{"name":"\ud800"}')
+    for args in (("context", "../../Client/package.json"), VERIFY):
+        result = invoke(assembly, checkout, *args, status="incomplete")
+        assert "context" not in result
+        assert [(d["code"], d["path"]) for d in result["diagnostics"]] == [
+            ("invalid-declaration", "Client/package.json")
+        ]
+    assert invoke(assembly, checkout, *SOURCE)["context"]["owner"]["id"] == "Orders"
+
+
 def test_working_files_and_index(checkout: Path, assembly: Path) -> None:
     package = checkout / "other directory/package.json"
     package.parent.mkdir()

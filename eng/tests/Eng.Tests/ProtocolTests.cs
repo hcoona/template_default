@@ -229,6 +229,19 @@ public class ProtocolTests
     }
 
     [TestMethod]
+    public async Task DeploymentDigestUsesTheOriginalBytes()
+    {
+        var ws = Example("distinct", "registered", "present");
+        var bytes = "\uFEFF" + Package;
+        ws.Add(Manifest, bytes);
+        ws.Add("apm.lock.yaml", "\uFEFFdeployments:\n" + Record(Manifest, bytes));
+        Assert.AreEqual("deployment", (await ws.Run(Manifest)).Context?.Role);
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+        ws.Add(Manifest, Package);
+        Assert.AreEqual("unresolved-evidence", (await ws.Run(Manifest)).Diagnostics.Single().Code);
+    }
+
+    [TestMethod]
     public async Task EmptyPrimitiveDirectoryIsNotAnAuthoredBundle()
     {
         var ws = new Workspace();

@@ -288,8 +288,12 @@ runs and that the checkout remains unchanged.
 | A `pyproject.toml` containing only `[tool.ruff]` | Configuration. |
 | A named Python application run from source with `tool.uv.package = false` | Project. The installation setting alone cannot exempt the application. |
 | Copy the [shared environment](../../../pyproject.toml) into `Tools/` in an empty checkout. Add `sample.py` and a `[project.scripts]` entry for `sample:main`. | The unchanged name and development groups cannot exempt the application. Register `Tools` with `primaryProject = "pyproject.toml"`. |
+| Use a [Python distribution name](https://packaging.python.org/en/latest/specifications/name-normalization/#name-format) with a space, leading period or trailing newline | Report the malformed name before normalization. No Component ID. |
 | A Python build backend without project metadata or any evidence of a build target | Unresolved. A missing `[project]` table alone cannot establish tool-only use. |
 | Repeat `name` with a second value in `[project]` or an authored APM manifest. Also try a second `[project]` header. | Unresolved. Never select either name as a Component ID. Compare the [parser probes](../../verification/catalog-inputs.md#native-manifest-readers). |
+| Begin a competing Node.js or APM manifest with a UTF-8 byte order mark | Both identity claims still conflict. A [deployment digest](#deployment-records) still covers every original byte. |
+| Give a Node.js name or property key an unpaired surrogate escape | Report `invalid-declaration` in the single JSON result. An unrelated component can still resolve. |
+| An authored APM bundle with `name: null`, `name: true` or `name: 23`, then each value in quotes | Only the quoted examples supply a [string name](https://microsoft.github.io/apm/reference/manifest-schema/#31-name). |
 | A nested `package.json` with only `{"type":"module"}` | Configuration. |
 | A private workspace root that only lists members, then the same root with its own exported library | The first lookup reports workspace configuration without an owner. The second requires a project registration and returns its owner once registered. Member registrations stay independent. |
 | A package with an exported entry point but no name | Project. A primary registration fails the separate identity check. |

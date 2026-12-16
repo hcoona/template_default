@@ -74,6 +74,12 @@ public class ReaderTests
     [DataRow("package.json", """{"name":"@team/app","private":true}""", "@team/app", false)]
     [DataRow("package.json", """{"name":"client","private":true,"workspaces":["*"],"exports":"."}""", "client", false)]
     [DataRow("apm.yml", "name: mixed\ndependencies: {}\ntargets: [agent-skills]", "mixed", false)]
+    [DataRow("apm.yml", "name: 'null'", "null", false)]
+    [DataRow("apm.yml", "name: !!str 23", "23", false)]
+    [DataRow("apm.yml", "name: 08", "08", false)]
+    [DataRow("apm.yml", "name: 1e3", "1e3", false)]
+    [DataRow("apm.yml", "name: 0.1.0", "0.1.0", false)]
+    [DataRow("pyproject.toml", "[project]\nname='A'", "a", false)]
     public void ReadNativeIdentity(string path, string input, string expected, bool test)
     {
         var result = ProjectInspector.Inspect(new(path), Encoding.UTF8.GetBytes(input), bundle: true);
@@ -91,6 +97,21 @@ public class ReaderTests
     [DataRow("A.csproj", "<Other />")]
     [DataRow("A.csproj", "<!DOCTYPE Project><Project/>")]
     [DataRow("package.json", """{"name":"A","name":"B"}""")]
+    [DataRow("package.json", """{"\udfff":"A"}""")]
+    [DataRow("package.json", """{"name":"\ud800"}""")]
+    [DataRow("pyproject.toml", "[project]\nname='Bad Name'")]
+    [DataRow("pyproject.toml", "[project]\nname='.bad'")]
+    [DataRow("pyproject.toml", "[project]\nname=\"bad\\n\"")]
+    [DataRow("apm.yml", "name: null")]
+    [DataRow("apm.yml", "name: true")]
+    [DataRow("apm.yml", "name: 23")]
+    [DataRow("apm.yml", "name: on")]
+    [DataRow("apm.yml", "name: 12:34")]
+    [DataRow("apm.yml", "name: 1.2")]
+    [DataRow("apm.yml", "name: 2026-03-01T12:34:00Z")]
+    [DataRow("apm.yml", "name: 2026-03-01")]
+    [DataRow("apm.yml", "name: &id one\nalias: *id")]
+    [DataRow("apm.yml", "name: !!int '23'")]
     [DataRow("package.json", "{")]
     public void UnresolvedDeclarationCannotSupplyName(string path, string input)
     {

@@ -26,6 +26,14 @@ internal static partial class ProjectInspector
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private static readonly Inspection Configuration = new(FileRole.Configuration);
 
+    // Decode the declaration only after matching any deployment digest over
+    // the original bytes. A UTF-8 signature is not part of the first key.
+    private static string Decode(ReadOnlySpan<byte> bytes)
+    {
+        var bom = Encoding.UTF8.Preamble;
+        return Utf8.GetString(bytes.StartsWith(bom) ? bytes[bom.Length..] : bytes);
+    }
+
     public static bool Candidate(RepoPath path) => path.Name is "pyproject.toml" or "package.json" or "apm.yml"
         || path.Name.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
 
@@ -36,14 +44,17 @@ internal static partial class ProjectInspector
             return path.Name switch
             {
                 "apm.yml" => Apm(path, Yaml(bytes), bundle),
-                "pyproject.toml" => Python(path, Utf8.GetString(bytes)),
+                "pyproject.toml" => Python(path, Decode(bytes)),
                 "package.json" => Node(path, bytes),
                 _ when Candidate(path) => CSharp(path, bytes),
                 _ => Inspection.Failed(new("unsupported-format", $"No inspector for '{path.Value}'.", path.Value)),
             };
         }
         catch (Exception ex) when (ex is JsonException or XmlException or TomlException or YamlException
-            or InvalidDataException or DecoderFallbackException)
+            or InvalidDataException or DecoderFallbackException
+            // System.Text.Json also decodes property names and string values
+            // lazily. Unpaired surrogate escapes can fail at that point.
+            || (path.Name == "package.json" && ex is InvalidOperationException))
         {
             return Inspection.Failed(new("invalid-declaration", $"Invalid '{path.Value}'. {ex.Message}", path.Value));
         }
@@ -84,6 +95,9 @@ internal static partial class ProjectInspector
         return Project(Path.GetFileNameWithoutExtension(path.Name), test);
     }
 
+    [GeneratedRegex(@"\A[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?\z")]
+    private static partial Regex PythonName();
+
     [GeneratedRegex("[-_.]+")]
     private static partial Regex PythonSeparators();
 
@@ -120,9 +134,9 @@ internal static partial class ProjectInspector
             return Project(null);
         }
 
-        if (name is not string id)
+        if (name is not string id || !PythonName().IsMatch(id))
         {
-            throw new InvalidDataException("Expected a string project name.");
+            throw new InvalidDataException("Expected a valid Python distribution name.");
         }
 
         return Project(PythonSeparators().Replace(id, "-").ToLowerInvariant());
@@ -130,7 +144,7 @@ internal static partial class ProjectInspector
 
     private static Inspection Node(RepoPath path, byte[] bytes)
     {
-        using var json = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = false });
+        using var json = JsonDocument.Parse(Decode(bytes), new JsonDocumentOptions { AllowDuplicateProperties = false });
         var root = json.RootElement;
         if (root.ValueKind != JsonValueKind.Object)
         {
@@ -175,7 +189,7 @@ internal static partial class ProjectInspector
     internal static YamlMappingNode Yaml(byte[] bytes)
     {
         var stream = new YamlStream();
-        stream.Load(new StringReader(Utf8.GetString(bytes)));
+        stream.Load(new StringReader(Decode(bytes)));
         if (stream.Documents.Count != 1 || stream.Documents[0].RootNode is not YamlMappingNode root)
         {
             throw new InvalidDataException("Expected one YAML mapping.");
@@ -184,8 +198,41 @@ internal static partial class ProjectInspector
         return root;
     }
 
+    // YamlScalarNode.Value exposes the text even for nulls and numbers.
+    // APM treats these plain values as non-strings. Quoting is significant.
+    [GeneratedRegex("""
+        \A(?:
+            ~ | null | Null | NULL | true | True | TRUE | false | False | FALSE |
+            yes | Yes | YES | no | No | NO | on | On | ON | off | Off | OFF |
+            # Plain integers include octal and base-60 notation.
+            [-+]?(?:0b[01_]+ | 0x[0-9a-fA-F_]+ | 0[0-7_]* | [1-9][0-9_]*(?::[0-5]?[0-9])*) |
+            [-+]?(?:[0-9][0-9_]*\.[0-9_]*(?:[eE][-+][0-9]+)? |
+                [0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]* | \.(?:inf|Inf|INF)) |
+            \.[0-9][0-9_]*(?:[eE][-+][0-9]+)? | \.(?:nan|NaN|NAN) |
+            [0-9]{4}-[0-9]{2}-[0-9]{2} |
+            [0-9]{4}-[0-9]{1,2}-[0-9]{1,2}[Tt \t]+[0-9]{1,2}:[0-9]{2}:[0-9]{2}
+                (?:\.[0-9]*)?(?:[ \t]*(?:Z|[-+][0-9]{1,2}(?::[0-9]{2})?))?
+        )\z
+        """, RegexOptions.IgnorePatternWhitespace)]
+    private static partial Regex NonStringName();
+
+    private static bool IsString(YamlScalarNode scalar)
+    {
+        if (!scalar.Tag.IsEmpty)
+        {
+            return scalar.Tag == "tag:yaml.org,2002:str";
+        }
+
+        return scalar.Style != ScalarStyle.Plain || !NonStringName().IsMatch(scalar.Value ?? "");
+    }
+
     private static Inspection Apm(RepoPath path, YamlMappingNode root, bool bundle)
     {
+        if (root.AllNodes.Any(n => !n.Anchor.IsEmpty))
+        {
+            throw new InvalidDataException("APM manifests cannot use YAML anchors or aliases.");
+        }
+
         if (!bundle)
         {
             return root.Children.ContainsKey("dependencies") || root.Children.ContainsKey("targets")
@@ -197,7 +244,11 @@ internal static partial class ProjectInspector
             return Project(null);
         }
 
-        return name is YamlScalarNode scalar ? Project(scalar.Value)
-            : throw new InvalidDataException("Expected a scalar APM package name.");
+        if (name is not YamlScalarNode scalar || !IsString(scalar))
+        {
+            throw new InvalidDataException("Expected a string APM package name.");
+        }
+
+        return Project(scalar.Value);
     }
 }
