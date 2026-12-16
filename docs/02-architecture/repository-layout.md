@@ -35,25 +35,25 @@ private Projects, nested Projects and native test projects.
 1. Key standalone Projects under `projects` and groups under `groups`
    by repository-relative directory. Use a group's own `projects` map
    for its members, with paths relative to the group.
-2. Give each native declaration one role in the table below. Paths are
-   relative to the owning Project or group. Use the ecosystem's layout
-   within that scope.
+2. Set each Project's `entry` to the native declaration that supplies
+   its ID. List its other declarations together in `additionalProjects`.
+   A group has no `entry`. Use its own `additionalProjects` for native
+   projects under the group's `tests/`. All file paths are relative to
+   the owning Project or group. Omit empty lists.
 3. Record [support commitments](../01-governance/project-classification.md#delivery-contract)
-   on the Project in `contracts` where applicable. To promote a helper,
-   remove its helper registration and make it a new Project's primary
-   entry in the same change.
+   on the Project in `contracts` where applicable. When a helper becomes
+   independent, move its declaration from `additionalProjects` to the
+   new Project's `entry` in the same change.
 4. Create local `docs/`, `specs/`, `verification/` and `tests/` when they
    have content. Follow the [documentation guide](documentation-layout.md)
    and check which files the [native tools include](../../verification/project-layout.md).
 
-| Role | Catalog field | Owner | Example in the [worked catalog](../../verification/project-catalog/example.pkl) |
-| --- | --- | --- | --- |
-| Primary | `entry` | Project | `Orders` selects `src/Orders.csproj` |
-| Helper | `helpers` | Project | `Orders` lists `Rules/Orders.Rules.csproj` |
-| Test | `testProjects` | Project or group | `Checkout` lists `tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj` |
-
-Keep the primary entry outside `tests/` and native test projects inside
-the owner's `tests/`. Omit lists when empty.
+In the [worked catalog](../../verification/project-catalog/example.pkl),
+`Orders` selects `src/Orders.csproj` as its entry. It lists the rules
+library, both test projects and their shared utilities together.
+`Checkout` registers the end-to-end project directly. Keep the primary
+entry outside `tests/` and [test suites](../01-governance/project-classification.md#tests)
+inside the owner's `tests/`.
 
 A test file such as `review-adr/tests/test_install.py`
 has no native project declaration of its own. It belongs to the local

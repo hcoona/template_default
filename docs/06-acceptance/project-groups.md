@@ -90,18 +90,23 @@ Use the [Orders and Checkout suites](#group-003). Look up each
 declaration in both directions, starting from the file and from its
 owner. All paths below are relative to the owner.
 
-| Owner | Native declaration | Role |
+| Owner | Native declaration | Supplies a Project ID? |
 | --- | --- | --- |
-| Project `Orders` | `src/Orders.csproj` | Primary |
-| Project `Orders` | `Rules/Orders.Rules.csproj` | Helper |
-| Project `Orders` | `tests/Orders.UnitTests/Orders.UnitTests.csproj` | Test |
-| Project `Orders` | `tests/Orders.IntegrationTests/Orders.IntegrationTests.csproj` | Test |
-| Group `Checkout` | `tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj` | Test |
+| Project `Orders` | `src/Orders.csproj` | Yes, `Orders` |
+| Project `Orders` | `Rules/Orders.Rules.csproj` | No |
+| Project `Orders` | `tests/Orders.UnitTests/Orders.UnitTests.csproj` | No |
+| Project `Orders` | `tests/Orders.IntegrationTests/Orders.IntegrationTests.csproj` | No |
+| Project `Orders` | `tests/Orders.TestUtilities/Orders.TestUtilities.csproj` | No |
+| Group `Checkout` | `tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj` | No |
 
-The first four files yield one Project ID, `Orders`. The final test
-has a group owner even though it exercises two members. Dropping any
-one registration leaves an error at that file. Renaming only the helper
-and updating its registration leaves the Project ID unchanged.
+Both Orders suites reference `Orders.TestUtilities`, a library with no
+tests of its own. All three declarations appear in one list. Add a
+test to the library without moving it or changing its owner. The
+catalog and Project IDs stay the same.
+
+The final suite belongs to the group even though it exercises two members.
+Dropping any registration leaves an error at that file. Renaming only
+the helper and updating its registration leaves the Project ID unchanged.
 
 Use the [CLI acceptance cases](../../eng/docs/06-acceptance/first-version.md#eng-002)
 for the behavior of a single checkout.

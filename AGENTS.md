@@ -1,8 +1,8 @@
 # Working in this repository
 
 Use the [documentation guide](docs/README.md) to find the owning rules.
-When adding a native project or changing its role, update its
-[registration](docs/02-architecture/repository-layout.md#project-placement)
+When adding, moving or removing a native project or changing its owner,
+update its [registration](docs/02-architecture/repository-layout.md#project-placement)
 in the same change. Include helpers and test projects.
 Preserve [original inputs and authorship](docs/01-governance/document-governance.md#original-input).
 Write interpretations in derived documents. When changing behavior,

@@ -67,18 +67,20 @@ Run `eng verify projects` for [repository verification](../03-requirements/first
 Compare the [catalog cases](../../../docs/06-acceptance/project-groups.md#group-005)
 including scoped names and Python normalization.
 
-### Native project roles
+### Native project ownership
 
-Use the [five declarations](../../../docs/06-acceptance/project-groups.md#native-project-registrations)
+Use the [Orders and Checkout declarations](../../../docs/06-acceptance/project-groups.md#native-project-registrations)
 under `Checkout`. Run `eng context` on each file and `eng verify projects`
 on the same checkout. Reset the example between variations.
 
 | Variation | Expected observation |
 | --- | --- |
-| Register all five | Each lookup names the file, role and owner shown. Only the primary supplies a Project ID. Verification passes. |
+| Register each declaration once | Each lookup identifies the file and owner shown. Only the primary supplies a Project ID. Verification passes. |
+| Change which tests run in `Orders.TestUtilities` while keeping the declaration and owner | Both commands return the same results without a catalog edit. Neither command selects tests to run. |
 | Remove just the helper registration while keeping the build reference | Identify the unregistered helper. Its lookup fails and verification fails. The primary lookup still succeeds with a warning. |
 | Remove a test registration, retaining the suite under `tests/` | The directory alone cannot register the test project. Fail its lookup and verification for both project and group cases. |
-| Register the same file under two owners or in two roles | Report the competing claims. Withhold the affected owner and fail verification. |
+| Register a file under two owners | Report the competing claims. Withhold the affected owner and fail verification. |
+| List the primary entry again as an additional project | Catalog evaluation fails. Neither command can establish a unique owner. |
 | Assign the group suite to one participant or a nested child's helper to its parent | Report the scope mismatch even if there is only one registration. Fail that lookup and verification. |
 | Delete only the helper file | Report its stale registration. The primary lookup retains its ID with a warning. |
 | Add another test file to an existing suite without introducing a native project | Its lookup returns the suite owner. No new registration is needed. |
@@ -98,7 +100,7 @@ unless a row says otherwise.
 | Give `Client/package.json` a unique name and register it as the entry for `Client` | Verification succeeds and the native name supplies the ID. |
 | Use the registered entry to configure a workspace too | The project keeps its ID. Configuring a workspace adds no owner. |
 | Use an identical manifest as a documented fixture in an owned test | The fixture contributes no ID. Its explanation does not cover a copy outside the fixture. |
-| Register a known configuration-only manifest as a helper | Verification fails. The file exists but declares no native project. |
+| Register a known configuration-only manifest as an additional project | Verification fails. The file exists but declares no native project. |
 | Keep an installed copy after deleting its registered source manifest | Report the missing source. The copy cannot satisfy the registration. |
 | Fail to enumerate part of the checkout | Report the affected scope and fail. Do not infer that an unobserved file was deleted. |
 

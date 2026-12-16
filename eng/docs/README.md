@@ -27,8 +27,9 @@ checking the whole checkout would use `eng verify projects`. The
 maintainer decides which project should take responsibility for that test.
 
 The [registration requirement](../../docs/03-requirements/project-groups.md#group-005)
-applies to primary, helper and test projects. The [Orders example](../../docs/06-acceptance/project-groups.md#native-project-registrations)
-gives the commands four native declarations with a single Project ID.
+covers every native project. In the [Orders example](../../docs/06-acceptance/project-groups.md#native-project-registrations)
+the test suites and their shared library resolve to the same Project ID.
+Deciding which projects to run as tests is outside both commands.
 
 ## Current work
 

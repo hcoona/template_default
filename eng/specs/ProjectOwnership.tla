@@ -26,10 +26,9 @@ SourceTestRoots(scope, testRoots) == {scope.root} \cap testRoots
 \* ENG-002. A group owns tests without needing a source entry.
 Orphans(scopes, testRoots) == testRoots \ {s.root : s \in scopes}
 
-\* One claim records a path, owner and role. Only primary entries
-\* participate in Project ID resolution.
+\* Each claim records the file, owner and whether it supplies the ID.
 PathsOf(claims) == {c.path : c \in claims}
-PrimaryEntries(claims) == PathsOf({c \in claims : c.role = "primary"})
+PrimaryEntries(claims) == PathsOf({c \in claims : c.isEntry})
 ClaimsFor(claims, path) == {c \in claims : c.path = path}
 
 \* ENG-002. The observed files include configurations and fixtures.

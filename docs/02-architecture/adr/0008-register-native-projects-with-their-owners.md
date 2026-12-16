@@ -77,7 +77,7 @@ and review of ambiguous cases.
 
 Run the [schema tests](../../../verification/test_catalog.py) and
 [ownership checks](../../../eng/verification/README.md#declaration-discovery).
-Try the [CLI cases](../../../eng/docs/06-acceptance/first-version.md#native-project-roles)
+Try the [CLI cases](../../../eng/docs/06-acceptance/first-version.md#native-project-ownership)
 with the helper registration removed and with a group test claimed by
 a participant. Both must fail verification without changing the primary ID.
 

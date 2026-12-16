@@ -12,10 +12,11 @@ groups {
         projects {
             ["Orders"] {
                 entry = "src/Orders.csproj"
-                helpers { "Rules/Orders.Rules.csproj" }
-                testProjects {
+                additionalProjects {
+                    "Rules/Orders.Rules.csproj"
                     "tests/Orders.UnitTests/Orders.UnitTests.csproj"
                     "tests/Orders.IntegrationTests/Orders.IntegrationTests.csproj"
+                    "tests/Orders.TestUtilities/Orders.TestUtilities.csproj"
                 }
             }
             ["Client"] {
@@ -28,7 +29,7 @@ groups {
             ["Parser"] { entry = "pyproject.toml" }
             ["Worker"] { entry = "src/Checkout.csproj" }
         }
-        testProjects {
+        additionalProjects {
             "tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj"
         }
     }

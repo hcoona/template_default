@@ -16,14 +16,15 @@ be claimed by a participant.
 | --- | --- |
 | [ENG-002](../docs/03-requirements/first-version.md#discovery) · `ExactFindings` identifies unregistered, conflicting, misplaced and missing files. | [AssumeMissing](AssumeMissing.cfg) treats unseen files as deleted after a partial scan. |
 | `AllDeclarationsAccountedFor` checks both directions. Each native project needs exactly one registration with the right owner. Every registration needs a native project. | [TrustParent](TrustParent.cfg) hides an unregistered child. [TreatTestsAsFixtures](TreatTestsAsFixtures.cfg) exempts tests. [RequireRegistrationForAll](RequireRegistrationForAll.cfg) requires registration for configuration or fixtures. |
-| [ENG-001](../docs/06-acceptance/first-version.md#native-project-roles) · `OwnerAndRole` selects the unique valid registration for a file. | [TrustParticipant](TrustParticipant.cfg) accepts the group's suite under a member. |
-| `OnlyPrimaryEntries` selects candidates for Project ID resolution. | [PromoteHelpers](PromoteHelpers.cfg) gives helpers independent IDs. |
+| [ENG-001](../docs/06-acceptance/first-version.md#native-project-ownership) · `ExactRegistration` selects the file, its owner and whether it supplies a Project ID. | [TrustParticipant](TrustParticipant.cfg) accepts the group's suite under a member. |
+| `OnlyPrimaryEntries` selects candidates for Project ID resolution. | [AllFilesAsEntries](AllFilesAsEntries.cfg) gives every additional project an independent ID. |
 
 The [configuration](CheckDiscovery.cfg) varies four observed files,
 six possible claims, two independent observations that a file serves
 only as a fixture or configuration, and scan completeness. TLC checks
-`2⁴ × 2⁶ × 2² × 2 = 8,192` snapshots. File classification and ownership
-boundaries are inputs. The [checkout probes](../../verification/project-catalog/README.md#probe-for-missed-registrations)
+`2⁴ × 2⁶ × 2² × 2 = 8,192` snapshots. The model assumes the local
+boundaries and which files declare native projects. It needs no input
+about which projects run tests. The [checkout probes](../../verification/project-catalog/README.md#probe-for-missed-registrations)
 and [CLI scenarios](../docs/06-acceptance/first-version.md#discovery)
 address the gap between these inputs and real files.
 

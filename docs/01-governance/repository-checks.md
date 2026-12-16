@@ -81,11 +81,16 @@ number, filename, title and status of each record. It skips the template.
 
 The `project-catalog` check renders [repoCatalog.pkl](../../repoCatalog.pkl)
 in full so [Pkl constraints](../../verification/project-catalog/Catalog.pkl)
-apply to each entry. It checks required entry paths and contract values,
-rejects identical paths within an owner and requires test projects under
-the owner's `tests/`. The [catalog probes](../../verification/project-catalog/README.md)
-distinguish these checks from planned filesystem, cross-owner and native
-identity checks.
+apply to each entry. It checks relative paths and contract values,
+rejects repeated paths within an owner, keeps primary entries outside
+`tests/` and restricts group-owned files to the group's `tests/`.
+
+A Project's `additionalProjects` can include files both inside and
+outside `tests/`. The schema cannot tell which ones run tests or flag a
+misplaced suite by its purpose. Review [test placement](project-classification.md#tests)
+against the suite and its owner. The [catalog probes](../../verification/project-catalog/README.md)
+distinguish schema checks from planned filesystem, cross-owner and
+native identity checks.
 
 ## Commit messages
 

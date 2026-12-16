@@ -7,17 +7,17 @@ Client == "Client/package.json"
 Unit == "Checkout/Orders/tests/Orders.UnitTests/Orders.UnitTests.csproj"
 Suite == "Checkout/tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj"
 
-Claim(path, owner, role) == [path |-> path, owner |-> owner, role |-> role]
-Parent == Claim(Main, "Orders", "primary")
-Helper == Claim(Child, "Orders", "helper")
-Promoted == Claim(Child, "Orders.Rules", "primary")
-Standalone == Claim(Client, "Client", "primary")
-ProjectTest == Claim(Unit, "Orders", "test")
-GroupTest == Claim(Suite, "Checkout", "test")
-Participant == Claim(Suite, "Orders", "test")
+Claim(path, owner, isEntry) == [path |-> path, owner |-> owner, isEntry |-> isEntry]
+Parent == Claim(Main, "Orders", TRUE)
+Additional == Claim(Child, "Orders", FALSE)
+Promoted == Claim(Child, "Orders.Rules", TRUE)
+Standalone == Claim(Client, "Client", TRUE)
+ProjectTest == Claim(Unit, "Orders", FALSE)
+GroupTest == Claim(Suite, "Checkout", FALSE)
+Participant == Claim(Suite, "Orders", FALSE)
 
 Paths == {Child, Client, Unit, Suite}
-Options == {Helper, Promoted, Standalone, ProjectTest, GroupTest, Participant}
+Options == {Additional, Promoted, Standalone, ProjectTest, GroupTest, Participant}
 VARIABLES scanned, observed, registered, nonProjects
 
 Init ==
@@ -51,7 +51,7 @@ Report == Discovery(scanned, Files, Claims, nonProjects, Local)
 \* Derive the expected results from the individual examples.
 At(p) == {c \in Claims : c.path = p}
 Double(p) ==
-    \/ p = Child /\ {Helper, Promoted} \subseteq Claims
+    \/ p = Child /\ {Additional, Promoted} \subseteq Claims
     \/ p = Suite /\ {GroupTest, Participant} \subseteq Claims
 
 ExactFindings ==
@@ -72,7 +72,7 @@ AllDeclarationsAccountedFor ==
         /\ \A c \in Claims : c.path \in Files \ nonProjects
         /\ \A p \in Files \ nonProjects : Cardinality(At(p)) = 1
 
-OwnerAndRole ==
+ExactRegistration ==
     \A p \in Paths \cup {Main} :
         Registration(Files, Claims, Report, p) =
             IF p \in Files \ nonProjects /\ ~Double(p) /\ Participant \notin At(p)
@@ -96,5 +96,5 @@ AssumeMissing ==
 TrustParticipant(fs, cs, report, p) ==
     IF p \in fs \ report.conflicting THEN ClaimsFor(cs, p) ELSE {}
 
-PromoteHelpers(cs) == PathsOf({c \in cs : c.role # "test"})
+AllFilesAsEntries(cs) == PathsOf(cs)
 =============================================================================

@@ -16,10 +16,10 @@ mise exec -- pkl eval -f json verification/project-catalog/example.pkl
 mise exec -- uv run --locked pytest verification/test_catalog.py
 ```
 
-Expect one standalone Project and four members of `Checkout`. The nine
-native registrations include five primary entries, a helper and three
-test projects. The [role tests](../test_catalog.py) check the [Orders
-and Checkout example](../../docs/06-acceptance/project-groups.md#native-project-registrations).
+Expect one standalone Project and four members of `Checkout`. The five
+primary entries supply the Project IDs. The [schema tests](../test_catalog.py)
+check the four additional projects owned by `Orders` and the one owned
+by `Checkout` in the [registration example](../../docs/06-acceptance/project-groups.md#native-project-registrations).
 Only the client has both a public library and an internal application.
 An empty contract map means no commitments were supplied.
 
@@ -35,9 +35,13 @@ rendering to fail.
 - Add an undeclared property, omit `entry` or give it a blank value.
 - Repeat a project key, an entry property or a contract key in one object.
 - Misspell `lib` or `private`, or use `../Other/eng.csproj` as the entry.
-- List the primary entry as a helper, repeat a helper or test path, or
-  list the same path as both helper and test under one owner.
-- Place a test project outside the owner's `tests/`.
+- Repeat a path in `additionalProjects` or include the owner's `entry`.
+- Place the primary entry under `tests/` or give a group a file outside
+  its own `tests/`.
+
+For a Project, change an additional path from `tests/Unit.csproj` to
+`src/Unit.csproj`. Both are valid paths. Check [suite placement](../../docs/01-governance/project-classification.md#tests)
+separately when the file defines a test suite.
 
 Add a top-level project at `Checkout/Client` while retaining the group
 member. This **passes** the sample type checks. The two keys occur in
@@ -89,8 +93,8 @@ Give the five primary entries the following native names.
 | `Checkout/Parser` | `order-parser` from `Order_Parser` |
 | `Checkout/Worker` | `Checkout` from `Checkout.csproj` |
 
-Create the registered helper and three test projects at their declared
-paths. Add a workspace manifest at `Checkout`, a fixture under
+Create the five additional projects at their declared paths. Add a
+workspace manifest at `Checkout`, a fixture under
 `Checkout/tests` and an installed dependency. The same five Project IDs
 should resolve. The group `Checkout` and the Project named
 `Checkout` must keep separate test roots. Use the [review model](../README.md#project-discovery)

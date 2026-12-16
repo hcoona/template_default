@@ -22,10 +22,9 @@ and a [Pkl catalog](../02-architecture/adr/0007-register-governed-projects-in-pk
 with native IDs and separate support commitments.
 
 Agent summary of the 2026-12-16 registration review. The maintainer
-asked why internal helpers were excluded and adopted the agent's proposal
-to register every actual native project. The example assigned a primary
-project, a helper and two test projects to one governed Project. Catalog
-fields and CLI diagnostics were left to refinement.
+adopted the agent's proposals to register all native projects under their
+owners and to separate registration from test selection. One entry
+supplies the Project ID. The remaining declarations share one list.
 
 ## GROUP-001
 
@@ -81,13 +80,15 @@ by varying one boundary at a time.
 
 ### Discovery
 
-Each authored native project has exactly one registration, owner and
-role. A governed Project has one primary entry, any number of helpers
-and any number of native test projects. A Project Group can own tests
-directly. Only primary entries supply [Project IDs](../01-governance/project-classification.md#project-identity).
-Adding a helper or test leaves membership and the set of Project IDs
-unchanged. A helper gaining an independent contract changes ownership
-even if its files stay in place.
+Each authored native project has exactly one registration and one owner.
+A Project selects one primary entry for its [Project ID](../01-governance/project-classification.md#project-identity).
+It can own any number of additional native projects. A group can own
+native projects for its [local suites](#group-003) without a primary entry.
+
+Registering a helper or test preserves group membership and Project
+IDs. Changing which tests run requires no catalog edit when
+the paths, owner and primary entry stay the same. A helper gaining an
+independent contract changes ownership even if its files stay in place.
 
 Check native projects against [registrations](../02-architecture/repository-layout.md#project-placement)
 in both directions, including nested projects. Missing or competing

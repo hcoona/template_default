@@ -9,9 +9,9 @@ and the native projects that implement or test its guarantees.
 | Project | An independent owner of requirements, source and support commitments | `Orders` |
 | Native project | A build, package or test project declared in its own ecosystem | `Orders.csproj`, `Orders.Rules.csproj` or `Orders.UnitTests.csproj` |
 
-A native project has one [registered role](../02-architecture/repository-layout.md#project-placement).
-The role describes its relationship to its owner. The audience and
-delivery contract describe what the Project promises its consumers.
+Each native project has one [registered owner](../02-architecture/repository-layout.md#project-placement).
+The Project's audience and delivery contract describe what it promises
+its consumers.
 
 Check what the manifest declares. Here the root [apm.yml](../../apm.yml)
 consumes skills and [pyproject.toml](../../pyproject.toml) configures the
@@ -80,6 +80,10 @@ participants in the suite's documentation or configuration. Two suites
 can [exercise the same projects](../06-acceptance/project-groups.md#group-003)
 while checking guarantees owned by different scopes.
 
+Use the suite configuration and native test tooling to identify what
+runs. A library such as [Orders.TestUtilities](../06-acceptance/project-groups.md#native-project-registrations)
+can share the suites' owner and test directory without defining any tests.
+
 ## Releases and publishing
 
 Plan releases and distribution separately from project ownership. The
@@ -105,5 +109,5 @@ changing `name` changes both identities.
 ## Sources
 
 - **Derived from** [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1), item 1 on governing and installing `eng` as a software project, and [Tool choices, Wave 3](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-3) on locally and externally consumed APM projects.
-- **Derived from** [ADR-0007](../02-architecture/adr/0007-register-governed-projects-in-pkl.md) on native names and commitments and [ADR-0008](../02-architecture/adr/0008-register-native-projects-with-their-owners.md) on roles. [Initial idea, Wave 2](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-2) raised the dimensions for consideration.
+- **Derived from** [ADR-0007](../02-architecture/adr/0007-register-governed-projects-in-pkl.md) on native names and commitments and [ADR-0008](../02-architecture/adr/0008-register-native-projects-with-their-owners.md) on ownership. [Initial idea, Wave 2](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-2) raised the dimensions for consideration.
 - **Informed by** the [identity review](../02-architecture/adr/0003-use-native-project-identities.md#human-inputs) for the distinction between projects and publishing. The native specifications linked above describe the available names and their semantics.

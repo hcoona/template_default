@@ -25,11 +25,11 @@ remains discoverable. The entry determines the native ID even when the
 directory name differs. A test lookup identifies the same owner as its
 owning source or group.
 
-For a native declaration, identify the exact registered file, its role
-and its owner. A helper or test lookup returns the owner's identity.
-A group test returns the group, even if it exercises several members.
-A suite without a separate native project still resolves through its
-local test root.
+For a native declaration, identify the exact registered file, its owner
+and whether it supplies the Project ID. A group test returns the group,
+even if it exercises several members. A suite without a separate native
+project still resolves through its local test root. A file under
+`tests/` can support a suite without containing runnable tests.
 
 ### Lookup outcomes
 
@@ -81,7 +81,7 @@ files, including nested declarations, tracked files and non-ignored local
 additions. Check the whole snapshot so an omission stays visible after
 the introducing change.
 
-- Require one registration for every primary, helper and test project.
+- Require one registration for every native project.
   Verify each registration against the file and its owner. A valid
   primary entry cannot cover another project in the same directory.
   A project's private flag or use as a dependency changes none of these
@@ -91,9 +91,10 @@ the introducing change.
   also configures a workspace still needs one. A directory name alone
   cannot establish that a file is a fixture.
 - Report omitted, missing or conflicting registrations by path. Check
-  the declared role against the local boundary, including a group's own
-  tests. Reject a claim by a parent across a nested Project boundary.
-  Only a primary entry supplies a Project ID.
+  each owner against the local boundary, including a group's own tests.
+  Reject a claim by a parent across a nested Project boundary. Only
+  a primary entry supplies a Project ID. Verification requires no
+  classification of additional projects by purpose.
 - If a candidate cannot be classified or a scan cannot finish, report
   the file or unreadable scope and fail verification as incomplete.
   An incomplete scan cannot establish that an unseen file was deleted.
