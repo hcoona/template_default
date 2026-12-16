@@ -39,11 +39,11 @@ dependencies:
   - .agents/skills/review-docs/SKILL.md
   - .agents/skills/review-docs/apm.yml
   deployed_file_hashes:
-    .agents/skills/review-docs/SKILL.md: sha256:f183de6895eaf5566ce7f1c2a1bcdeb196c06ca71bc9e3be2635f72d401cff01
+    .agents/skills/review-docs/SKILL.md: sha256:9e9b17a5073ae4b2e81fd0288be36dc7b49d35d45abd8b2e684941a860021521
     .agents/skills/review-docs/apm.yml: sha256:d2815592b8c9a7ff3526506c18b168b5533052f735b27c36cd63b436cc0caba0
   source: local
   local_path: ./review-docs/src/review-docs
-  content_hash: sha256:3ab345c05eb758a2891696d2ea0dfd7a1d60ea46d0cb51706df764652d394a3c
+  content_hash: sha256:9433f0fcd468bf87c8f81a49e11c50a86818b9bc031fcea7c3e5aaa80c7de7d0
 deployments:
 - kind: project-relative
   target: antigravity
@@ -89,7 +89,7 @@ deployments:
   owners:
   - ./review-docs/src/review-docs
   active_owner: ./review-docs/src/review-docs
-  content_hash: sha256:f183de6895eaf5566ce7f1c2a1bcdeb196c06ca71bc9e3be2635f72d401cff01
+  content_hash: sha256:9e9b17a5073ae4b2e81fd0288be36dc7b49d35d45abd8b2e684941a860021521
 - kind: project-relative
   target: antigravity
   value: .agents/skills/review-docs/apm.yml

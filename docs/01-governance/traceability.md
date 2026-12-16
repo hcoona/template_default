@@ -93,7 +93,13 @@ For automated checks, capture the relevant source, configuration, dependencies,
 model inputs and toolchain versions or their digests.
 
 The [eng coverage map](../../eng/docs/README.md#current-work) links each
-guarantee to its checks and remaining gaps. When an input changes,
-reassess the evidence and rerun affected checks before claiming coverage.
-Distinguish failures, skips and inconclusive results. Keep reproducible
-cases and useful counterexamples with the responsible owner.
+guarantee to an implementation, a regression test and acceptance cases.
+Check the [test limits](../../eng/tests/README.md) before relying on a run. For
+[original inputs](../../verification/README.md#original-input-protection),
+follow the action to a hook test and the submitted change to a review
+of the actual diff. A passing hook test cannot establish attribution.
+
+When an input changes, reassess the evidence and rerun affected checks
+before claiming coverage. Distinguish failures, skips and inconclusive
+results. Keep reproducible cases and useful counterexamples with the
+responsible owner.

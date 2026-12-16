@@ -21,11 +21,15 @@ material question open.
   that conflict or require separate maintenance. A short linked reminder
   at the point of use can help the reader.
 - For disputed intent, check the exact passage and speaker. Separate
-  questions, proposals and acceptance. For changes to original inputs,
-  check for altered meaning or lost qualifications. Leave originals intact.
-- Trace a claimed guarantee to what the cited evidence actually exercises.
-  Distinguish an agreed requirement, a model property, an experiment and
-  behavior verified in the shipped tool.
+  questions, proposals and acceptance. Leave original inputs intact.
+- When originals change, apply the repository's review rules to both
+  sides of the full diff. Look for edits mixed with appends, lost paths
+  and changed meaning or qualifications. Follow moved citations to the
+  same passage and speaker. Report any missing review or confirmation.
+- For a claimed guarantee, follow a concrete failure from the requirement
+  to the implementation and the check that would catch it. Distinguish
+  an accepted requirement, a model property, a probe and behavior observed
+  in the shipped tool. Flag evidence that no longer covers the change.
 
 Return findings in order of impact. Cite each affected location and the
 evidence, explain the reader's likely mistake and suggest the smallest

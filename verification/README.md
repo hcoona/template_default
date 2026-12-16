@@ -44,17 +44,31 @@ establish which effects a hook observes. It takes the source and
 meaning assessment (`supported`), reviewer independence and evidence
 authority as inputs. With no input changes or move claims, `Satisfied`
 has no input-specific review obligations. The [PR model](#input-protocol)
-still requires ordinary review. Test actual path
-handling, attribution and reviewer judgment with the [acceptance cases](../docs/06-acceptance/original-inputs.md).
+still requires ordinary review.
+
+Check `AgentBoundary` against [hook behavior](#agent-hooks) and
+[submission effects](#temporary-writes). For `ExactChanges`, `ReviewOutcome`
+and `ReviewedMove`, follow the [Git comparison](../docs/04-contracts/original-inputs.md#comparison)
+and examine the [review evidence](../docs/04-contracts/original-inputs.md#review-evidence).
+Use the [acceptance cases](../docs/06-acceptance/original-inputs.md)
+to exercise the decisions and the [documentation review examples](../review-docs/tests/README.md)
+to check whether a reviewer catches an edit described as an append or
+a citation that changed speakers during a move.
 
 ### Agent hooks
 
 Run `mise exec -- uv run --locked pytest verification/test_protect_inputs.py verification/test_apm.py`.
-The [event tests](test_protect_inputs.py) use synthetic paths and tool
-arguments. They check the host-specific decisions, path aliases, mixed
-patches, directory removals, moves and preservation of a partial
-selection. The [installation test](test_apm.py) checks the deployed
-tool filters and commands after a frozen install.
+The [event tests](test_protect_inputs.py) exercise [`check`](../scripts/protect_inputs.py)
+with synthetic paths and tool arguments. They check host-specific
+decisions, path aliases, mixed patches, directory removals and moves.
+For `ExactMove`, `test_preserve_selection_and_reject_overwrite` checks
+that `unsafe_rename` rejects an occupied destination and the staged
+and unstaged contents survive. A permitted operation still needs a
+[comparison of the stored files](../docs/04-contracts/original-inputs.md#move-mapping).
+
+The [installation test](test_apm.py) checks the deployed
+tool filters and commands from the [hook declaration](../protect-inputs/src/protect-inputs/.apm/hooks/originals.json)
+after a frozen install.
 
 For a client check, use [agent setup](../docs/02-architecture/apm-packages.md#agent-setup)
 in a disposable checkout. Use a local model fixture to request edits
