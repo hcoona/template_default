@@ -107,6 +107,26 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
         }
     }
 
+    // An incorrectly cased registration can still refer to the queried
+    // directory. Never fall back past it. A distinct sibling on a
+    // case-sensitive filesystem does not establish that boundary.
+    private Diagnostic? BoundaryMismatch(Registrations catalog, RepoPath directory, Scope? owner)
+    {
+        foreach (var ancestor in directory.Ancestors().TakeWhile(p => p != owner?.Root))
+        {
+            foreach (var scope in catalog.RootsIgnoringCase[ancestor.Value])
+            {
+                var resolved = paths.Resolve(scope.Root);
+                if (resolved.Path == ancestor)
+                {
+                    return resolved.ForRegistration(scope.Root).Error;
+                }
+            }
+        }
+
+        return null;
+    }
+
     public Local ReadLocal(Registrations catalog, string argument)
     {
         var query = paths.Query(caller, argument);
@@ -118,8 +138,17 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
 
         var directory = query.Container;
         var owner = catalog.Boundary(directory);
-        var suite = owner == null || file.Role is FileRole.Configuration or FileRole.Deployment
-            ? null : paths.DirectoryAt(owner.Root.Suite);
+        Location? suite = null;
+        if (file.Role is FileRole.Ordinary or FileRole.Project)
+        {
+            if (BoundaryMismatch(catalog, directory, owner) is { } mismatch)
+            {
+                return new(query, Inspection.Failed(mismatch), null, [], []);
+            }
+
+            suite = owner == null ? null : paths.DirectoryAt(owner.Root.Suite);
+        }
+
         var guidance = new List<string>();
         var gaps = new List<Diagnostic>();
 

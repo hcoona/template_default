@@ -176,6 +176,7 @@ query `Tools` as a control. Its answer must stay unchanged.
 
 | Second registration | Expected observation |
 | --- | --- |
+| Register a child at `Orders/rules` and query `Orders/Rules/data` | If both spellings resolve to the same directory, reject the misspelled registration and withhold the parent. If they are separate directories, only the registered one belongs to the child. |
 | Root `orders`, distinct ID `Rules` | Reject both roots even if the filesystem can store both. Neither lookup supplies an owner. |
 | Root `Rules`, Component ID `ORDERS` | Report both ID claims and withhold both owners. |
 | Root `OrdersExtra`, distinct ID `Rules` | Verification passes. Return the actual path and Component ID for each component. |

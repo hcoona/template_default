@@ -32,7 +32,10 @@ by later `..` segments.
   more files. Keep the [comparison keys](../../verification/README.md#case-collisions)
   separate from the filesystem's resolution of an actual argument.
   Registered roots and project paths must match the on-disk spelling
-  used for ownership, even on a case-insensitive filesystem.
+  used for ownership, even on a case-insensitive filesystem. Use the
+  containing directory's entries to recover spelling after the host
+  resolves a segment. If a misspelled registration resolves to the same
+  directory, it still prevents [fallback to an ancestor](../06-acceptance/first-version.md#case-collisions).
 
 ## Observations at a path
 

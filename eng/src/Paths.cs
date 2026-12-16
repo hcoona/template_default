@@ -85,6 +85,8 @@ internal sealed class Paths(string root, IFiles files)
     private static readonly StringComparison HostComparison = Windows
         ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
+    private readonly Dictionary<RepoPath, HashSet<string>> spellings = [];
+
     private string Absolute(RepoPath path) => Path.Join(root, path.Value);
     private static string Slashes(string s) => Windows ? s.Replace('\\', '/') : s;
 
@@ -168,10 +170,7 @@ internal sealed class Paths(string root, IFiles files)
                 }
 
                 directory = (attributes & FileAttributes.Directory) != 0;
-                if (Windows || OperatingSystem.IsMacOS())
-                {
-                    current = DiskSpelling(current);
-                }
+                current = DiskSpelling(current);
 
                 // Check the directory while it is still on the route. Even
                 // a following ".." cannot cancel an inaccessible segment.
@@ -199,23 +198,25 @@ internal sealed class Paths(string root, IFiles files)
 
     private RepoPath DiskSpelling(RepoPath path)
     {
-        // Do this only after the host accepted the requested spelling.
-        var match = path.Name;
-        foreach (var item in files.Entries(Absolute(path.Parent)))
+        // The filesystem can be case-insensitive even on Linux (for
+        // example, a Windows volume mounted in WSL). Consult the parent
+        // only after the host has resolved the requested spelling.
+        if (!spellings.TryGetValue(path.Parent, out var names))
         {
-            var name = Path.GetFileName(item);
-            if (name == path.Name)
-            {
-                return path;
-            }
-
-            if (name.Equals(path.Name, StringComparison.OrdinalIgnoreCase))
-            {
-                match = name;
-            }
+            names = files.Entries(Absolute(path.Parent))
+                .Select(entry => Path.GetFileName(entry)).ToHashSet(StringComparer.Ordinal);
+            spellings.Add(path.Parent, names);
         }
 
-        return path.Parent.Join(match);
+        var requested = path.Name;
+        if (names.Contains(requested))
+        {
+            return path;
+        }
+
+        var match = names.FirstOrDefault(name => name.Equals(requested, StringComparison.OrdinalIgnoreCase));
+        return match != null ? path.Parent.Join(match)
+            : throw new IOException($"Cannot determine the on-disk spelling of '{path.Value}'.");
     }
 
     public Location DirectoryAt(RepoPath path)

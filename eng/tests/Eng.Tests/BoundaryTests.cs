@@ -56,6 +56,66 @@ public class BoundaryTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task IncorrectlyCasedBoundaryCannotGiveItsFilesToTheParent(bool group)
+    {
+        var ws = new Workspace(ignoreCase: true);
+        ws.Catalog.Components["Orders"] = new("Orders.csproj", [], []);
+        ws.Add("Orders/Orders.csproj", "<Project />");
+        ws.Add("Orders/Rules/tests/README.md", "");
+        ws.MakeDirectory("Orders/Unrelated");
+        ws.Denied.Add("Orders/Unrelated");
+        if (group)
+        {
+            ws.Catalog.Groups["Orders/rules"] = new([], []);
+        }
+        else
+        {
+            ws.Catalog.Components["Orders/rules"] = new("Rules.csproj", [], []);
+            ws.Add("Orders/Rules/Rules.csproj", "<Project />");
+        }
+
+        Assert.AreEqual("failed", (await ws.Run(null)).Status);
+        Assert.AreEqual("Orders", (await ws.Run("Orders")).Context?.Owner?.Id);
+        foreach (var path in new[] { "Orders/Rules", "Orders/rules/tests/README.md", "ORDERS/RULES/tests" })
+        {
+            var result = await ws.Run(path);
+            Assert.AreEqual("failed", result.Status, path);
+            Assert.IsNull(result.Context, path);
+            Assert.AreEqual("prohibited-path", result.Diagnostics.Single().Code, path);
+            Assert.AreEqual("Orders/Rules", result.Diagnostics.Single().Path, path);
+        }
+
+        Assert.AreEqual(1, ws.Scans);
+        Assert.DoesNotContain("Orders/Unrelated", ws.Visits);
+
+        ws.Catalog.Groups.Clear();
+        ws.Catalog.Components.Remove("Orders/rules");
+        ws.Catalog.Components["Orders/Rules"] = new("Rules.csproj", [], []);
+        ws.Add("Orders/Rules/Rules.csproj", "<Project />");
+        var repaired = await ws.Run("ORDERS/rules/TESTS/readme.md");
+        Assert.AreEqual("ok", repaired.Status);
+        Assert.AreEqual("Rules", repaired.Context?.Owner?.Id);
+        Assert.AreEqual("Orders/Rules/tests/README.md", repaired.Context?.Path);
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+    }
+
+    [TestMethod]
+    public async Task CaseSensitiveSiblingsStayDistinct()
+    {
+        var ws = new Workspace();
+        ws.Catalog.Components["Orders"] = new("Orders.csproj", [], []);
+        ws.Catalog.Components["Orders/rules"] = new("Rules.csproj", [], []);
+        ws.Add("Orders/Orders.csproj", "<Project />");
+        ws.Add("Orders/rules/Rules.csproj", "<Project />");
+        ws.Add("Orders/Rules/item", "");
+        Assert.AreEqual("Orders", (await ws.Run("Orders/Rules/item")).Context?.Owner?.Id);
+        Assert.AreEqual("Rules", (await ws.Run("Orders/rules")).Context?.Owner?.Id);
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+    }
+
+    [TestMethod]
     public async Task TypedOwnersCanShareANameAndProjectPath()
     {
         var ws = Example();

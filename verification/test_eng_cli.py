@@ -118,6 +118,36 @@ def test_invalid_name_does_not_abort_the_command(
     assert invoke(assembly, checkout, *SOURCE)["context"]["owner"]["id"] == "Orders"
 
 
+def test_nested_boundary_uses_the_host_filesystem(
+    checkout: Path, assembly: Path
+) -> None:
+    orders = checkout / "Orders"
+    rules = orders / "Rules"
+    rules.mkdir()
+    (rules / "data").touch()
+    declaration = orders / "rules"
+    (checkout / "repoCatalog.pkl").write_text(
+        CATALOG.replace(
+            "components {",
+            'components {\n    ["Orders/rules"] { primaryProject = "Rules.csproj" }',
+        )
+    )
+    query = ("context", "../Rules/data")
+    if declaration.exists():
+        # The host accepted both spellings for the same directory.
+        (rules / "Rules.csproj").write_text("<Project />")
+        result = invoke(assembly, checkout, *query, status="failed")
+        assert "context" not in result
+        assert result["diagnostics"][0]["path"] == "Orders/Rules"
+        invoke(assembly, checkout, *VERIFY, status="failed")
+    else:
+        declaration.mkdir()
+        (declaration / "Rules.csproj").write_text("<Project />")
+        assert invoke(assembly, checkout, *query)["context"]["owner"]["id"] == "Orders"
+        invoke(assembly, checkout, *VERIFY)
+    invoke(assembly, checkout, *SOURCE)
+
+
 def test_working_files_and_index(checkout: Path, assembly: Path) -> None:
     package = checkout / "other directory/package.json"
     package.parent.mkdir()

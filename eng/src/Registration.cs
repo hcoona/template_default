@@ -20,6 +20,7 @@ internal sealed class Registrations
 {
     public IReadOnlyList<Scope> Scopes { get; }
     public ILookup<RepoPath, Registration> Projects { get; }
+    public ILookup<string, Scope> RootsIgnoringCase { get; }
     private readonly ILookup<RepoPath, Scope> roots;
 
     public Registrations(Catalog catalog)
@@ -54,6 +55,7 @@ internal sealed class Registrations
 
         Scopes = scopes;
         roots = scopes.ToLookup(s => s.Root);
+        RootsIgnoringCase = scopes.ToLookup(s => s.Root.Value, StringComparer.OrdinalIgnoreCase);
         Projects = projects.ToLookup(p => p.File);
     }
 

@@ -6,11 +6,11 @@ namespace Eng.Tests;
 
 // Keep the process boundary intact. The table of cases controls what Git,
 // Pkl and the filesystem report without editing the real checkout.
-internal sealed class Workspace : IFiles
+internal sealed class Workspace(bool ignoreCase = false) : IFiles
 {
     private static readonly string Root = Path.Join(Path.GetTempPath(), "example checkout");
-    private readonly Dictionary<string, byte[]> documents = [];
-    private readonly HashSet<string> directories = [];
+    private readonly Dictionary<string, byte[]> documents = new(ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+    private readonly HashSet<string> directories = new(ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     public HashSet<string> Denied { get; } = [];
     public HashSet<string> UnreadableFiles { get; } = [];
     public HashSet<string> Links { get; } = [];

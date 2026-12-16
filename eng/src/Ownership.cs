@@ -23,12 +23,11 @@ internal sealed class Ownership
 
         // Conflicting declarations are still boundaries. Never search again
         // for a healthier ancestor after choosing the deepest root.
-        var roots = catalog.Scopes.ToLookup(s => s.Root.Value, StringComparer.OrdinalIgnoreCase);
         foreach (var child in catalog.Scopes)
         {
             foreach (var ancestor in child.Root.Parent.Ancestors())
             {
-                foreach (var parent in roots[ancestor.Value])
+                foreach (var parent in catalog.RootsIgnoringCase[ancestor.Value])
                 {
                     if (parent.Root.Suite.Contains(child.Root, StringComparison.OrdinalIgnoreCase))
                     {
