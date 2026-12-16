@@ -93,9 +93,11 @@ claims. Keep distinct spellings for collision checks.
 Inspect the current file at each path through the boundary above.
 Use [project inspection](project-inspection.md) to distinguish a project,
 a configuration or deployment, and an unresolved file. An index entry
-can survive deletion or contain older bytes. A present unresolved file
-stays in the observed set. Keep unexamined paths separate from confirmed
-absences.
+can survive deletion or contain older bytes. An inaccessible ancestor
+can prevent observation even when Git skips the directory by design.
+If the path resolves to a file and reading its contents fails, the file
+is present and unresolved. That read failure alone leaves enumeration
+complete.
 
 ## Completeness
 

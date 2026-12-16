@@ -12,6 +12,7 @@ internal sealed class Workspace : IFiles
     private readonly Dictionary<string, byte[]> documents = [];
     private readonly HashSet<string> directories = [];
     public HashSet<string> Denied { get; } = [];
+    public HashSet<string> UnreadableFiles { get; } = [];
     public HashSet<string> Links { get; } = [];
     public List<string> Visits { get; } = [];
     public int Exports { get; private set; }
@@ -91,7 +92,11 @@ internal sealed class Workspace : IFiles
         return documents.ContainsKey(name) ? FileAttributes.Normal : throw new FileNotFoundException(name);
     }
 
-    public byte[] Read(string path) => documents[Visit(path)];
+    public byte[] Read(string path)
+    {
+        var name = Visit(path);
+        return UnreadableFiles.Contains(name) ? throw new UnauthorizedAccessException(name) : documents[name];
+    }
 
     public IEnumerable<string> Entries(string directory)
     {

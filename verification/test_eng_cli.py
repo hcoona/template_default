@@ -192,3 +192,35 @@ def test_partial_inventory(checkout: Path, assembly: Path) -> None:
         assert any("restricted" in d["message"] for d in result["diagnostics"])
     finally:
         restricted.chmod(0o700)
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or os.geteuid() == 0, reason="Requires POSIX permissions"
+)
+def test_ignored_registration_still_affects_coverage(
+    checkout: Path, assembly: Path
+) -> None:
+    # Git intentionally skips generated/. Only the direct check of the
+    # registered helper can establish whether its path is observable.
+    (checkout / "repoCatalog.pkl").write_text(
+        CATALOG.replace(
+            '"generated/Helper.csproj"', '"generated/Helper.csproj"; "Gone.csproj"'
+        )
+    )
+    helper = checkout / "Orders/generated/Helper.csproj"
+    for blocked in (helper.parent, helper):
+        mode = blocked.stat().st_mode
+        blocked.chmod(0)
+        try:
+            result = invoke(assembly, checkout, *VERIFY, status="incomplete")
+            issues = {(d["code"], d["path"]) for d in result["diagnostics"]}
+            assert ("read-failed", blocked.relative_to(checkout).as_posix()) in issues
+            assert (("missing-path", "Orders/Gone.csproj") in issues) == (
+                blocked == helper
+            )
+            assert any(code == "incomplete-scan" for code, _ in issues) == (
+                blocked == helper.parent
+            )
+            invoke(assembly, checkout, *SOURCE)
+        finally:
+            blocked.chmod(mode)

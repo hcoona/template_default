@@ -109,7 +109,9 @@ Use `code` and `path` for programmatic handling. Use `message` for the
 specific observation, expected condition and cause when known. Include
 `relatedPaths` for competing declarations and name the typed owners in
 the explanation. For a rejected argument outside the checkout, identify
-the failing segment in the message. Omit `path` when there is no valid
+the failing segment in the message. For a missing registration target,
+use the full registered path in `path` and include a missing ancestor in
+`relatedPaths` when it prevented resolution. Omit `path` when there is no valid
 repository location. Consumers need no particular ordering of findings.
 
 | Condition | Codes |

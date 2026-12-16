@@ -15,6 +15,7 @@ mise exec -- uv run --locked pytest verification/test_eng_cli.py verification/te
 | --- | --- |
 | ENG-001 and ENG-002 | [ProtocolTests](Eng.Tests/ProtocolTests.cs) runs the 1,440 combinations from [CheckProtocol](../verification/CheckProtocol.tla) and 18 local variants from [CheckLocal](../verification/CheckLocal.tla) with controlled inputs. The independent-use variant supplies an authored skill beside a deployed manifest. |
 | Ownership and inspection | [BoundaryTests](Eng.Tests/BoundaryTests.cs) checks nested scopes, suites and guidance. [ReaderTests](Eng.Tests/ReaderTests.cs) exercises malformed exports, project declarations and configuration. |
+| Checkout inventory | [InventoryTests](Eng.Tests/InventoryTests.cs) exercises all 60 [CheckInventory](../verification/CheckInventory.tla) inputs, distinguishing failures to resolve a path from failures to read a present file. |
 | Command completion | [CompletionTests](Eng.Tests/CompletionTests.cs) controls the order of stream completion and evaluator exit. [Direct CLI tests](../../verification/test_eng_cli.py) run Git and Pkl in temporary worktrees, including index changes, links and incomplete scans. |
 | ENG-003 and ENG-004 | [Delivery tests](../../verification/test_eng_delivery.py) compare [two installations](../verification/README.md#execution-probe) and exercise checkout selection. |
 

@@ -179,7 +179,6 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
         }
 
         CollectNames(git.Output, candidates, problems);
-        var enumerated = problems.Count == 0;
         foreach (var scope in catalog.Scopes)
         {
             var owner = paths.DirectoryAt(scope.Root).ForRegistration(scope.Root);
@@ -200,6 +199,13 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
         foreach (var path in candidates)
         {
             var file = paths.Resolve(path);
+            // A failed path lookup cannot establish presence. A failure to
+            // read a file after resolving its path still proves it exists.
+            if (file.Error is { Code: "read-failed" } gap)
+            {
+                problems.Add(new("incomplete-scan", "Cannot establish which project files are present.", gap.Path));
+            }
+
             var registered = catalog.Projects.Contains(path);
             if (file.Missing && !registered)
             {
@@ -209,6 +215,7 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
             inspected[path] = Inspect(registered ? file.ForRegistration(path) : file, registered);
         }
 
+        var enumerated = !problems.Any(p => p.Code == "incomplete-scan");
         return new(inspected, problems.ToArray(), enumerated);
     }
 

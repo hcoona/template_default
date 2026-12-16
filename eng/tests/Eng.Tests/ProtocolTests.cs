@@ -31,7 +31,7 @@ public class ProtocolTests
 
         if (peer == "unknown")
         {
-            ws.Denied.Add(Other);
+            ws.UnreadableFiles.Add(Other);
         }
 
         if (helper == "configuration")
@@ -43,7 +43,7 @@ public class ProtocolTests
             ws.Add(Helper, helper == "misplaced" ? """<Project Sdk="MSTest.Sdk/4.5.3" />""" : "<Project />");
             if (helper == "unresolved")
             {
-                ws.Denied.Add(Helper);
+                ws.UnreadableFiles.Add(Helper);
             }
         }
 
@@ -110,6 +110,10 @@ public class ProtocolTests
                 bool Has(string code, string path) => result.Diagnostics.Any(d => d.Code == code && d.Path == path);
                 Assert.AreEqual(!scan, Has("incomplete-scan", "Restricted"), scenario);
                 Assert.AreEqual(scan && peer == "missing", Has("missing-path", Other), scenario);
+                Assert.AreEqual(peer == "unknown", Has("read-failed", Other), scenario);
+                Assert.AreEqual(helper == "unresolved", Has("read-failed", Helper), scenario);
+                Assert.AreEqual(peer == "collision", Has("identity-conflict", "Orders"), scenario);
+                Assert.AreEqual(peer == "collision", Has("identity-conflict", "Client"), scenario);
                 Assert.AreEqual(helper == "unregistered", Has("unregistered-project", Helper), scenario);
                 Assert.AreEqual(helper == "misplaced", Has("misplaced-project", Helper), scenario);
                 Assert.AreEqual(suite == "linked", Has("prohibited-path", Suite), scenario);

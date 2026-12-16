@@ -266,6 +266,8 @@ the files nor the index change. Compare the [Git observations](../../verificatio
 | Stage configuration, then add a package name and export without staging again | Inspect the working file and report the project. Reverse the edits and expect configuration. |
 | Delete a tracked, registered helper without staging | A complete scan reports the missing file even when Git still lists its name. |
 | Ignore an untracked helper, then register it explicitly | The implicit scan omits it. The registration requires a direct check. A present project can satisfy it. Removing the file now fails verification. |
+| Ignore the registered helper's parent, deny access to that directory and remove a second registered file | Incomplete scan. Withhold missing files. Restore directory access but deny reading only the helper. Report the read error and the second file's absence. |
+| Delete the directory containing two registered helpers | Report both missing project paths with the missing directory as a related path. |
 | Force-add a named package under an ignored directory | Inspect it independently of ignore rules, including on a later commit. |
 | Keep one confirmed omission, delete another registered file and deny enumeration of a third directory | Report the known omission and the scan gap. Withhold missing-file conclusions until enumeration succeeds. An unrelated context query still works. |
 | Replace the parent of a tracked project with a link to an outside directory containing the same filename | Reject the route. Never read the outside project or count the index entry as proof of presence. |

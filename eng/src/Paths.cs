@@ -39,14 +39,30 @@ internal sealed record Location(RepoPath Path, bool Directory, Diagnostic? Error
 
     // A caller may use any spelling the filesystem accepts. A catalog key
     // must also work for the exact, portable paths used by ownership.
-    public Location ForRegistration(RepoPath declared) =>
-        Error == null && Path != declared
-            ? this with
+    public Location ForRegistration(RepoPath declared)
+    {
+        if (Path == declared)
+        {
+            return this;
+        }
+
+        if (Missing)
+        {
+            // The same absent directory can account for multiple missing
+            // registrations. Preserve both the claim and the failing segment.
+            return this with
             {
-                Error = new("prohibited-path", $"Registration '{declared.Value}' must use the on-disk spelling '{Path.Value}'.",
-                    Path.Value, [declared.Value]),
-            }
-            : this;
+                Error = new("missing-path", $"Registered path '{declared.Value}' is absent. {Error!.Message}",
+                    declared.Value, [Path.Value]),
+            };
+        }
+
+        return Error != null ? this : this with
+        {
+            Error = new("prohibited-path", $"Registration '{declared.Value}' must use the on-disk spelling '{Path.Value}'.",
+                Path.Value, [declared.Value]),
+        };
+    }
 }
 
 internal interface IFiles
