@@ -68,8 +68,7 @@ Authored ==
                        \cup (IF obstruction = {Docs} THEN {} ELSE {Docs})
     ELSE {<<>>}
 Snapshot ==
-    [complete |-> TRUE, covered |-> TRUE, scopes |-> Scopes, tests |-> suites,
-     disputed |-> {},
+    [complete |-> TRUE, scopes |-> Scopes, tests |-> suites,
      blocked |-> obstruction \cup Absent \cup {Append(d, "case") : d \in Absent},
      authored |-> Authored,
      readmes |-> IF hasReadmes THEN suites ELSE {}]
@@ -90,7 +89,6 @@ NearestOwner ==
         IF UnresolvedChild THEN Answer = NoLookup
         ELSE /\ Answer.owners = {Expected}
              /\ Answer.tests = {query.root} \cap suites
-             /\ Answer.warning = (child # "valid")
 InheritedGuidance ==
     ~Unavailable /\ ~UnresolvedChild =>
         /\ Answer.instructions = IF localRules THEN query.guides ELSE << <<>> >>

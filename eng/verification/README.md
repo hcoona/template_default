@@ -16,7 +16,7 @@ is represented by its owner's directory.
 | Property | Deliberate error the check must catch |
 | --- | --- |
 | `BlockedPaths` withholds the answer for an unavailable path. | [CheckLeafOnly](CheckLeafOnly.cfg) overlooks a blocked ancestor. [DropVisited](DropVisited.cfg) loses a blocked directory when simplifying `..`. |
-| `NearestOwner` checks the local owner, test root and warning. | [SkipInvalidChild](SkipInvalidChild.cfg) drops a broken or disputed child before locating the boundary. |
+| `NearestOwner` checks the local owner and test root. | [SkipInvalidChild](SkipInvalidChild.cfg) drops a broken or disputed child before locating the boundary. |
 | `InheritedGuidance` checks instruction order and the applicable suite README. | [ReverseGuidance](ReverseGuidance.cfg) puts child rules first. [AlwaysShowReadme](AlwaysShowReadme.cfg) adds suite guidance to source queries. |
 
 The [configuration](CheckPaths.cfg) combines 12 queries, three child
@@ -72,22 +72,21 @@ check the same rules starting from catalog files.
 
 ## Test locations
 
-[CheckTestLocations](CheckTestLocations.tla) feeds [location findings](../docs/03-requirements/first-version.md#test-locations)
-into the same verification and lookup rules as the path queries.
-An orphan is a suite without a direct owner. An unresolved directory
-prevents a complete verdict without adding a suite.
+[CheckTestLocations](CheckTestLocations.tla) checks [local test roots](../docs/03-requirements/first-version.md#test-locations)
+independently of the files inside them. The same `Support.csproj` can
+describe a helper or explicitly declare a test project.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
-| `ExactLocations` separates local, orphaned and unresolved test locations. | [EveryDirectory](EveryDirectory.cfg) promotes data directories. [RequireRunner](RequireRunner.cfg) misses a manual suite. |
-| `TestVerdict` checks verification and warnings for unaffected owners. | [DropUncertainty](DropUncertainty.cfg) accepts an unexplained test signal. [BlockDescendants](BlockDescendants.cfg) hides a separately registered child beneath the disputed directory. |
-| `TestLookup` checks queries at the directory itself. | [BorrowAncestor](BorrowAncestor.cfg) assigns a disputed suite to an enclosing project. |
+| `ExactLocations` checks direct test roots and the declaration lookup. | [EveryDirectory](EveryDirectory.cfg) promotes data directories. [RequireRunner](RequireRunner.cfg) misses a manual suite. [AcceptMisplaced](AcceptMisplaced.cfg) accepts a misplaced test project. |
+| `TestVerdict` compares verification with explicit declarations. | [GuessFromName](GuessFromName.cfg) treats a filename as a test declaration. |
+| `OrdinaryPaths` checks the named file, sibling data and a nested project. | [HideSiblings](HideSiblings.cfg) blocks a query because of a nearby filename. |
 
-The [configuration](CheckTestLocations.cfg) varies six locations, three
-signals, three child registrations (valid, invalid or absent) and the
-independent discovery verdict. This gives `6 × 3 × 3 × 2 = 108` states.
-The inputs assume the signals have been identified. Check real files
-with the [placement cases](../docs/06-acceptance/first-version.md#test-locations).
+The [configuration](CheckTestLocations.cfg) varies six locations,
+five contents, three child registrations (valid, invalid or absent) and
+the independent discovery verdict. This gives `6 × 5 × 3 × 2 = 180`
+states. The model assumes native declarations have been recognized.
+Check real files with the [placement cases](../docs/06-acceptance/first-version.md#test-locations).
 
 ## Candidate evidence
 
@@ -159,7 +158,7 @@ determine the proposed [lookup outcomes](../docs/03-requirements/first-version.m
 | [ENG-001](../docs/03-requirements/first-version.md#eng-001) | `NoFalseOwner` requires a unique root, a resolved identity and a single claim on that identity. | [MatchPathAsId](MatchPathAsId.cfg) lets a project named Checkout claim a group test based on the directory name. |
 | [ENG-002](../docs/03-requirements/first-version.md#eng-002) | `VerificationMatchesRules` compares the verdict with the registration and test facts. | [PerRootConflicts](PerRootConflicts.cfg) misses IDs shared across roots. [IgnoreMissingEntry](IgnoreMissingEntry.cfg) accepts an unresolved entry. [RequireTests](RequireTests.cfg) rejects an owner with no suite. |
 | [Paired lookups](../docs/06-acceptance/first-version.md#eng-001) | `PairedLookups` requires each unambiguous owner to remain discoverable, with or without tests, even when verification fails elsewhere. | [HideTestRoots](HideTestRoots.cfg) omits a suite. [RejectOnMissingEntry](RejectOnMissingEntry.cfg) hides a valid owner when another entry is missing. |
-| [Local answer and checkout verdict](../docs/06-acceptance/first-version.md#local-answer-and-checkout-verdict) | `WarningsMatch` requires a warning exactly when a valid owner can be returned and the checkout fails verification. | [OmitOrphanWarning](OmitOrphanWarning.cfg) ignores a test root with no owner. |
+| [Local answer and checkout verdict](../docs/06-acceptance/first-version.md#local-answer-and-checkout-verdict) | `LocalAnswer` depends on identity claims and the requested test root. | [RequireCleanScan](RequireCleanScan.cfg) refuses a valid answer when discovery fails elsewhere. |
 
 ### Coverage
 
@@ -170,7 +169,8 @@ a project can share a name, but two registrations cannot share a root.
 Three test directories can appear independently. Checking both values
 of `complete` and `covered` gives `10 × 10 × 2 × 8 × 2 × 2 = 6,400` states.
 
-A test root represents every suite immediately under an owner's `tests/`.
+A test root represents a recognized suite location. A directory named
+`tests` outside an owner supplies no such fact by itself.
 The [group model](../../verification/README.md#project-groups) covers
 direct membership and participants. The [path model](#path-queries)
 selects a boundary for this ownership check. Resolving native names,

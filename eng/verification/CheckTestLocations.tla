@@ -8,20 +8,21 @@ Assets == <<"Checkout", "Orders", "src">>
 Fixture == <<"Checkout", "Orders", "tests", "inputs">>
 Outside == <<"Unowned">>
 Bases == {Group, Parent, Child, Assets, Fixture, Outside}
+Contents == {"data", "python", "typescript", "helper", "explicit"}
 
-VARIABLES base, signal, child, covered
+VARIABLES base, content, child, covered
 Init ==
-    /\ base = Parent /\ signal = "selected"
+    /\ base = Parent /\ content = "explicit"
     /\ child = "valid" /\ covered = TRUE
 Next ==
     \/ /\ base' \in Bases
-       /\ UNCHANGED <<signal, child, covered>>
-    \/ /\ signal' \in {"selected", "possible", "none"}
+       /\ UNCHANGED <<content, child, covered>>
+    \/ /\ content' \in Contents
        /\ UNCHANGED <<base, child, covered>>
     \/ /\ child' \in {"valid", "invalid", "absent"}
-       /\ UNCHANGED <<base, signal, covered>>
+       /\ UNCHANGED <<base, content, covered>>
     \/ /\ covered' = ~covered
-       /\ UNCHANGED <<base, signal, child>>
+       /\ UNCHANGED <<base, content, child>>
 
 Checkout == [root |-> Group, kind |-> "group", id |-> "Checkout"]
 Member(root, id) == [root |-> root, kind |-> "project", id |-> id, group |-> Group]
@@ -30,43 +31,52 @@ Rules == Member(Child, IF child = "valid" THEN "Rules" ELSE "")
 Nested == Member(Assets \o <<"tests", "Nested">>, "Nested")
 Scopes == {Checkout, Orders, Nested} \cup (IF child = "absent" THEN {} ELSE {Rules})
 
-\* Orders always has tests. Vary a second directory or its own contents.
-Observations == [p \in {Parent, base} |-> IF p = base THEN signal ELSE "none"]
-Report == TestLocations(Scopes, Observations)
-Before == [scopes |-> Scopes, complete |-> TRUE, covered |-> covered,
-           tests |-> {}, blocked |-> {}, disputed |-> {}, authored |-> {}, readmes |-> {}]
-Snapshot == WithTestLocations(Before, Report)
-Query(path) == Lookup(Snapshot, [path |-> path, via |-> {}, isDir |-> TRUE])
+\* Change the contents of the directory without changing its owner.
+Suite == Append(base, "tests")
+Name == CASE content = "data" -> "data.json"
+          [] content = "python" -> "test_headers.py"
+          [] content = "typescript" -> "price.spec.ts"
+          [] OTHER -> "Support.csproj"
+File == Append(Suite, Name)
+Native == content \in {"helper", "explicit"}
+Files == IF Native THEN {File} ELSE {}
+Root == Boundary(Scopes, Suite)
+Claim == [path |-> File, owner |-> Root, isEntry |-> FALSE]
+Claims == IF Native /\ Root # <<>> THEN {Claim} ELSE {}
+Scan == Discovery(TRUE, Files, Claims, [p \in Files |-> "project"], [p \in Files |-> Root])
+Confirmed == IF content = "explicit" THEN {File} ELSE {}
+Report == CheckPlacement(Scan, Scopes, Confirmed)
+Suites == LocalSuites(Scopes, {Parent, base})
+Snapshot == [scopes |-> Scopes, complete |-> TRUE, tests |-> Suites,
+             blocked |-> {}, authored |-> {}, readmes |-> {}]
+Query(path) == Lookup(Snapshot, [path |-> path, via |-> {}, isDir |-> FALSE])
 
 Direct == base \in {Group, Parent} \/ (base = Child /\ child # "absent")
-Unplaced == ~Direct /\ base # Fixture
-Problem == Unplaced /\ signal # "none"
-ExpectedPass == covered /\ child # "invalid" /\ ~Problem
+Misplaced == content = "explicit" /\ ~Direct /\ base # Fixture
+ExpectedPass == covered /\ child # "invalid" /\ ~Misplaced /\ ~(Native /\ base = Outside)
 
 ExactLocations ==
-    /\ Report.local = IF Direct THEN {Parent, base} ELSE {Parent}
-    /\ Report.orphan = IF Unplaced /\ signal = "selected" THEN {base} ELSE {}
-    /\ Report.unresolved = IF Unplaced /\ signal = "possible" THEN {base} ELSE {}
+    /\ Suites = IF Direct THEN {Parent, base} ELSE {Parent}
+    /\ Report.misplaced = IF Misplaced THEN {File} ELSE {}
+    /\ Registration(Files, Claims, Report, File) = IF Misplaced THEN {} ELSE Claims
 
 TestVerdict ==
-    /\ Passes(TRUE, Scopes, Snapshot.tests, Snapshot.covered) = ExpectedPass
-    /\ Query(Parent).owners = {Orders}
-    /\ Query(Parent).warning = ~ExpectedPass
-    /\ Query(Nested.root).owners = {Nested}
-    /\ Query(Nested.root).warning = ~ExpectedPass
+    Passes(TRUE, Scopes, Suites, covered /\ AccountedFor(Report)) = ExpectedPass
 
-TestLookup ==
-    LET answer == Query(Append(base, "tests"))
-    IN CASE Problem \/ base = Outside \/ (base = Child /\ child = "invalid")
-                -> answer = NoLookup
-         [] base = Group -> answer.owners = {Checkout}
-         [] base = Child /\ child = "valid" -> answer.owners = {Rules}
-         [] OTHER -> answer.owners = {Orders}
+OrdinaryPaths ==
+    LET sibling == Query(Append(Suite, "data.json"))
+    IN  /\ Query(Append(Nested.root, "note.md")).owners = {Nested}
+        /\ ~Native => Query(File) = sibling
+        /\ CASE base = Outside \/ (base = Child /\ child = "invalid") -> sibling = NoLookup
+             [] base = Group -> sibling.owners = {Checkout}
+             [] base = Child /\ child = "valid" -> sibling.owners = {Rules}
+             [] OTHER -> sibling.owners = {Orders}
 
-EveryDirectory(ss, p, hint) == IF p \in RegisteredRoots(ss) THEN "local" ELSE "orphan"
-RequireRunner(ss, p, hint) == IF hint = "selected" THEN "local" ELSE "ordinary"
-DropUncertainty == [TestLocations(Scopes, Observations) EXCEPT !.unresolved = {}]
-BorrowAncestor(root, dir, disputes) == FALSE
-BlockDescendants(root, dir, disputes) ==
-    \E p \in disputes : Append(p, "tests") \in Prefixes(dir)
+EveryDirectory(ss, dirs) == dirs
+RequireRunner(ss, dirs) == IF content = "explicit" THEN RegisteredRoots(ss) \cap dirs ELSE {}
+GuessFromName == IF content \in {"explicit", "python", "typescript"} THEN {File} ELSE {}
+AcceptMisplaced(ss, tests) == {}
+HideSiblings(path) ==
+    IF content = "python" /\ Suite \in Prefixes(path) THEN NoLookup
+    ELSE Lookup(Snapshot, [path |-> path, via |-> {}, isDir |-> FALSE])
 =============================================================================

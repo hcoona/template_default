@@ -49,7 +49,7 @@ query and reset the example between variations.
 | Add `Orders/tests/AGENTS.md` and query that directory | Include its instructions last and the parent's suite README. The child queries stay unchanged. |
 | Query `OrdersExtra/note.md`, `Orders/tests-old/note.md` and `Orders/src/tests/data` | The first belongs to the group, the others to the parent. None is in a local suite. |
 | Remove the parent's suite | Parent source has no test root. The child retains its own. Looking up the removed path fails. |
-| Remove the child's primary file or create competing registrations at its root | Child source and tests have no resolved owner. The parent keeps its own answer with a warning. |
+| Remove the child's primary file or create competing registrations at its root | Child source and tests have no resolved owner. The parent's own answer stays unchanged. |
 | Query `orders` with only `Orders` present | If the filesystem resolves it, report the actual spelling. Otherwise fail. With both roots registered, reject the collision on either host. |
 
 For the following cases check an ordinary parent source path as a
@@ -61,22 +61,23 @@ commands and ensure no lookup borrows the target's instructions.
 | Point `Orders/alias` at `Rules`, then at an outside directory. Put `note.md` in each target. Query `Orders/alias/note.md` and `Orders/alias/../src/Order.cs`. | Reject both at the alias. Verification still passes. The real child path remains usable. |
 | Query a dangling link, a link cycle, a missing file or a path leaving the checkout and returning | Terminate without an owner or guidance. Identify the failing component. |
 | Replace the child's registered root, an intermediate directory of its entry or the entry itself with a link to a valid copy outside the checkout | Verification fails at the affected registration. Neither the target nor the parent can supply the child's identity. |
-| Replace `Orders/tests` with a link to the child's suite | Verification fails. No test lookup through the link succeeds. Parent source still has an owner with a warning and no usable test root. |
+| Replace `Orders/tests` with a link to the child's suite | Verification fails. No lookup through the link succeeds. Parent source retains its owner and reports the unusable test root. |
 | Replace only the child's `AGENTS.md` or `tests/README.md` with a link | Identify the unavailable guidance on an affected query. Project verification and the parent's lookup stay unchanged. |
 
 ### Local answer and checkout verdict
 
-Run both lookups above and `eng verify projects` on the same checkout.
-Start each row from the original example. Check the warning separately
-from the lookup result and the verification verdict.
+Compare both `review-adr` lookups with `eng verify projects` on the same
+checkout. Start each row from the original example. Repeat the lookups
+without a prior verification result or access to an unrelated subtree
+containing no registered claims. The local answers must agree.
 
 | Variation | Both `review-adr` lookups | Project verification |
 | --- | --- | --- |
-| No changes | Return the owner and test root without a warning. | Pass. |
-| Remove the registered `review-docs` manifest, keeping its registration | Return the same answer and warn about the missing entry. | Fail and identify the missing entry. |
-| Keep the `review-docs` manifest readable but remove its required name | Return the same answer and warn about the invalid declaration. | Fail and identify the missing name. |
-| Add `Unowned/tests/test_example.py` | Return the same answer and warn about the unresolved location. Querying the suspected suite itself must fail. | Fail and identify the path and filename signal. |
-| Add an unexplained `review-adr/Client/package.json` | Retain the known owner with a warning. A direct lookup of the new manifest reports the gap without naming an owner. | Fail and identify the nested manifest. |
+| No changes | Return the owner and test root. | Pass. |
+| Remove the registered `review-docs` manifest, keeping its registration | Unchanged. | Fail and identify the missing entry. |
+| Keep the `review-docs` manifest readable but remove its required name | Unchanged. | Fail and identify the missing name. |
+| Add `Unowned/tests/test_example.py` | Unchanged. Querying the file itself finds no registered owner. | Pass. Review any actual suite against its requirement. |
+| Add an unregistered named package at `review-adr/Client/package.json` | Unchanged. A direct lookup of the new manifest reports the gap without naming an owner. | Fail and identify the nested manifest. |
 | Give `review-docs` the native ID `review-adr` | Fail without an owner because the ID is ambiguous. | Fail and identify both claims. |
 | A read error leaves the second project's ID unknown | Fail without an owner because the second claim cannot be ruled out. | Fail and identify the unreadable input. |
 
@@ -95,7 +96,7 @@ Run `eng verify projects` for [repository verification](../03-requirements/first
 | Declare the same native ID in two groups | Report both owners, even when each has a distinct test directory. |
 | Add two project roots that differ only in case | Report the potential filesystem collision. |
 | Remove the registered file, leaving a helper project | Report the missing entry. The helper cannot replace it. |
-| Select `Unowned/tests` explicitly in pytest `testpaths` with `test_example.py` present | Report the unowned suite. |
+| Select `Unowned/tests` explicitly in pytest `testpaths` with `test_example.py` present | The search setting grants no ownership and requires no registration. |
 
 Compare the [catalog cases](../../../docs/06-acceptance/project-groups.md#group-005)
 including scoped names and Python normalization.
@@ -118,17 +119,17 @@ the parent's source, then query its test directory and the README.
 Check [placement](../03-requirements/first-version.md#test-locations) on
 the [nested checkout](#path-boundaries). Run verification and query both
 the affected location and an unrelated valid source file. For each failure
-the unrelated answer must retain its owner with a warning. Keep the
+the unrelated answer must remain unchanged. Keep the
 checkout unchanged, including any files a runner would create.
 
 | Variation | Expected observation |
 | --- | --- |
 | Keep only a manual checklist under `Orders/tests/` | The directory remains local. No executable test or native test project is required. |
 | Add `Orders/src/tests/data.json` or `Unowned/tests/data.json` | Neither creates a suite. The first file remains ordinary project data. The second acquires no owner. |
-| Register a separate child at `Orders/src/tests/Nested`. Add `test_example.py` next to the child directory. | Report the disputed location. The child's own source lookup still succeeds with a warning. |
+| Register a separate child at `Orders/src/tests/Nested`. Add `test_example.py` next to the child directory. | The file belongs to `Orders`. The child keeps its own source. |
 | Put a copy of `test_example.py` under `Orders/tests/fixtures/tests/` | No second root. The outer suite keeps its owner. A native project file alongside the copy still needs independent discovery. |
-| Put `test_example.py` under `Orders/Extra/tests/`, then point pytest `testpaths` there | First report an unresolved location, then an orphan. Both fail without borrowing `Orders`. Move the suite into `Orders/tests/` and update the selection. Both commands now agree on the owner. |
-| Repeat with `price.spec.ts` alone, then with a native project declaring `MSTest.Sdk` instead | The filename leaves placement unresolved. The explicit test project identifies an orphan and independently requires registration. |
+| Put `data.json` under `Orders/Extra/tests/`. Add `test_headers.py` containing only constants, then `price.spec.ts` and a pytest search path. | All three files belong to `Orders`. The extra directory never becomes its local test root. No change to verification. |
+| Register `Orders/Extra/tests/Support.csproj` as an additional project. Switch from a helper to an explicit `MSTest.Sdk` project. | The helper passes. The explicit test project fails placement and its direct lookup fails. Sibling data keeps its owner. Move the project to `Orders/tests/Support/` and update its registration to pass. |
 | Remove the `Rules` primary file while keeping its registration and tests | Report the invalid child. Its suite is still at a recognized boundary. Do not report a second orphan or fall back to the parent. |
 | Give a test module an observable import side effect | Discovery causes no side effect. Compare the [collection experiment](../../verification/native-discovery.md#test-collection) in a separate checkout. |
 
@@ -142,12 +143,12 @@ on the same checkout. Reset the example between variations.
 | --- | --- |
 | Register each declaration once | Each lookup identifies the file and owner shown. Only the primary supplies a Project ID. Verification passes. |
 | Change which tests run in `Orders.TestUtilities` while keeping the declaration and owner | Both commands return the same results without a catalog edit. Neither command selects tests to run. |
-| Remove just the helper registration while keeping the build reference | Identify the unregistered helper. Its lookup fails and verification fails. The primary lookup still succeeds with a warning. |
+| Remove just the helper registration while keeping the build reference | Identify the unregistered helper. Its lookup fails and verification fails. The primary lookup stays unchanged. |
 | Remove a test registration, retaining the suite under `tests/` | The directory alone cannot register the test project. Fail its lookup and verification for both project and group cases. |
 | Register a file under two owners | Report the competing claims. Withhold the affected owner and fail verification. |
 | List the primary entry again as an additional project | Catalog evaluation fails. Neither command can establish a unique owner. |
 | Assign the group suite to one participant or a nested child's helper to its parent | Report the scope mismatch even if there is only one registration. Fail that lookup and verification. |
-| Delete only the helper file | Report its stale registration. The primary lookup retains its ID with a warning. |
+| Delete only the helper file | Verification reports the stale registration. The primary lookup stays unchanged. |
 | Add another test file to an existing suite without introducing a native project | Its lookup returns the suite owner. No new registration is needed. |
 
 ### Discovery

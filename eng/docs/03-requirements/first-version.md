@@ -57,22 +57,25 @@ Only the owner's direct `tests/` is its local test root.
 
 ### Lookup outcomes
 
-For an ownership query, distinguish the answer for the path from the
-[checkout verdict](#eng-002).
+Use the complete catalog and the identities needed to establish
+uniqueness. If a competing claim could be hidden or the requested
+owner is missing or ambiguous, explain the failure and withhold the
+owner. Otherwise return the owner and its usable local test root if
+present. Report local problems such as an inaccessible test root.
 
-| Condition | Expected result |
-| --- | --- |
-| A competing claim could be hidden, or the requested owner is missing or ambiguous | Fail the lookup, give the reason and withhold the owner. |
-| The path and owner are unambiguous, but another check fails project verification | Return the owner and its usable test root if present. The lookup succeeds with a warning identifying the defect. |
-| The owner is unique and the checkout passes project verification | Return the same local answer without a warning. |
+An ordinary file needs only its [enclosing boundary](#path-boundaries).
+Its name, extension and selection by a test runner do not determine
+ownership. A lookup must work without independent discovery of unrelated
+files. Adding an unregistered helper elsewhere leaves this answer
+unchanged. Use [project verification](#eng-002) for checkout-wide findings.
 
 Exercising another project does not change test ownership. A workspace
 manifest and a known [deployed copy](../../../docs/02-architecture/apm-packages.md#source-and-consumer)
 have identifiable roles without a project or group owner. Report that
-role for a direct query. A lookup of an [orphaned or unresolved test
-location](#test-locations) or a missing, unregistered, multiply claimed
-or misplaced native project must identify the problem and withhold the
-owner even when the enclosing directory has an unambiguous owner.
+role for a direct query. A lookup of a missing, unregistered, multiply
+claimed or misplaced native project must identify the problem and
+withhold the owner even when the enclosing directory has an unambiguous
+owner. Inspect that declaration and its applicable evidence directly.
 
 ### Guidance
 
@@ -92,8 +95,8 @@ and [paired lookups](../06-acceptance/first-version.md#eng-001).
 A reviewer can use `eng verify projects` to identify missing entries,
 roots or entries outside their declared scope, conflicting roots, duplicate
 [native identities](../../../docs/01-governance/project-classification.md#reviewing-an-identity)
-and ownerless test roots. Report the affected declarations or directories
-and distinguish an unusable catalog from individual defects. Verification
+and misplaced native test projects. Report the affected declarations or
+directories and distinguish an unusable catalog from individual defects. Verification
 must not succeed in either case.
 
 A valid owner can have no tests. On a conforming checkout each existing
@@ -122,27 +125,19 @@ adds no test root. A separately registered child starts its own boundary,
 even if its entry is invalid. Inspect native files independently in all
 of these locations.
 
-For an authored `tests/` elsewhere, use the strongest available evidence
-after accounting for [copies and fixtures](#copies-and-fixtures).
+Verify placement when a native project explicitly declares itself a
+test project, for example through `MSTest.Sdk` or an unconditional
+`IsTestProject=true`. Require registration and placement within its
+owner's local test tree. Check the declaration independently of other
+files in the directory. A misplaced project cannot change their owner.
 
-| Evidence in the first version | Result |
-| --- | --- |
-| A literal pytest `testpaths` entry names this directory, or it contains a project explicitly declaring `MSTest.Sdk` or unconditional `IsTestProject=true` | Report a suite with no direct owner. The selecting project cannot claim it by reference. |
-| Only a possible test is visible, such as `test_example.py` | Report the location as unresolved. Give the reviewer the path and the signal that needs checking. |
-| Only the directory name suggests testing | Infer no suite. Ordinary data can live in a directory named `tests`. |
-
-The proposed filename signals are `test_*.py`, `*_test.py` and files
-ending in `.test.js`, `.spec.js`, `.test.ts` or `.spec.ts`. Keep evidence
-within the same boundary. A confirmed orphan and an unresolved location
-both fail verification and block ownership lookups there. The dispute
-stops at a separately registered boundary. Other valid owners remain
-discoverable with a warning.
-
-Leave test selection to the native tools. Never execute a runner,
-import a test module or evaluate build logic to decide ownership.
-Review manual suites outside known scopes, dynamic selection and other
-naming conventions against the requirement under test. See the
-[placement scenarios](../06-acceptance/first-version.md#test-locations).
+Leave selection to the native tools. A filename, a directory elsewhere
+named `tests` or a search setting such as pytest `testpaths` supplies no
+test project declaration. Review the [suite's actual purpose and
+placement](../../../docs/01-governance/project-classification.md#tests)
+against the requirement, including manual suites and loose test files.
+Never execute a runner, import a test module or evaluate build logic to
+decide ownership. See the [placement scenarios](../06-acceptance/first-version.md#test-locations).
 
 ### Discovery
 
@@ -165,8 +160,8 @@ Report the path and the evidence behind any failure.
 If enumeration fails, identify the affected scope and fail verification
 as incomplete. Only a complete scan can establish that a registered path
 is missing. An observed but unresolved file is present. Its direct lookup
-withholds the owner. A defect elsewhere preserves a known local answer
-with a warning unless it could hide a competing claim.
+withholds the owner. Follow the [lookup rules](#lookup-outcomes) for
+other paths.
 
 ### Native declarations
 
@@ -187,8 +182,8 @@ settle ownership.
 Check the owner against the local boundary, including a group's own
 tests. Reject a claim by a parent across a nested Project boundary.
 Only a primary entry must supply a [Project ID](../../../docs/01-governance/project-classification.md#project-identity).
-Verification requires no distinction between helpers and test projects
-and selects no tests to run. Discovery must leave the checkout unchanged
+Registration uses the same list for helpers and test projects. Neither
+command selects tests to run. Discovery must leave the checkout unchanged
 and must not execute candidate project code.
 
 ### Shared configuration

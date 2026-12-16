@@ -83,6 +83,9 @@ while checking guarantees owned by different scopes.
 Use the suite configuration and native test tooling to identify what
 runs. A library such as [Orders.TestUtilities](../06-acceptance/project-groups.md#native-project-registrations)
 can share the suites' owner and test directory without defining any tests.
+During review, compare the guarantee under test with the directory's
+owner. A filename or test runner selection alone cannot establish that
+the suite belongs there.
 
 ## Releases and publishing
 

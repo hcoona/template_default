@@ -16,33 +16,19 @@ Boundary(scopes, directory) ==
     IN CHOOSE r \in candidates \cup {<<>>} :
         \A other \in candidates : Len(other) <= Len(r)
 
-\* ENG-002. Each observation concerns the directory just above tests/.
-\* Test selection is evidence of use, never a claim of ownership.
-TestLocation(scopes, base, signal) ==
-    LET r == Boundary(scopes, base)
-    IN CASE base \in RegisteredRoots(scopes) -> "local"
-         [] r # <<>> /\ Append(r, "tests") \in Prefixes(base) -> "inside"
-         [] OTHER -> CASE signal = "selected" -> "orphan"
-                       [] signal = "possible" -> "unresolved"
-                       [] OTHER -> "ordinary"
+\* Directories are represented by the path just above tests/. Ordinary
+\* file names and runner search paths do not establish additional roots.
+LocalSuites(scopes, directories) == RegisteredRoots(scopes) \cap directories
 
-TestLocations(scopes, observations) ==
-    LET found(k) == {p \in DOMAIN observations :
-                         TestLocation(scopes, p, observations[p]) = k}
-    IN [local |-> found("local"), orphan |-> found("orphan"),
-        unresolved |-> found("unresolved")]
+\* Only an explicit native test declaration supplies evidence of placement.
+MisplacedTests(scopes, declaredTests) ==
+    {p \in declaredTests :
+        LET dir == SubSeq(p, 1, Len(p) - 1)
+            root == Boundary(scopes, dir)
+        IN root = <<>> \/ Append(root, "tests") \notin Prefixes(dir)}
 
-\* An unresolved location fails verification without inventing a suite.
-\* Preserve independent discovery failures. A placement dispute stops at
-\* the next registered boundary. A physical obstruction does not.
-WithTestLocations(snapshot, report) ==
-    [snapshot EXCEPT
-        !.tests = report.local \cup report.orphan,
-        !.covered = @ /\ report.unresolved = {},
-        !.disputed = report.orphan \cup report.unresolved]
-
-Disputed(root, directory, disputed) ==
-    \E p \in disputed : root \in Prefixes(p) /\ Append(p, "tests") \in Prefixes(directory)
+CheckPlacement(report, scopes, declaredTests) ==
+    [report EXCEPT !.misplaced = @ \cup MisplacedTests(scopes, declaredTests)]
 
 \* Locations name the directories containing AGENTS.md or tests/README.md.
 Instructions(directory, authored) ==
@@ -51,7 +37,7 @@ Instructions(directory, authored) ==
 SuiteGuidance(directory, localTests, readmes) ==
     {r \in localTests \cap readmes : Append(r, "tests") \in Prefixes(directory)}
 
-NoLookup == [owners |-> {}, warning |-> FALSE, tests |-> {},
+NoLookup == [owners |-> {}, tests |-> {},
              instructions |-> <<>>, readmes |-> {}]
 
 Lookup(snapshot, query) ==
@@ -59,12 +45,9 @@ Lookup(snapshot, query) ==
     ELSE LET dir == IF query.isDir THEN query.path
                     ELSE SubSeq(query.path, 1, Len(query.path) - 1)
              root == Boundary(snapshot.scopes, dir)
-             reply == Context(snapshot.complete, snapshot.scopes,
-                              snapshot.tests, snapshot.covered, root)
-             localTests == SourceTestRoots(snapshot.scopes, root, snapshot.tests)
-         IN IF reply.owners = {} \/ Disputed(root, dir, snapshot.disputed) THEN NoLookup
-            ELSE [owners |-> reply.owners, warning |-> reply.warning,
-                  tests |-> localTests,
+             reply == Context(snapshot.complete, snapshot.scopes, root, root \in snapshot.tests)
+         IN IF reply.owners = {} THEN NoLookup
+            ELSE [owners |-> reply.owners, tests |-> reply.tests,
                   instructions |-> Instructions(dir, snapshot.authored),
-                  readmes |-> SuiteGuidance(dir, localTests, snapshot.readmes)]
+                  readmes |-> SuiteGuidance(dir, reply.tests, snapshot.readmes)]
 =============================================================================

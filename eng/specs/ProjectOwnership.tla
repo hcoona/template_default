@@ -37,9 +37,9 @@ PossibleOwners(complete, scopes, root) ==
     THEN {s \in scopes : s.root = root} \ (Unresolved(scopes) \cup Conflicts(scopes))
     ELSE {}
 
-SourceTestRoots(scopes, root, testRoots) ==
-    IF Append(root, "tests") \in RegisteredRoots(scopes) THEN {}
-    ELSE {root} \cap testRoots
+SourceTestRoots(scopes, root, present) ==
+    IF present /\ Append(root, "tests") \notin RegisteredRoots(scopes)
+    THEN {root} ELSE {}
 
 \* ENG-002. A group owns tests without needing a source entry.
 Orphans(scopes, testRoots) == testRoots \ {s.root : s \in scopes}
@@ -107,10 +107,10 @@ Passes(complete, scopes, testRoots, covered) ==
     /\ Conflicts(scopes) = {}
     /\ Orphans(scopes, testRoots) = {}
 
-\* ENG-001. For an ownership query the empty set means lookup failure.
-\* A defect elsewhere changes the warning, preserving the local answer.
-Context(complete, scopes, testRoots, covered, root) ==
+\* ENG-001 requires complete identity claims and the requested scope's
+\* local observations. The discovery verdict belongs to ENG-002.
+Context(complete, scopes, root, hasTests) ==
     LET found == PossibleOwners(complete, scopes, root)
     IN [owners |-> found,
-        warning |-> found # {} /\ ~Passes(complete, scopes, testRoots, covered)]
+        tests |-> IF found = {} THEN {} ELSE SourceTestRoots(scopes, root, hasTests)]
 =============================================================================

@@ -21,14 +21,13 @@ final assistant response `9a09e9e8-9c75-5ff8-b220-8851a753db17`, sections
 4.3 and 6.2, proposes finding applicable guidance by path.
 [Nested ownership](../../docs/03-requirements/project-groups.md#group-004)
 and [rule inheritance](../../docs/01-governance/document-governance.md#scope-and-inheritance)
-both apply. The lookup outcomes, warnings and handling of links in
-ENG-001 and the [signals for misplaced tests](03-requirements/first-version.md#test-locations)
-in ENG-002 are proposals for review.
+both apply. The treatment of links in ENG-001 remains a proposal.
 
-For example, a contributor repairing one project can still use
-`eng context` when an unrelated test has no owner. A hook or CI job
-checking the whole checkout would use `eng verify projects`. The
-maintainer decides which project should take responsibility for that test.
+Agent summary of the 2026-12-16 ownership review. The maintainer
+accepted local context without a whole-checkout verification verdict.
+Ordinary files follow their paths. Reviewers judge the purpose and
+placement of suites. The tool still checks native registration and
+explicit test project declarations.
 
 The [registration requirement](../../docs/03-requirements/project-groups.md#group-005)
 covers every native project. In the [Orders example](../../docs/06-acceptance/project-groups.md#native-project-registrations)
@@ -43,6 +42,6 @@ are a draft. Implementation and CLI acceptance are pending.
 
 | L1 guarantee | L2 evidence | Remaining acceptance work |
 | --- | --- | --- |
-| [ENG-001 · Context](03-requirements/first-version.md#eng-001) | [Path boundaries and guidance](../verification/README.md#path-queries), [paired lookups and warnings](../verification/README.md#ownership-and-verification) | [Filesystem observations](06-acceptance/first-version.md#path-boundaries), [installed copies and command output](06-acceptance/first-version.md#eng-001) |
+| [ENG-001 · Context](03-requirements/first-version.md#eng-001) | [Path boundaries and guidance](../verification/README.md#path-queries), [catalog consistency](../verification/README.md#catalog-boundaries) and [local answers](../verification/README.md#ownership-and-verification) | [Filesystem observations](06-acceptance/first-version.md#path-boundaries), [installed copies and command output](06-acceptance/first-version.md#eng-001) |
 | [ENG-002 · Project verification](03-requirements/first-version.md#eng-002) | [Test locations](../verification/README.md#test-locations), [candidate evidence](../verification/README.md#candidate-evidence), [discovery](../verification/README.md#declaration-discovery) and [verification verdict](../verification/README.md#ownership-and-verification) | [Classify real files](06-acceptance/first-version.md#candidate-evidence), [resolve entries and report problems](06-acceptance/first-version.md#eng-002) |
 | [ENG-003 · Installed tool](03-requirements/first-version.md#eng-003) | [Build freshness scenarios](06-acceptance/first-version.md#eng-003) and [prototype observations](../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#confirmation) | Run the packaged CLI and distinguish a stale installation from a local rebuild |

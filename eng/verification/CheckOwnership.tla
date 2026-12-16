@@ -56,7 +56,7 @@ ExpectedOwners(root) ==
         /\ {t \in Catalog : t.root = root} = {s}
         /\ {t \in Catalog : Identity(t) = Identity(s)} = {s}}
 
-Answer(root) == Context(complete, Catalog, testRoots, covered, root)
+Answer(root) == Context(complete, Catalog, root, root \in testRoots)
 
 NoFalseOwner ==
     \A root \in Roots : Answer(root).owners \subseteq ExpectedOwners(root)
@@ -76,12 +76,14 @@ PairedLookups ==
     \A s \in Catalog :
         s \in ExpectedOwners(s.root) =>
             /\ Answer(s.root).owners = {s}
-            /\ SourceTestRoots(Catalog, s.root, testRoots) =
+            /\ Answer(s.root).tests =
                 {root \in testRoots : Answer(root).owners = {s}}
 
-WarningsMatch ==
+LocalAnswer ==
     \A root \in Roots :
-        Answer(root).warning <=> (ExpectedOwners(root) # {} /\ ~ExpectedPass)
+        LET owners == ExpectedOwners(root)
+        IN Answer(root) = [owners |-> owners,
+                           tests |-> IF owners = {} THEN {} ELSE {root} \cap testRoots]
 
 \* Mutations checked by separate negative configurations.
 MatchPathAsId(ready, ss, root) == {s \in ss : ready /\ <<s.id>> = root}
@@ -107,13 +109,13 @@ RequireTests(ready, ss, ts, ok) ==
     /\ Unresolved(ss) = {} /\ Conflicts(ss) = {}
     /\ ts = {s.root : s \in ss}
 
-HideTestRoots(ss, root, ts) == {}
+HideTestRoots(ss, root, present) == {}
 
-RejectOnMissingEntry(ready, ss, ts, ok, root) ==
-    LET found == PossibleOwners(ready /\ Unresolved(ss) = {}, ss, root)
-    IN [owners |-> found, warning |-> found # {} /\ ~Passes(ready, ss, ts, ok)]
+RejectOnMissingEntry(ready, ss, root, present) ==
+    [owners |-> PossibleOwners(ready /\ Unresolved(ss) = {}, ss, root),
+     tests |-> SourceTestRoots(ss, root, present)]
 
-OmitOrphanWarning(ready, ss, ts, ok, root) ==
-    LET found == PossibleOwners(ready, ss, root)
-    IN [owners |-> found, warning |-> found # {} /\ ~Passes(ready, ss, {}, ok)]
+GateLookup(root) ==
+    IF covered THEN Context(complete, Catalog, root, root \in testRoots)
+    ELSE [owners |-> {}, tests |-> {}]
 =============================================================================

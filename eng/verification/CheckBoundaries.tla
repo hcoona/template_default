@@ -33,8 +33,7 @@ Scopes == {Parent, Child} \cup
           (IF placement \in {"member", "escaped"} THEN {Checkout} ELSE {})
 
 Tests == Append(Parent.root, "tests")
-Snapshot == [complete |-> TRUE, scopes |-> Scopes, tests |-> {Parent.root},
-             covered |-> covered, blocked |-> {}, disputed |-> {},
+Snapshot == [complete |-> TRUE, scopes |-> Scopes, tests |-> {Parent.root}, blocked |-> {},
              authored |-> {}, readmes |-> {Parent.root}]
 At(path, isDir) == Lookup(Snapshot, [path |-> path, isDir |-> isDir, via |-> {}])
 Answer == At(Parent.root, TRUE)
@@ -56,5 +55,5 @@ SuiteRoundTrip ==
 
 AllowSuiteRoots(ss) == {}
 IgnoreMembership(ss) == {}
-AdvertiseClash(ss, root, tests) == {root} \cap tests
+AdvertiseClash(ss, root, present) == IF present THEN {root} ELSE {}
 =============================================================================
