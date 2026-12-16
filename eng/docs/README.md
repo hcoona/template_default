@@ -65,9 +65,11 @@ The L4 drafts cover [tool reuse](04-contracts/execution.md),
 [catalog evaluation](04-contracts/catalog-evaluation.md),
 [project inspection](04-contracts/project-inspection.md) and
 [command results](04-contracts/command-results.md).
-Both commands share [outcome checks](../verification/README.md#command-results)
-and [process acceptance scenarios](06-acceptance/first-version.md#command-results).
-Implementation and CLI acceptance are pending.
+The [L5 proposal](02-architecture/command-protocol.md) combines these
+contracts for one invocation. Its [interaction checks](../verification/README.md#command-protocol)
+build on the [outcome checks](../verification/README.md#command-results).
+Implementation and [process acceptance](06-acceptance/first-version.md#command-results)
+are pending.
 
 | L1 guarantee | L2 evidence | Remaining acceptance work |
 | --- | --- | --- |

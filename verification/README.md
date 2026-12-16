@@ -9,7 +9,9 @@ mise exec -- uv run --locked pytest -m tlc
 
 The [TLC tests](test_ownership.py) cover the finite models below.
 They require TLC to exhaust each ordinary configuration's state space
-and each deliberately faulty configuration to fail on the named invariant.
+and each deliberately faulty configuration to violate the expected
+invariant, action property or temporal property. The [command protocol](../eng/verification/README.md#command-protocol)
+checks both the result and eventual completion.
 
 ## Groups
 

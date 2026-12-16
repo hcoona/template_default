@@ -37,7 +37,8 @@ Reading the primary declarations needed for uniqueness can cross
 component boundaries. Discovering every unregistered file is separate work.
 Each command determines whether its own evidence suffices. The
 [result contract](../04-contracts/command-results.md) maps that decision
-to a response and process exit.
+to a response and process exit. The [command protocol](command-protocol.md)
+checks when the required evidence permits that response.
 
 ### ENG-001 · Context
 

@@ -16,6 +16,7 @@ Check the [result contract](../04-contracts/command-results.md) for
 each command. Parse stdout even on a nonzero exit. Require exactly
 one document and use diagnostic codes and paths independently of
 message wording. Repeat from a subdirectory with spaces in its name.
+Include [both orders of evaluator completion](#catalog-evaluation).
 
 | Variation | Expected observation |
 | --- | --- |
@@ -24,7 +25,6 @@ message wording. Repeat from a subdirectory with spaces in its name.
 | Make one applicable instruction file unreadable, leaving the primary readable | Context is incomplete with a nonzero exit, the confirmed owner and a diagnostic at the instruction file. Verification still passes. |
 | Make a competing primary unreadable | An ordinary query is incomplete without an owner. Verification is incomplete too. |
 | Add a single unregistered client package, then also block enumeration elsewhere | Verification first fails, then becomes incomplete. Both runs identify the package. A valid unrelated lookup stays successful throughout. |
-| Make the evaluator print valid data and exit unsuccessfully | Both commands report incomplete evaluation. Neither emits child output as a result. |
 | Use a path containing non-ASCII characters, spaces and, where supported, a newline | The decoded path round-trips exactly. No new result or diagnostic is introduced by the filename. |
 
 ## ENG-001
@@ -146,14 +146,18 @@ including scoped names and Python normalization.
 Use a reader matching the [checkout's rules](../04-contracts/catalog-evaluation.md#exported-data).
 Run both commands at the root and from a subdirectory.
 Keep a known source path for the context query. For transport failures
-use a controlled evaluator in the test environment.
+use a controlled evaluator in the test environment. Synchronize the
+[observation order](../02-architecture/command-protocol.md#evidence-needed-for-a-reply)
+with explicit signals. Capture the command's stdout separately from
+the evaluator's stream.
 
 | Variation | Expected observation |
 | --- | --- |
 | Rename a field in the schema, declarations and reader together, keeping semantics unchanged | Both revisions pass with their own build and return the same owners. |
 | Change the interpretation of a relative path in both the producer and reader while preserving JSON field names and types | Check the actual file and owner against independent expected paths for the new revision. A successful decode alone gives no verdict. |
 | No evaluator, absent export module or module evaluation error | Distinguish the failing step. Neither command succeeds. |
-| A valid document followed by a failing exit, truncated output or a second document | Reject the entire result. No owner is reported, even if the requested declaration appeared first. |
+| Finish a valid document, close stdout and pause the evaluator before a failing exit | No command result while paused. After exit, each command reports `incomplete` once with exit 1. No child output appears on command stdout. |
+| Observe a successful exit while the final bytes of the stream are still buffered | Wait for the complete stream. Accept a valid document. Repeat with truncated output and with a second document. Reject both as `incomplete`. |
 | A valid document on stdout and an informational message on stderr with a successful exit | Process only the document. The diagnostic changes no owner. |
 | Duplicate keys at the root or in a component map, unknown nested fields, missing lists, null elements or invalid paths | Reject the document even if the defect only affects the second component. |
 | A valid, typed catalog with custom module output that hides a registration | Both commands use the typed export. The hidden registration still contributes its claim. |
@@ -217,7 +221,7 @@ on the same checkout. Reset the example between variations.
 
 | Variation | Expected observation |
 | --- | --- |
-| Register each declaration once | Each lookup identifies the file and owner shown. Only the primary project supplies a Component ID. Verification passes. |
+| Register each declaration once | Each lookup returns its owner and owner-relative Project Path. Only a component's primary project has `context.project.primary` set to true and supplies its Component ID. Verification passes. |
 | Change which tests run in `Orders.TestUtilities` while keeping the declaration and owner | Both commands return the same results without a catalog edit. Neither command selects tests to run. |
 | Remove just the helper registration while keeping the build reference | Identify the unregistered helper. Its lookup fails and verification fails. The primary project lookup stays unchanged. |
 | Remove a test registration, retaining the suite under `tests/` | The directory alone cannot register the test project. Fail its lookup and verification for both component and group cases. |

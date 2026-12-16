@@ -53,10 +53,12 @@ SuiteGuidance(directory, localTests, readmes) ==
 NoLookup == [owners |-> {}, tests |-> {},
              instructions |-> <<>>, readmes |-> {}]
 
+QueryDirectory(query) ==
+    IF query.isDir THEN query.path ELSE SubSeq(query.path, 1, Len(query.path) - 1)
+
 Lookup(snapshot, query) ==
     IF ~Usable(query, snapshot.blocked) THEN NoLookup
-    ELSE LET dir == IF query.isDir THEN query.path
-                    ELSE SubSeq(query.path, 1, Len(query.path) - 1)
+    ELSE LET dir == QueryDirectory(query)
              root == Boundary(snapshot.scopes, dir)
              reply == Context(snapshot.complete, snapshot.scopes, root, root \in snapshot.tests)
          IN IF reply.owners = {} THEN NoLookup

@@ -251,6 +251,34 @@ The [revision comparison](../../verification/README.md#catalog-review)
 checks a separate review activity. [ENG-003](../docs/06-acceptance/first-version.md#eng-003)
 requires observations of the real installed tool outside this model.
 
+## Command protocol
+
+[CheckProtocol](CheckProtocol.tla) compares the [L5 interactions](../docs/02-architecture/command-protocol.md)
+with expected answers written directly from each case. The checks specify
+both required export observations independently of the protocol.
+
+| Property | Deliberate error the check must catch |
+| --- | --- |
+| `NoEarlyResult` waits for both export observations and the required inspection steps. | [TrustDocument](TrustDocument.cfg) omits the evaluator exit from the required steps. |
+| `ScopedWork` limits inspection to the selected command after a successful export. | [ScanDuringLookup](ScanDuringLookup.cfg) requests a checkout inventory for a local query. |
+| `ExactReply` checks ownership, project details, local suite, verification findings, status and exit as applicable. | [AcceptEnclosingOwner](AcceptEnclosingOwner.cfg) borrows an owner for an unregistered file. [PromoteHelper](PromoteHelper.cfg) marks an additional project as primary. [IgnorePlacement](IgnorePlacement.cfg) omits explicit test placement. |
+| `Refines` permits a single visible transition to the expected reply. | [RepeatOutput](RepeatOutput.cfg) emits a second result. |
+| `Completion` checks progress under the stated fairness assumption. | [Stall](Stall.cfg) leaves the request pending forever without emitting an incorrect result. TLC must find a stuttering counterexample. |
+
+The [configuration](CheckProtocol.cfg) combines four calls (ordinary
+file, primary project, nearby manifest and verification), three export
+outcomes, four states of a competing primary, five manifest cases,
+three local test directory observations and two scan outcomes.
+Of the `4 × 3 × 4 × 5 × 3 × 2 = 1,440` requests, 960 reject the export,
+360 continue to lookup and 120 continue to verification. Including
+partial observations and the final result gives
+`960 × 5 + 360 × 8 + 120 × 12 = 9,120` states.
+
+The model assumes fixed observations and checks the semantic result.
+[Path queries](#path-queries) check guidance separately. The
+[process scenarios](../docs/06-acceptance/first-version.md#catalog-evaluation)
+cover actual I/O, document boundaries and diagnostics.
+
 ## Command results
 
 [CommandResults](../specs/CommandResults.tla) maps established answers

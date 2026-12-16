@@ -100,6 +100,14 @@ def tla_jar() -> Path:
         ("eng", "CheckOwnership", "HideTestRoots", "PairedLookups"),
         ("eng", "CheckOwnership", "RejectOnMissingPrimary", "PairedLookups"),
         ("eng", "CheckOwnership", "RequireCleanScan", "LocalAnswer"),
+        ("eng", "CheckProtocol", "CheckProtocol", 9120),
+        ("eng", "CheckProtocol", "TrustDocument", "NoEarlyResult"),
+        ("eng", "CheckProtocol", "ScanDuringLookup", "ScopedWork"),
+        ("eng", "CheckProtocol", "IgnorePlacement", "ExactReply"),
+        ("eng", "CheckProtocol", "AcceptEnclosingOwner", "ExactReply"),
+        ("eng", "CheckProtocol", "PromoteHelper", "ExactReply"),
+        ("eng", "CheckProtocol", "RepeatOutput", "Refines"),
+        ("eng", "CheckProtocol", "Stall", "Completion"),
         ("eng", "CheckResults", "CheckResults", 8000),
         ("eng", "CheckResults", "AcceptLinkedSuite", "WholeResult"),
         ("eng", "CheckResults", "AssumeGroupRoot", "WholeResult"),
@@ -166,6 +174,13 @@ def test_tlc(
             f", {expected} distinct states found, 0 states left on queue."
             in result.stdout
         )
+    elif expected == "Refines":
+        assert result.returncode == 13, result.stdout
+        assert f"Action property {expected} is violated." in result.stdout
+    elif expected == "Completion":
+        assert result.returncode == 13, result.stdout
+        assert "Temporal properties were violated" in result.stdout
+        assert "Stuttering" in result.stdout
     else:
         assert result.returncode == 12, result.stdout
         suffix = " by the initial state:" if config == "FallBackToParent" else "."
