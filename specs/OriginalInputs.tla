@@ -45,7 +45,7 @@ CanAct(action) ==
                    /\ d.added = Targets(moves)
                    /\ d.edited = {} /\ d.appended = {}
 
-\* INPUT-003 and INPUT-004. Evidence comes from outside the candidate.
+\* INPUT-003 and INPUT-004. Review and confirmation are independent of the candidate.
 \* Both witnesses must address the same mapping as well as the revisions.
 Covered(pair, evidence) ==
     IF evidence.trusted /\ evidence.pair = pair THEN evidence.paths ELSE {}

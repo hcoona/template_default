@@ -6,8 +6,8 @@ questions have different evidence. Can the agent perform the move?
 Which tree can it submit? Can the PR rely on the completed review?
 
 The following design refines [INPUT-001 through INPUT-005](../03-requirements/original-inputs.md).
-[ADR-0011](adr/0011-compare-original-inputs-from-a-trusted-revision.md)
-proposes where the comparison should run. See the [active Git checks](../01-governance/repository-checks.md#before-a-commit)
+It follows the [review rules for changes to checks](../01-governance/repository-checks.md#reviewing-changes-to-checks).
+See the [active Git checks](../01-governance/repository-checks.md#before-a-commit)
 for current coverage.
 
 ## Responsibilities
@@ -18,9 +18,9 @@ for current coverage.
 | Agent hook and execution environment | Check the [whole action](../04-contracts/original-inputs.md#agent-action) before a write. Restrict operations whose effects cannot be inspected. | An uncovered tool or a hook failure leaves a gap. The environment must enforce the allowed writes for a hard guarantee. |
 | Git hooks | Check the selected tree locally, including errors in the proposed mapping. Keep human corrections available for PR review. | A passing commit gives no verdict on authorship or intent. |
 | Shared comparison | Inventory both snapshots and report [all changes](../04-contracts/original-inputs.md#comparison) without a catalog lookup. | A prefix match or identical bytes cannot establish a speaker or a citation. |
-| Independent AI reviewer | Check sources, both sides of moves, preserved meaning and references. Report coverage and specific concerns. | The authoring agent cannot supply this review. |
+| Independent AI reviewer | Use the full diff to check coverage, changed criteria, attribution, meaning and references. | The authoring agent cannot supply this review. |
 | Maintainer | Confirm corrections and move mappings. Resolve each disputed passage. | Confirmation cannot authorize an in-place change of meaning. |
-| PR checks and merge controls | Use trusted rules, validate [evidence](../04-contracts/original-inputs.md#review-evidence) and require the result for the current subject. | A successful input check answers only the input protection question. |
+| PR checks and merge controls | Protect required review and validate [evidence](../04-contracts/original-inputs.md#review-evidence) for the current subject. | A successful input check answers only the input protection question. |
 
 ## Submission
 
@@ -39,17 +39,22 @@ to match in the same operation. An isolated commit alone is insufficient.
 
 ## PR review
 
-1. **Compare.** Use the trusted rules and exact revisions. Stop on an
-   incomplete comparison. A complete, unchanged collection with no move
-   claim needs no input review.
-2. **Review.** Establish that an independent reviewer examined every
-   affected path. In the opening example the reviewer checks the human
-   note, the old export and the new export, including updated citations.
-3. **Confirm when required.** The maintainer confirms the move. The
-   uncontested note needs no extra approval. If the review questions
-   its source, the maintainer must address that issue as well.
-4. **Use the result.** Verify the [current subject](../04-contracts/original-inputs.md#using-a-result)
-   at the point of use. A stale result cannot clear a replacement.
+Run the candidate's comparison against the base and candidate trees.
+The reviewer obtains the complete diff directly from the PR. The
+comparison program cannot decide whether review runs or which files
+the reviewer sees. Both observations must cover the same change. The
+protocol checks whether the available evidence permits clearance.
+It does not schedule the reviewer.
+
+In the opening example the reviewer should see the human note, both
+paths of the export and the updated citations. If the PR also narrows
+the check to top-level paths, the reviewer can see the missing export
+and the filter that omitted it. Resolve both before relying on the result.
+A PR that changes only the filter still needs review of its effect.
+
+The maintainer confirms the move and addresses any concerns. The
+uncontested note needs no extra approval. Recheck the [current subject](../04-contracts/original-inputs.md#using-a-result)
+at the point of use.
 
 The [interaction checks](../../verification/README.md#input-protocol)
 exercise these two sequences separately. The final decision in each

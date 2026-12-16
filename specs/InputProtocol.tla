@@ -24,25 +24,32 @@ LocalStep ==
       [] phase = "inspect" -> IF MatchesSelection(Data.key, Data.prepared)
                               THEN "ready" ELSE "reject"
 
-\* A comparison is trusted only for its requested input. The evidence key
-\* also binds a review attempt so a new concern cannot inherit an answer.
-Usable(key, comparison) ==
-    comparison.trusted /\ comparison.key = key /\ comparison.complete
+\* The candidate runs its own checks. The independent PR review sees
+\* the full diff even when a check reports no changed inputs.
+NeedsReview(key, reported, diff) ==
+    reported # {} \/ key.moves # {} \/ diff.inputs # {} \/ diff.criteria
+
+ReviewCovers(reported, diff, review) ==
+    /\ reported = diff.inputs
+    /\ reported \subseteq review.paths
+    /\ (diff.criteria => review.criteriaChecked)
 
 ReviewStep ==
     LET key == Data.key
         c == Data.comparison
+        diff == Data.diff
         r == Data.review
         d == Changes(c.old, c.new)
         needed == Affected(d)
         judgment == ConfirmationPaths(d, key.moves, r.concerns)
         absent == [trusted |-> FALSE, pair |-> key, paths |-> {}]
     IN CASE phase = "compare" ->
-                IF ~Usable(key, c) THEN "reject"
-                ELSE IF needed = {} /\ key.moves = {} THEN "ready" ELSE "review"
+                IF c.key # key \/ ~c.complete \/ diff.key # key \/ ~diff.complete
+                THEN "reject"
+                ELSE IF NeedsReview(key, needed, diff) THEN "review" ELSE "ready"
          [] phase = "review" ->
                 IF ~r.independent \/ ~r.trusted \/ r.pair # key \/
-                    ~(needed \subseteq r.paths) THEN "reject"
+                    ~ReviewCovers(needed, diff, r) THEN "reject"
                 ELSE IF judgment # {} THEN "confirm"
                 ELSE IF Satisfied(key, c, r, absent) THEN "ready" ELSE "reject"
          [] phase = "confirm" ->

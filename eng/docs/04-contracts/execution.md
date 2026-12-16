@@ -65,7 +65,7 @@ Record the revision under test, launch path and digests of the tool
 files used, including the entry assembly, runtime configuration and
 dependencies. [Two installations](../../verification/README.md#execution-probe)
 can have identical launchers and run different assemblies.
-Keep changes to the checks themselves subject to the [trusted baseline](../../../docs/01-governance/repository-checks.md#where-a-rule-belongs).
+Include changes to the checks themselves in the [independent review](../../../docs/01-governance/repository-checks.md#reviewing-changes-to-checks).
 
 ## Installation
 

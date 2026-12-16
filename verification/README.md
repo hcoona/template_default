@@ -88,13 +88,13 @@ list the successful cases independently of the phase transitions.
 | Property | What it checks | Deliberate fault |
 | --- | --- | --- |
 | `SafePreparation` | Refuse a temporary write or a larger selection before running local checks. | [AllowStash](AllowStash.cfg) allows a protected file to be replaced. |
-| `ScopedReview` | Only a usable comparison starts review. Only cases needing human judgment request it. | [TrustCandidate](TrustCandidate.cfg) relies on the candidate's own comparison. |
+| `ScopedReview` | A complete diff determines review scope alongside the comparison. Only cases needing maintainer judgment request it. | [TrustCandidate](TrustCandidate.cfg) lets the report cancel review. [IgnoreOmission](IgnoreOmission.cfg) accepts a missing path. [SkipCriteria](SkipCriteria.cfg) overlooks edits to the checks. |
 | `ExactUse` | Publish a positive result exactly when the evidence and live subject permit it. | [TrustPrepared](TrustPrepared.cfg) skips the tree comparison. [IgnoreIndex](IgnoreIndex.cfg) misses staging changes. [IgnoreRound](IgnoreRound.cfg) and [ReuseAnswer](ReuseAnswer.cfg) reuse an older review or confirmation. |
 | `Refines` | A caller sees subject changes and one decision. Internal checks leave those observations unchanged. | [SkipRecheck](SkipRecheck.cfg) allows a positive decision after the subject changes. |
 | `Completion` | Each attempt eventually returns a decision under weak fairness. | [StallInput](StallInput.cfg) stops making progress. |
 
-The [ordinary configuration](CheckInputProtocol.cfg) explores 415 states.
-Six local cases vary the branch, parent or index. Fifteen PR cases vary
+The [ordinary configuration](CheckInputProtocol.cfg) explores 570 states.
+Six local cases vary the branch, parent or index. Twenty-three PR cases vary
 the base, candidate, move mapping or review round. Allow one change per
 attempt at any point before use. The model assumes external operations
 eventually return evidence or report its absence. It assumes atomic use
@@ -102,6 +102,13 @@ of the current subject and represents missing evidence and violations
 as negative answers. Exercise the [real operation](../docs/06-acceptance/original-inputs.md#submission-races)
 and [review authority](../docs/06-acceptance/original-inputs.md#input-004)
 separately.
+
+The PR examples take the affected paths and changes to criteria as facts
+observed in the full diff. For example, `candidateRules` allows a reviewed
+change to the checker alongside an input change. In `hiddenInput` the
+report omits a path visible in the diff and the attempt fails. TLC checks
+how the protocol uses those observations. It cannot establish that a
+reviewer will notice every weaker rule or that a host enforces review.
 
 ## Groups
 

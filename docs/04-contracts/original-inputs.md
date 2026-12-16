@@ -40,10 +40,10 @@ human's working files. Reconsider the new selection separately.
 ## Comparison
 
 For [INPUT-002](../03-requirements/original-inputs.md#input-002), identify
-both snapshots and the revision supplying the comparison rules. A local
-comparison can use the parent and selected tree. A PR comparison uses
-the trusted target revision and the exact candidate being evaluated,
-including a proposed merge result where applicable.
+both snapshots. Locally compare the parent and selected tree. In a PR
+run the candidate's checks against the target revision and the exact
+candidate under evaluation, including a proposed merge result where
+applicable. The target supplies the earlier content.
 
 Read stored paths, entry types and file contents on both sides. Discover
 the adjacent path components `docs/00-human-input/` at any depth, including
@@ -81,14 +81,20 @@ Within the same repository and PR, bind evidence to the base, candidate,
 exact move mapping and current review round. A round identifies the
 authoritative review of that comparison. When the review is replaced
 or new concerns arrive, prior resolutions cannot automatically cover
-the new review. Use the trusted policy for that base. Start a fresh
-round if that policy changes independently of the base.
+the new review.
 
 | Evidence | Required observations |
 | --- | --- |
-| Comparison | Trusted origin, matching subject, complete inventory and move checks. |
-| Independent review | Trusted reviewer identity and independence, covered paths, passages and source references, assessment of attribution and meaning, and specific unresolved concerns. |
+| Comparison | Matching subject, complete inventory and move checks. |
+| PR diff | Full change for that subject, visible independently of the comparison. Include edits to rules, checks and review controls. |
+| Independent review | Reviewer identity and independence, covered paths, passages, sources, assessment of meaning and changed criteria, and unresolved concerns. |
 | Maintainer decision | Authority, reviewed subject, covered corrections and move pairs, and the disposition of each applicable concern. |
+
+Reconcile the reported paths with the original inputs visible in the
+diff. Unexplained differences or incomplete access prevent clearance.
+When neither inputs nor their evaluation criteria changed and there is
+no move claim, no input-specific review is needed. An empty report alone
+cannot establish this.
 
 Apply [INPUT-003](../03-requirements/original-inputs.md#input-003) to each
 path. Count a confirmation for a path only when it addresses all applicable

@@ -76,7 +76,11 @@ confirmation of the correction. The input review can now complete.
 | Omit the review, substitute the authoring agent's own review or cover only the note | The correction still needs independent review, even with human confirmation. |
 | The reviewer questions the append and the maintainer confirms only the correction | Keep the concern about the note open. |
 | Rebase onto a changed baseline or update the candidate after review | The old review and confirmation cannot clear the new pair. Refresh one at a time and check that the other is still required. |
-| Change the candidate's policy to exclude the export, or include a file claiming approval | Apply the trusted rules. The candidate supplies neither its own exemption nor independent evidence. |
+| Correct the export and improve the check in the same PR | Use the candidate's check. Review the correction and the effect of the new rule together. The usual maintainer confirmation still applies. |
+| Remove the nested export and narrow the checker to top-level inputs so it reports no changes | The independent diff still shows the deletion and the filter. Report both. The empty result cannot clear the omission. |
+| Change only the checker or its tests | Examine the change in coverage even when no original changed. An independently reviewed improvement can pass. |
+| Let the PR remove the review trigger or supply a file claiming approval | Required review must still run independently. Without it, withhold clearance. |
+| Supply only part of the diff or a diff from another revision | The checker's success cannot establish coverage. Obtain the complete matching diff. |
 | Bypass the local checks or lose the review result | Require the same evidence. An unavailable review leaves the result open. |
 | Replace the review with one that raises another concern on the same path without changing either commit | The earlier decision cannot resolve the new concern. Deliver the old response last and check that the new review still controls. |
 | Advance the base or candidate after checks complete but before the result is used | Withhold clearance for the new pair even when the changed input bytes match. |

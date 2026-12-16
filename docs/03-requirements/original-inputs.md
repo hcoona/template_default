@@ -50,7 +50,7 @@ about who wrote it.
 
 ## INPUT-002
 
-Compare a trusted baseline with the candidate under review. Account for
+Compare the PR base with the candidate under review. Account for
 every affected original on either side, including nested scopes that
 disappear from the candidate's catalog. Identify each new file, exact
 append, other edit and missing original by path. An append retains the
@@ -93,8 +93,10 @@ when adopting a proposal.
 
 Review and confirmation must cover the same baseline, candidate and
 move mapping as the comparison. Reassess when any of them changes.
-A candidate cannot remove its own obligations by changing the rules
-or supplying its own approval.
+The reviewer must have access to the full PR diff independently of
+the candidate's report. Include [changes to the evaluation criteria](../01-governance/repository-checks.md#reviewing-changes-to-checks)
+even when the report lists no input changes. A candidate cannot cancel
+required review or supply its own approval.
 Partial coverage, a missing independent review or a stale confirmation
 cannot establish completion. [Vary the evidence](../06-acceptance/original-inputs.md#input-004)
 while keeping the proposed text fixed.
