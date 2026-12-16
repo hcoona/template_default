@@ -1,8 +1,23 @@
 # Project layout probes
 
 Check [GROUP-004](../docs/06-acceptance/project-groups.md#group-004)
-in temporary directories. Inspect what a parent project compiles or
-packages when it contains its own tests and a nested project.
+with the [suggested starting layouts](../docs/02-architecture/repository-layout.md#native-build-and-test-inputs).
+Use a temporary `Checkout/` group with a project at `Orders/`, a child
+at `Orders/Rules/` and a `tests/` directory at each of the three scopes.
+Check both the files entering the product and the cases selected for
+each test run.
+
+Run the [SDK, archive and collection checks](test_project_layout.py) and
+the [APM installation test](../review-adr/tests/test_install.py) from the
+repository root after [setup](../README.md#local-checks).
+
+```sh
+mise exec -- uv run --locked pytest verification/test_project_layout.py review-adr/tests/test_install.py
+```
+
+The commands below describe additional experiments in disposable
+workspaces. Use the [ecosystem tools](../docs/02-architecture/adr/0006-select-the-initial-ecosystem-toolchains.md#decision)
+for the selected example.
 
 ## C# compile inputs
 
@@ -21,6 +36,96 @@ Add a group test outside `Orders/`. Query the application with
 Expect the group test to be absent in both cases. The
 [SDK include patterns](https://learn.microsoft.com/en-us/dotnet/core/project-sdk/overview#default-includes-and-excludes)
 explain which files enter the compile list.
+
+### Shared properties and package versions
+
+The [MSBuild test](test_project_layout.py) evaluates six projects without
+restoring packages. All inherit nullable checking and central package
+management. The library updates one package version and enables XML
+documentation. Move both overrides together and inspect the result.
+
+| Override location | Projects receiving both library settings |
+| --- | --- |
+| `Orders/src/` | Only `Orders.csproj` |
+| `Orders/` | The library, its tests and their helper, the child and the child's tests |
+
+[Build properties](https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory)
+and [central package versions](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management)
+have separate import chains. A local file extending repository settings
+imports the enclosing file of the same name first. Use `Update` to change
+an inherited package version. Inspect both chains after moving a project.
+
+For an execution check, use MSTest projects for the three suites. Let the
+parent test reference both the parent and a helper library under
+`Orders/tests/Helper/`. Let the group test reference both products.
+With SDK 11.0.101, MSTest.Sdk 4.5.3 and the Microsoft.Testing.Platform
+runner selected in the sample's `global.json`, each
+`dotnet test --project <suite.csproj>` ran just its own case. The helper
+compiled as a dependency.
+
+## Python
+
+Use a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/)
+with members `Orders` and `Orders/Rules`. Give each a `pyproject.toml`
+and a module under `src/`. The [archive test](test_project_layout.py)
+uses the [uv build backend](https://docs.astral.sh/uv/concepts/build-backend/)
+to build the parent offline. The wheel and source distribution include
+the parent module and omit its tests, private notes and the child.
+Repeat the archive inspection when using a different backend.
+
+For the suite experiment, put pytest 9 in the workspace's development
+group. Use [importlib mode](https://docs.pytest.org/en/stable/explanation/goodpractices.html)
+and give each test root one
+`test_local.py` with a distinct case. From the locked workspace root
+run each command separately.
+
+```sh
+uv run --locked --all-packages python -m pytest Orders/tests
+uv run --locked --all-packages python -m pytest Orders/Rules/tests
+uv run --locked --all-packages python -m pytest tests
+```
+
+With uv 0.13.15 and pytest 9.2.0 each command ran one case.
+In a clean environment, selecting only
+`--package orders` omitted the workspace's pytest dependency. Passing
+`Orders` to pytest collected both parent and child cases.
+
+The [collection test](test_project_layout.py) removes the parent's
+`tests/`. With only `testpaths` configured, pytest warned and searched
+recursively, collecting the child's case. An explicit missing path
+failed without collecting that case. When there is no local suite,
+report its absence and skip the invocation.
+
+## TypeScript and JavaScript
+
+In a pnpm workspace with the same two members, give each package a
+`src/index.ts` and each scope a `tests/local.test.ts`. Add `Orders/docs/note.md`.
+Use ESM packages with TypeScript's `NodeNext` module setting. Install
+TypeScript, Node types and Vitest as workspace development dependencies.
+Run the following commands from `Orders/`.
+
+```sh
+pnpm exec vitest run --dir tests
+pnpm exec tsc -p tsconfig.json
+pnpm exec tsc -p tsconfig.build.json
+pnpm pack --pack-destination ../archives
+```
+
+With Node 26.15.0, pnpm 12.29.0, Vitest 5.1.2 and TypeScript 7.0.2,
+the following pairs distinguish a scoped check from a misleading result.
+
+| Check | Configuration and expected result | Control |
+| --- | --- | --- |
+| Suite | [`--dir tests`](https://vitest.dev/config/dir) selects one case from each scope when run there. | Omit the option in `Orders/` and the child case runs too. |
+| Type checking | Set `noEmit` and [include](https://www.typescriptlang.org/tsconfig/include.html) both `src` and `tests`. Assign a string to a number in a test. Expect TS2322. | The production build below succeeds even with that mistake. |
+| Build | Extend the check configuration, include only `src`, set `noEmit` to false, `rootDir` to `src` and `outDir` to `dist`. Start with a clean output directory. | Inspect the output. Only `dist/index.js` should appear. |
+| Package | Export `./dist/index.js` and set `"files": ["dist"]`. The [tarball](https://pnpm.io/cli/pack) contains the manifest and built module. | Remove `files` without any ignore rules. Tests, documentation and the nested package enter the archive. |
+
+For a JavaScript package shipping source, repeat with `.js` files,
+`./src/index.js` as the export and `"files": ["src"]`. Skip the build.
+The tarball held only the manifest and source module. With `allowJs`
+and `checkJs`, a string assigned to a JSDoc `number` in the test
+produced TS2322.
 
 ## APM local dependency
 
@@ -41,20 +146,3 @@ Restore the file before the next case. The lock should stay unchanged.
 
 The [consumer test](../review-adr/tests/test_install.py) covers the
 `src/review-adr/` case.
-
-## Python and Node.js archives
-
-Put one module in the project, a test in `tests/`, a document in `docs/`
-and a second project with its own test under `Rules/`. Inspect the
-archives produced with these minimal manifests.
-
-- With the [uv build backend](https://docs.astral.sh/uv/concepts/build-backend/),
-  put `pyproject.toml` at the root and the module in `src/orders/__init__.py`.
-  Run `uv build --offline` with the backend available locally. Expect the
-  module in both the wheel and source distribution, with no tests,
-  document or child project in either.
-- With `package.json` at the root and `src/index.js` as the entry, run
-  [`pnpm pack`](https://pnpm.io/cli/pack). The default archive includes
-  the document, both projects and their tests. Set `"files": ["src"]`
-  in the parent manifest and pack again. Expect only the manifest and
-  the parent's entry.

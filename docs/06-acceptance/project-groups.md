@@ -64,6 +64,12 @@ child source in the parent product. Start each case from this example.
 | Remove the native declaration of `Rules` and keep its tests | Report an unresolved project. Neither `Orders` nor `Checkout` acquires its tests. |
 | Add a project named `Checkout` to the group of the same name | A lookup distinguishes tests owned by the project from those owned by the group. |
 | Add a file to a test and another to the child implementation | Inspect the parent's compile inputs or package contents. Neither file enters the product through implicit discovery. |
+| Select the tests owned by `Orders`, `Orders/Rules` and `Checkout` separately | Each run collects only its own suites. Compare the collected cases, including cases with identical filenames in different scopes. |
+| Remove only `Orders/tests/` | `Orders` has no local suite. A request for its tests must never count the child's tests as the parent's. |
+
+Use the [native tool probes](../../verification/project-layout.md) to
+check what each tool actually selects. When moving a suite, compare
+case names and outcomes before and after, including skipped cases.
 
 ## GROUP-005
 

@@ -46,7 +46,7 @@ private Projects, nested Projects and native test projects.
    new Project's `entry` in the same change.
 4. Create local `docs/`, `specs/`, `verification/` and `tests/` when they
    have content. Follow the [documentation guide](documentation-layout.md)
-   and check which files the [native tools include](../../verification/project-layout.md).
+   and check the [native build and test inputs](#native-build-and-test-inputs).
 
 In the [worked catalog](../../verification/project-catalog/example.pkl),
 `Orders` selects `src/Orders.csproj` as its entry. It lists the rules
@@ -59,6 +59,25 @@ A test file such as `review-adr/tests/test_install.py`
 has no native project declaration of its own. It belongs to the local
 suite without a separate catalog entry. The [discovery rule](../03-requirements/project-groups.md#discovery)
 also distinguishes native projects from configuration and fixtures.
+
+## Native build and test inputs
+
+Start with the owner's `tests/` beside the source tree. A nested Project
+can use the same layout. In the [nested scenario](../06-acceptance/project-groups.md#group-004),
+`Rules` has its own contract. Its directory sits beside `Orders/src/` and
+`Orders/tests/` and has its own `src/` and `tests/`.
+
+| Ecosystem | Starting point | How to keep the parent independent |
+| --- | --- | --- |
+| [C#](../../verification/project-layout.md#c-compile-inputs) | Put the main project file in `src/`. Give each test project and helper its own directory. | Share build and package defaults at the repository root. Scope library-only overrides to the library project or its `src/` subtree. |
+| [Python](../../verification/project-layout.md#python) | Keep `pyproject.toml` at the Project root and the import package under `src/`. | Select the suite by path. Inspect both the wheel and source distribution. |
+| [TypeScript and JavaScript](../../verification/project-layout.md#typescript-and-javascript) | Keep `package.json` at the Project root. Use `src/` for implementation and a separate output directory for compiled packages. | Select local tests explicitly. Check test types as well as source types. Limit package contents to delivery inputs. |
+| [APM](apm-packages.md#source-and-consumer) | Put a skill bundle in `src/<skill-name>/`. | Keep the owner's tests and child projects outside the directory locked by consumers. |
+
+For a single suite, run the native test command against its test project
+or directory. A group test can reference several members while keeping
+its own inputs in the group's `tests/`. If the owner has no suite, leave
+that selection empty. A recursive search can pick up its children's tests.
 
 ## Nested projects
 

@@ -44,7 +44,8 @@ and the parts that still need review.
 Use `mise exec -- uv run --locked -m scripts --help` for
 [repository commands](docs/01-governance/repository-checks.md#repository-scripts).
 Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script,
-catalog and APM tests. Install the [TLC tools](verification/README.md) to run
+catalog, [project layout](verification/project-layout.md) and APM tests.
+Install the [TLC tools](verification/README.md) to run
 the full suite with `mise exec -- uv run --locked pytest`.
 
 ## Agent skills
