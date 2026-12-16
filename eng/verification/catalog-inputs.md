@@ -68,3 +68,44 @@ removing the temporary directory.
 An existence flag loses the distinction between a missing file and
 inaccessible storage. Test the [observable command outcomes](../docs/06-acceptance/first-version.md#local-answer-and-checkout-verdict)
 on each supported host independently of its exact exception types.
+
+## Native manifest readers
+
+To exercise the [proposed project split](../docs/05-design/first-version.md#projects-and-dependencies),
+create an isolated `net11.0` tool and a referencing MSTest executable.
+Use `RestorePackagesWithLockFile=true` in both. In WSL with SDK 11.0.101
+the three package ranges resolved to Tomlyn 2.11.2, YamlDotNet 18.1.1
+and MSTest 4.5.3. Restore the test project again with `--locked-mode`.
+Changing only the Tomlyn reference from `2.*` to `1.*` failed with
+NU1004 for both projects. Restore the reference before building.
+
+| Input | Observation |
+| --- | --- |
+| [Script environment](../../pyproject.toml) | Tomlyn's `SyntaxParser.ParseStrict(text, validate: true)` followed by `TomlSerializer.Deserialize<TomlTable>(text)` returned the project name `repository-automation`. |
+| A `[project]` table with two `name` keys | Deserializing directly to `TomlTable` accepted the last value even with `DuplicateKeyHandling.Error`. A nested dictionary rejected the input. Strict validation rejected it before materialization. See [Tomlyn #149](https://github.com/xoofx/Tomlyn/issues/149). |
+| A second `[project]` header with a different key | Strict validation rejected the repeated table. |
+| Two top-level `name` values in a YAML mapping | Loading a `YamlStream` rejected the duplicate. |
+| [Deployment records](../../apm.lock.yaml) after frozen installation | The four `project-relative` file hashes matched the installed bytes. The directory records had no digest. |
+
+Pack the tool and install into an empty directory from a local feed.
+The installed and direct builds gave the same name and four matches.
+The package contained both parser assemblies. The
+[installation checks](README.md#execution-probe) address artifact identity.
+
+## Process completion
+
+Use a child process with redirected streams. Join the output and error
+reads with `WaitForExitAsync`. In the same MSTest probe, use explicit
+signals to control two [evaluation cases](../docs/06-acceptance/first-version.md#catalog-evaluation).
+
+- Write a valid empty catalog to stdout, then a 256 KiB line with an end
+  marker to stderr. Wait for a line on stdin. The parent read the marker
+  while the combined task was still pending. After the parent released
+  the child, the document parsed and the child returned exit 23.
+- Write an empty catalog followed by a second JSON object and exit zero.
+  For this small input, hold the stdout reader until the exit is observed.
+  The combined task remained pending. After releasing the reader, parsing
+  the complete bytes as one document failed.
+
+These observations test the process and parser primitives. The running
+CLI still needs to demonstrate [one reply and the corresponding exit](../docs/06-acceptance/first-version.md#command-results).

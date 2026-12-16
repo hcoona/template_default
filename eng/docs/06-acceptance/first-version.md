@@ -288,6 +288,7 @@ runs and that the checkout remains unchanged.
 | A named Python application run from source with `tool.uv.package = false` | Project. The installation setting alone cannot exempt the application. |
 | Copy the [shared environment](../../../pyproject.toml) into `Tools/` in an empty checkout. Add `sample.py` and a `[project.scripts]` entry for `sample:main`. | The unchanged name and development groups cannot exempt the application. Register `Tools` with `primaryProject = "pyproject.toml"`. |
 | A Python build backend without project metadata or any evidence of a build target | Unresolved. A missing `[project]` table alone cannot establish tool-only use. |
+| Repeat `name` with a second value in `[project]` or an authored APM manifest. Also try a second `[project]` header. | Unresolved. Never select either name as a Component ID. Compare the [parser probes](../../verification/catalog-inputs.md#native-manifest-readers). |
 | A nested `package.json` with only `{"type":"module"}` | Configuration. |
 | A private workspace root that only lists members, then the same root with its own exported library | The first lookup reports workspace configuration without an owner. The second requires a project registration and returns its owner once registered. Member registrations stay independent. |
 | A package with an exported entry point but no name | Project. A primary registration fails the separate identity check. |

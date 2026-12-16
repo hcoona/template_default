@@ -68,7 +68,9 @@ The L4 drafts cover [tool reuse](04-contracts/execution.md),
 The [L5 proposal](02-architecture/command-protocol.md) combines these
 contracts for one invocation. Its [interaction checks](../verification/README.md#command-protocol)
 build on the [outcome checks](../verification/README.md#command-results).
-Implementation and [process acceptance](06-acceptance/first-version.md#command-results)
+The [L6 design](05-design/first-version.md) maps the protocol to
+C# projects, data and operations. Its [isolated reader and process probes](../verification/catalog-inputs.md#native-manifest-readers)
+inform the design. Implementation and [process acceptance](06-acceptance/first-version.md#command-results)
 are pending.
 
 | L1 guarantee | L2 evidence | Remaining acceptance work |
