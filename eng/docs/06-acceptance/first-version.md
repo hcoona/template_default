@@ -94,12 +94,24 @@ Run `eng verify projects` for [repository verification](../03-requirements/first
 | Change the package name to an unused native ID | The new ID resolves. Keeping the directory name is valid. |
 | Register the same root independently and under a group | Report the competing registrations. |
 | Declare the same native ID in two groups | Report both owners, even when each has a distinct test directory. |
-| Add two project roots that differ only in case | Report the potential filesystem collision. |
 | Remove the registered file, leaving a helper project | Report the missing entry. The helper cannot replace it. |
 | Select `Unowned/tests` explicitly in pytest `testpaths` with `test_example.py` present | The search setting grants no ownership and requires no registration. |
 
 Compare the [catalog cases](../../../docs/06-acceptance/project-groups.md#group-005)
 including scoped names and Python normalization.
+
+### Case collisions
+
+Start with a Project at `Orders` with native ID `Orders` and an unrelated
+Project at `Tools`. Vary a second registration. Check both commands and
+query `Tools` as a control. Its answer must stay unchanged.
+
+| Second registration | Expected observation |
+| --- | --- |
+| Root `orders`, distinct ID `Rules` | Reject both roots even if the filesystem can store both. Neither lookup supplies an owner. |
+| Root `Rules`, native ID `ORDERS` | Report both ID claims and withhold both owners. |
+| Root `OrdersExtra`, distinct ID `Rules` | Verification passes. Return the actual path and native ID for each Project. |
+| Replace the first Project with a group at `Orders` and add a Project named `Orders` at `Rules` | Both lookups retain their respective owner types. |
 
 ### Catalog boundaries
 

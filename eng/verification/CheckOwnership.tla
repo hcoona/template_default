@@ -1,5 +1,5 @@
 --------------------------- MODULE CheckOwnership ---------------------------
-EXTENDS ProjectOwnership
+EXTENDS ProjectOwnership, TLC
 
 VARIABLES complete, scopes, testRoots, covered
 
@@ -37,10 +37,12 @@ Next ==
 
 Identity(s) == <<s.kind, s.id>>
 
-\* This check isolates identity conflicts. CheckBoundaries varies membership.
+\* The examples here use distinct spellings for distinct comparison keys.
+\* CheckCollisions varies spelling and CheckBoundaries varies membership.
 Bound(s) ==
-    IF s.kind = "project" /\ Group \in scopes /\ s.root = <<"Checkout", "Client">>
-    THEN [s EXCEPT !.group = Group.root] ELSE s
+    LET keyed == s @@ [rootKey |-> s.root, idKey |-> s.id]
+    IN IF s.kind = "project" /\ Group \in scopes /\ s.root = <<"Checkout", "Client">>
+       THEN [keyed EXCEPT !.group = Group.root] ELSE keyed
 Catalog == {Bound(s) : s \in scopes}
 
 \* Derive the expected answer directly from the registrations.

@@ -16,8 +16,10 @@ Next ==
        /\ UNCHANGED <<placement, relative>>
 
 Project(root, id, group) ==
-    [root |-> root, kind |-> "project", id |-> id, group |-> group]
-Group(root) == [root |-> root, kind |-> "group", id |-> root]
+    [root |-> root, rootKey |-> root, kind |-> "project",
+     id |-> id, idKey |-> id, group |-> group]
+Group(root) == [root |-> root, rootKey |-> root, kind |-> "group",
+                id |-> root, idKey |-> root]
 Checkout == Group(<<"Checkout">>)
 Parent ==
     CASE placement \in {"directMember", "unlistedMember"} -> Checkout

@@ -3,7 +3,9 @@ EXTENDS FiniteSets, Naturals, Sequences
 
 \* complete means the catalog and all potential identity claims are known.
 \* A read failure can hide a claim even if some scopes are visible.
-\* A registration has a distinct slot, a root, and a typed identity.
+\* root and id preserve the actual path and the ecosystem's ID. The
+\* observed rootKey (one key per component) and idKey compare without
+\* regard to case. They never replace a path or ID in a lookup result.
 \* The empty ID means a known absence of a usable native entry.
 \* A test root is represented by the directory immediately above tests/.
 Unresolved(scopes) == {s \in scopes : s.id = ""}
@@ -23,13 +25,13 @@ GroupMismatches(scopes) ==
 TestRootClashes(scopes) ==
     {s \in scopes : \E a \in scopes : s.root = Append(a.root, "tests")}
 
+SameRoot(a, b) == a.rootKey = b.rootKey
+SameIdentity(a, b) == a.kind = b.kind /\ a.id # "" /\ a.idKey = b.idKey
+
 Conflicts(scopes) ==
     GroupMismatches(scopes) \cup TestRootClashes(scopes) \cup
     {s \in scopes : \E other \in scopes \ {s} :
-        \/ other.root = s.root
-        \/ /\ other.kind = s.kind
-           /\ other.id = s.id
-           /\ s.id # ""}
+        SameRoot(s, other) \/ SameIdentity(s, other)}
 
 \* ENG-001. A positive answer needs a unique registration and identity.
 PossibleOwners(complete, scopes, root) ==

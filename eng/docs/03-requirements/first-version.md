@@ -102,6 +102,13 @@ must not succeed in either case.
 A valid owner can have no tests. On a conforming checkout each existing
 suite must resolve through ENG-001 to its unique owner.
 
+Compare registered roots component by component without regard to case.
+Compare Project IDs the same way after applying the ecosystem's identity
+rules. Preserve the on-disk spelling and the native ID in results. A
+collision in either comparison invalidates both claims. A group and a
+Project may share a name at distinct roots. See the
+[collision cases](../06-acceptance/first-version.md#case-collisions).
+
 Check [nested boundaries](../../../docs/03-requirements/project-groups.md#group-004)
 across the complete catalog. Reject a root at another owner's immediate
 `tests/` and a Project whose declared direct group disagrees with its

@@ -24,8 +24,10 @@ Next ==
     \/ /\ covered' = ~covered
        /\ UNCHANGED <<base, content, child>>
 
-Checkout == [root |-> Group, kind |-> "group", id |-> "Checkout"]
-Member(root, id) == [root |-> root, kind |-> "project", id |-> id, group |-> Group]
+Checkout == [root |-> Group, rootKey |-> Group, kind |-> "group",
+             id |-> "Checkout", idKey |-> "Checkout"]
+Member(root, id) == [root |-> root, rootKey |-> root, kind |-> "project",
+                     id |-> id, idKey |-> id, group |-> Group]
 Orders == Member(Parent, "Orders")
 Rules == Member(Child, IF child = "valid" THEN "Rules" ELSE "")
 Nested == Member(Assets \o <<"tests", "Nested">>, "Nested")

@@ -57,6 +57,18 @@ directory. The [catalog schema](../../verification/project-catalog/Catalog.pkl)
 accepted `alias/Orders.csproj` as the entry of `Orders`. Rendering a
 relative string cannot establish where the file resides.
 
+## Case collisions
+
+[CheckCollisions](CheckCollisions.tla) checks [case collisions](../docs/06-acceptance/first-version.md#case-collisions)
+with three roots for the second Project, three IDs and two possible
+kinds of first owner. The [18 cases](CheckCollisions.cfg) supply
+comparison keys separately from the spelling on disk. `UniqueClaims`
+checks verification and both affected lookups, keeping a third owner
+available. [CompareRootSpelling](CompareRootSpelling.cfg) and
+[CompareIdSpelling](CompareIdSpelling.cfg) each use an exact comparison
+and miss a conflict. Constructing keys from real paths and native names
+remains an acceptance check.
+
 ## Catalog boundaries
 
 [CheckBoundaries](CheckBoundaries.tla) varies the declared group
