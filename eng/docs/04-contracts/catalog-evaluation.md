@@ -49,7 +49,7 @@ An empty catalog has both required maps.
 
 Apply the checkout's semantics to the whole document. Reject invalid
 input without trying another reader or rendering the author's module
-directly. [Build selection](../03-requirements/first-version.md#eng-004)
+directly. [Build selection](execution.md#repository-checks)
 must establish which reader is running before evaluation starts.
 
 ## Handoff to ownership resolution

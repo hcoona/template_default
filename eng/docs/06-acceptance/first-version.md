@@ -5,6 +5,11 @@ checkout, including the [catalog](../../../repoCatalog.pkl), [typed export](../.
 both authored skill packages, the [test suite](../../../review-adr/tests/README.md)
 and the [workspace manifest](../../../apm.yml). Vary one fact at a time.
 
+In the examples, `eng` names the command. For repository checks use
+[the checkout build](#eng-004). For an isolated fixture with no CLI
+project, such as an empty checkout, use the [installed tool](#eng-003)
+with the catalog schema and export from the same revision.
+
 ## ENG-001
 
 Compare `eng context review-adr/src/review-adr/apm.yml` with
@@ -282,9 +287,9 @@ command independently of what the installer printed.
 | Request B but still observe A | Stale installation, even if the installer reported success. |
 | Observe only the shared version or fail to launch | The update has not been demonstrated. |
 
-The [installation probe](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#confirmation)
-exercises the distinction with a prototype. The actual package and
-choice of local update procedure remain open.
+Try the [proposed installation procedure](../04-contracts/execution.md#installation)
+with the actual package. Also run A again by its original path. Expect A.
+The [probe](../../verification/README.md#execution-probe) tests a disposable tool.
 
 ## ENG-004
 
@@ -297,9 +302,11 @@ Identify the running build by its behavior on a fixed input.
 | --- | --- |
 | Edit the rule from A to B without changing the catalog, Git revision, file size or modification time | Observe B immediately. The installation of A stays intact. |
 | Switch A to B and back, then use two worktrees at the same commit with different edits | Each run follows the selected worktree. A run elsewhere cannot replace its result. |
-| Change only a registration while keeping the reader fixed | Both commands read the new catalog from the selected checkout. |
-| Fail the build after a successful run | No stale answer. Report the failure even with A on the search path. |
+| Remove only the `review-adr` registration | Its source lookup loses its owner and verification reports the unregistered project. |
+| Empty the catalog but keep the CLI project in the checkout | The CLI still builds. Verification reports its own unregistered project along with the others. |
+| Fail the build after a successful run, remove the assembly after a successful build or prevent launch | In each case report the failing step without a stale answer, even with A on the search path. |
 | Verify a candidate revision that differs from both the target branch and a developer's checkout | Build and validate that exact revision. Retain evidence of the revision and executed build. |
 | Run a relative context query from a subdirectory containing spaces | Preserve the caller's working directory and arguments. Build outputs stay outside the checkout. |
 
+Compare these outcomes with the [selection model](../../verification/README.md#checkout-execution).
 Exercise [package installation](#eng-003) separately.

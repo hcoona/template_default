@@ -4,7 +4,7 @@ These are observations from an isolated .NET 11 console prototype on
 WSL with SDK 11.0.101, runtime 11.0.1 and Pkl 0.33.1. They inform
 [the proposed reader](../docs/04-contracts/catalog-evaluation.md) and
 [file observations](../docs/04-contracts/project-inspection.md).
-The [installed CLI scenarios](../docs/06-acceptance/first-version.md#catalog-evaluation)
+The [CLI scenarios](../docs/06-acceptance/first-version.md#catalog-evaluation)
 remain open.
 
 ## Reader behavior

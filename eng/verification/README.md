@@ -29,7 +29,7 @@ guidance as observations.
 It does not read the filesystem, interpret raw arguments or establish
 which files are copies or project declarations. Use the
 [path scenarios](../docs/06-acceptance/first-version.md#path-boundaries)
-to check those observations in the installed command.
+to check those observations in the CLI.
 
 ### Filesystem observations
 
@@ -222,6 +222,53 @@ diagnostics still need [acceptance checks](../docs/06-acceptance/first-version.m
 The [revision comparison](../../verification/README.md#catalog-review)
 checks a separate review activity. [ENG-003](../docs/06-acceptance/first-version.md#eng-003)
 requires observations of the real installed tool outside this model.
+
+## Checkout execution
+
+[CheckoutExecution](../specs/CheckoutExecution.tla) checks
+[ENG-004](../docs/03-requirements/first-version.md#eng-004) before either
+command applies its ownership rules. [CheckExecution](CheckExecution.tla)
+varies the requested checkout, build origin and origin of the files read.
+Each combines two worktrees, two revisions and three local states (clean
+or one of two distinct edits). The [configuration](CheckExecution.cfg)
+also varies the build outcome and which executable starts (local,
+installed or none). This gives `12³ × 3 × 3 = 15,552` states.
+
+| Property | Deliberate error the check must catch |
+| --- | --- |
+| `ExactBuild` selects only a successful build with the requested inputs and an available output. | [ReuseDirty](ReuseDirty.cfg) treats all edits at a revision as equivalent. [IgnoreWorktree](IgnoreWorktree.cfg) and [IgnoreRevision](IgnoreRevision.cfg) each omit a source distinction. [FallBackToInstalled](FallBackToInstalled.cfg) recovers from failure with an older tool. [AssumeOutput](AssumeOutput.cfg) trusts a successful exit without the assembly. |
+| `OneCheckout` allows the command to answer only when the selected executable runs and reads the requested checkout. | [TrustPath](TrustPath.cfg) accepts an installed executable after a successful build. [MixCheckouts](MixCheckouts.cfg) allows another checkout to supply the catalog. |
+
+The model assumes a stable checkout and accurate observations of origin.
+A match lets the CLI apply its [catalog input checks](#catalog-inputs).
+Ownership still depends on the results of those checks.
+
+### Execution probe
+
+Run `mise exec -- uv run --locked pytest verification/test_eng_delivery.py`.
+The [probe](../../verification/test_eng_delivery.py) builds a disposable
+.NET 11 tool that reports its embedded rule, caller directory and
+arguments. It exercises the [proposed procedure](../docs/04-contracts/execution.md)
+with a local feed and temporary Git worktrees.
+
+- `test_checkout_with_an_older_installation` leaves A on the search path.
+  An uncommitted B with the same file size and modification time must
+  run from the checkout and from a separate installation at version
+  `0.1.0`. A must remain usable. A compiler error must stop the build.
+- `test_revision_and_worktree_selection` switches branches, checks out
+  the candidate by commit and alternates between two worktrees at the
+  same commit with different local edits.
+
+In a separate WSL control with SDK 11.0.101, [`dotnet run`](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-run)
+first built A. After the same-size edit with restored modification
+time, both a normal run and a run with `--no-cache` still printed A.
+Reusing an artifacts directory also returned A. A fresh artifacts
+directory produced B. The test requires the correct result from a
+fresh build without depending on the stale behavior of that SDK.
+
+The probe passes both argument lists through the process boundary.
+It implements neither command. [CLI acceptance](../docs/06-acceptance/first-version.md#eng-004)
+still needs real catalog edits, command results and CI evidence.
 
 ## Run from the repository root
 

@@ -16,7 +16,7 @@ about the same file.
 ## Shared responsibilities
 
 Each invocation uses observations from one stable checkout. These
-responsibilities can live within the same [installed tool](#delivery).
+responsibilities belong to the CLI in both [execution modes](#delivery).
 
 | Responsibility | Inputs and result | Failure boundary |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ It can report a missing piece of guidance alongside a known owner.
 checks independence from the checkout verdict.
 [`LocalRegistration`](../../verification/README.md#declaration-discovery)
 compares a single manifest with the same file in a wider scan.
-The [installed command scenarios](../06-acceptance/first-version.md#deployment-records)
+The [deployment scenarios](../06-acceptance/first-version.md#deployment-records)
 still need to establish that no APM audit is required.
 
 ### ENG-002 · Catalog verification
@@ -68,12 +68,14 @@ alone provides no evidence of absence. Check these cases with
 
 ## Delivery
 
-[ENG-003](../03-requirements/first-version.md#eng-003) covers both commands in
-one [.NET tool](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md).
-Delivery owns selection of the executable. The checkout supplies the
-catalog, project files and guidance at invocation time. Run the
-[same-version update check](../06-acceptance/first-version.md#eng-003)
-against a fixed checkout to isolate changes in the installed build.
+The [caller](../04-contracts/execution.md) chooses the executable before
+either command reads the catalog. The CLI interprets the checkout
+containing the caller, even when the executable lives elsewhere.
 
-The delivery contract still needs to specify how callers can identify
-the build they ran.
+- For [ENG-004](../03-requirements/first-version.md#eng-004), the repository
+  builds the CLI from that checkout. An invalid catalog must reach the
+  reader so it can diagnose the error.
+- For [ENG-003](../03-requirements/first-version.md#eng-003), one
+  [.NET tool](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md)
+  supplies both commands. A [fixed checkout](../06-acceptance/first-version.md#eng-003)
+  isolates changes in the installed build.
