@@ -19,7 +19,7 @@ Compare `eng context review-adr/src/review-adr/apm.yml` with
 | Remove the suite | The package still has an owner and no existing suite. |
 | Fail to evaluate the catalog after reading an apparently valid entry | Do not name an owner. A later declaration could invalidate uniqueness. |
 | Change the native name without moving any files | The source and suite both follow the new ID. |
-| Add a native project inside a suite as a fixture | The fixture creates no independent owner. |
+| Add a project file used solely as input to a suite | The fixture creates no independent owner. |
 | Install the skill in the workspace | Both lookups still identify the authored package. The copy at `.agents/skills/review-adr/apm.yml` adds no owner. |
 | Change the outer directory name, catalog key and workspace path | The test lookup follows the move. The native ID stays `review-adr`. |
 | Delete the package entry but keep the suite | No attribution to a missing project or the workspace. |
@@ -94,15 +94,45 @@ unless a row says otherwise.
 | Variation | Expected observation |
 | --- | --- |
 | Check the [workspace manifest](../../../apm.yml), [automation environment](../../../pyproject.toml) and both skill manifests | Four files to inspect, two native projects and two Project IDs. The workspace and environment need no registrations. |
-| Add a `pyproject.toml` containing only tool settings | No native project or missing registration is reported. |
-| Install both skills and repeat | The installed manifests introduce no new candidates or duplicate IDs. |
+| Install both skills and repeat | The installed manifests introduce no new native projects or duplicate IDs. |
 | Add `Client/package.json` with a unique name and `"private": true`, then repeat inside a registered project | Both placements fail until the declaration is accounted for. Check before staging and again after committing. |
 | Give `Client/package.json` a unique name and register it as the entry for `Client` | Verification succeeds and the native name supplies the ID. |
 | Use the registered entry to configure a workspace too | The project keeps its ID. Configuring a workspace adds no owner. |
-| Use an identical manifest as a documented fixture in an owned test | The fixture contributes no ID. Its explanation does not cover a copy outside the fixture. |
+| Use the same file solely as test input with evidence of that use | The fixture contributes no ID. Its explanation does not cover a copy at another path. |
 | Register a known configuration-only manifest as an additional project | Verification fails. The file exists but declares no native project. |
 | Keep an installed copy after deleting its registered source manifest | Report the missing source. The copy cannot satisfy the registration. |
 | Fail to enumerate part of the checkout | Report the affected scope and fail. Do not infer that an unobserved file was deleted. |
+
+### Candidate evidence
+
+For each [native declaration](../03-requirements/first-version.md#native-declarations)
+below, start with no registration for the file. Repeat with exactly one
+registration at the right owner. A project must go from an omission to
+an accepted registration, assuming its other checks pass. Registering
+configuration, copies or fixtures must introduce a conflict. Unresolved
+inputs fail in both runs. Check that project code never runs and that
+the checkout remains unchanged.
+
+| Candidate | Expected finding |
+| --- | --- |
+| A standalone `<Project />` in `Orders.csproj` with no solution or project reference | Native project. |
+| The same bytes used only as input to a parser test | Fixture. A sibling test project under the same `tests/` still needs registration. |
+| A `.csproj` with an invalid root or unreadable contents | Unresolved. Distinguish invalid contents from a failed read. |
+| A `pyproject.toml` containing only `[tool.ruff]` | Configuration. |
+| A named Python application run from source with `tool.uv.package = false` | Native project. The installation setting alone cannot exempt the application. |
+| A Python build backend without project metadata or any evidence of a build target | Unresolved. A missing `[project]` table alone cannot establish tool-only use. |
+| A nested `package.json` with only `{"type":"module"}` | Configuration. |
+| A private workspace root that only lists members, then the same root with its own exported library | Configuration in the first case, native project in the second. Member registrations stay independent. |
+| A package with an exported entry point but no name | Native project. A primary registration fails the separate identity check. |
+| An APM dependency consumer that also defines an authored skill bundle | Native project. The consumer settings do not hide the package. |
+| A deployed APM manifest byte-identical to the source, then an additional authored copy outside the deployment | Only the recorded deployment is a copy. Check the authored bundle independently. |
+| An intentionally malformed manifest used solely as input, then the same file also used as a build target | Fixture in the first case, conflicting evidence in the second. |
+
+For an unresolved file, query the file itself and a known unrelated
+owner. The first lookup cannot return an owner. The second follows the
+[local lookup rules](#local-answer-and-checkout-verdict). A complete
+scan still reports any other unregistered project or missing registered
+file. An unresolved file must never appear as deleted.
 
 ## ENG-003
 

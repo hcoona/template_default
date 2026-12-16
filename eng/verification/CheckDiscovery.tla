@@ -46,7 +46,8 @@ Local == [p \in Paths \cup {Main} |->
       [] p = Client -> "Client"
       [] p = Child /\ Promoted \in Claims -> "Orders.Rules"
       [] OTHER -> "Orders"]
-Report == Discovery(scanned, Files, Claims, nonProjects, Local)
+Categories(excluded) == [p \in Files |-> IF p \in excluded THEN "outside" ELSE "project"]
+Report == Discovery(scanned, Files, Claims, Categories(nonProjects), Local)
 
 \* Derive the expected results from the individual examples.
 At(p) == {c \in Claims : c.path = p}
@@ -56,6 +57,7 @@ Double(p) ==
 
 ExactFindings ==
     /\ Report.complete = scanned
+    /\ Report.unresolved = {}
     /\ \A p \in Paths \cup {Main} :
         /\ (p \in Report.unregistered) <=>
             (p \in Files /\ p \notin nonProjects /\ At(p) = {})
@@ -83,15 +85,17 @@ OnlyPrimaryEntries ==
 
 \* Each negative configuration changes one observable result.
 TrustParent ==
-    [Discovery(scanned, Files, Claims, nonProjects, Local) EXCEPT !.unregistered = @ \ {Child}]
+    [Discovery(scanned, Files, Claims, Categories(nonProjects), Local)
+        EXCEPT !.unregistered = @ \ {Child}]
 
-RequireRegistrationForAll == Discovery(scanned, Files, Claims, {}, Local)
+RequireRegistrationForAll == Discovery(scanned, Files, Claims, Categories({}), Local)
 
 TreatTestsAsFixtures ==
-    Discovery(scanned, Files, Claims, nonProjects \cup {Unit, Suite}, Local)
+    Discovery(scanned, Files, Claims, Categories(nonProjects \cup {Unit, Suite}), Local)
 
 AssumeMissing ==
-    [Discovery(scanned, Files, Claims, nonProjects, Local) EXCEPT !.missing = PathsOf(Claims) \ Files]
+    [Discovery(scanned, Files, Claims, Categories(nonProjects), Local)
+        EXCEPT !.missing = PathsOf(Claims) \ Files]
 
 TrustParticipant(fs, cs, report, p) ==
     IF p \in fs \ report.conflicting THEN ClaimsFor(cs, p) ELSE {}

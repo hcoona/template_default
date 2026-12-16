@@ -48,7 +48,7 @@ three separate checks.
 
 | Question | Check | Counterexample or limit |
 | --- | --- | --- |
-| Which native projects belong to each owner? | [Checkout probes](project-catalog/README.md#probe-for-missed-registrations) and [declaration discovery](../eng/verification/README.md#declaration-discovery) | Helpers and tests need registrations of their own. The model assumes file classification and local boundaries. |
+| Which native projects belong to each owner? | [Native probes](../eng/verification/native-discovery.md), [candidate evidence](../eng/verification/README.md#candidate-evidence) and [declaration discovery](../eng/verification/README.md#declaration-discovery) | The models assume observations about the file and its local boundary. The [catalog hook](project-catalog/README.md#probe-for-missed-registrations) cannot establish those facts. |
 | Which audience applies to a use? | `PerUseAudience` compares each requested audience with its own declaration. | [DefaultPrivate](DefaultPrivate.cfg) silently fills an undeclared audience. |
 | Which IDs changed between revisions? | `RevisionComparison` compares ID sets or reports an inconclusive comparison. | [CompareByPath](CompareByPath.cfg) mistakes a move for a removal. [AssumeEmpty](AssumeEmpty.cfg) treats a failed read as a valid inventory. |
 

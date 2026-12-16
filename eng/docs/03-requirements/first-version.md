@@ -81,28 +81,67 @@ files, including nested declarations, tracked files and non-ignored local
 additions. Check the whole snapshot so an omission stays visible after
 the introducing change.
 
-- Require one registration for every native project.
-  Verify each registration against the file and its owner. A valid
-  primary entry cannot cover another project in the same directory.
-  A project's private flag or use as a dependency changes none of these
-  checks.
-- A tool configuration, workspace consumer, fixture used only as input
-  or installed or generated copy needs no registration. A project that
-  also configures a workspace still needs one. A directory name alone
-  cannot establish that a file is a fixture.
-- Report omitted, missing or conflicting registrations by path. Check
-  each owner against the local boundary, including a group's own tests.
-  Reject a claim by a parent across a nested Project boundary. Only
-  a primary entry supplies a Project ID. Verification requires no
-  classification of additional projects by purpose.
-- If a candidate cannot be classified or a scan cannot finish, report
-  the file or unreadable scope and fail verification as incomplete.
-  An incomplete scan cannot establish that an unseen file was deleted.
+Establish what each file represents independently of its registration.
+Report the path and the evidence behind any failure.
 
-A discovery defect elsewhere leaves an established local answer
-available with a warning, unless it could hide a competing claim.
+| Finding | Effect on verification |
+| --- | --- |
+| Native project | Require exactly one registration at its owner. Report a missing registration even inside a registered parent. |
+| Configuration, copy or input only | No registration is needed. Reject a registration that points here, even if the file contains a usable name. |
+| Unresolved | Fail verification as incomplete. Identify unreadable, malformed, unsupported or conflicting evidence. Neither adding a registration nor ignoring the file resolves the uncertainty. |
 
-Check the [verification cases](../06-acceptance/first-version.md#eng-002)
+If enumeration fails, identify the affected scope and fail verification
+as incomplete. Only a complete scan can establish that a registered path
+is missing. An observed but unresolved file is present. Its direct lookup
+withholds the owner. A defect elsewhere preserves a known local answer
+with a warning unless it could hide a competing claim.
+
+### Native declarations
+
+Apply these criteria to authored files after accounting for
+[copies and fixtures](#copies-and-fixtures). Discovery covers these four
+formats. A successful check makes no claim about projects declared by
+other means. The [native tool probes](../../verification/native-discovery.md)
+show why a name, a private flag or a dependency reference alone cannot
+settle ownership.
+
+| File | Evidence for a native project | Cases to distinguish |
+| --- | --- | --- |
+| `*.csproj` | An MSBuild `Project` document, even without an SDK attribute or an incoming reference. | A malformed document or unexpected root is unresolved. |
+| `pyproject.toml` | A `[project]` table unless it describes only a shared tool environment. An application or build target counts even when uv skips installation. | Tool settings or dependency groups alone are configuration. A build backend alone leaves the project's purpose unresolved. |
+| `package.json` | A named package, including a private one, unless it only manages workspace members. An entry point such as `exports`, `main` or `bin` also identifies a package. | A `type` setting alone is configuration. A workspace root can also ship its own package. |
+| `apm.yml` | The manifest belongs to an authored bundle with a sibling `SKILL.md` or authored APM primitives. | A workspace that only selects dependencies and deployment targets is a consumer. A bundle can have dependencies too. |
+
+For example, the root [Python environment](../../../pyproject.toml)
+supplies development dependencies for [repository scripts](../../../docs/01-governance/repository-checks.md#repository-scripts).
+The [APM consumer](../../../docs/02-architecture/apm-packages.md#source-and-consumer)
+selects bundles authored elsewhere. Both files serve only as shared
+configuration. A root location alone grants no exemption.
+Evidence of a project takes precedence over configuration use. When the
+evidence is inconclusive, report the path for review. Discovery must
+leave the checkout unchanged and must not execute candidate project code.
+
+Check the owner against the local boundary, including a group's own
+tests. Reject a claim by a parent across a nested Project boundary.
+Only a primary entry must supply a [Project ID](../../../docs/01-governance/project-classification.md#project-identity).
+Verification requires no distinction between helpers and test projects
+and selects no tests to run.
+
+### Copies and fixtures
+
+Exclude a specific installed or generated copy when the installation
+record or generation inputs account for that path. A test fixture
+needs evidence that the suite uses it solely as data. A verified
+input can even contain intentionally malformed text. A directory name,
+matching bytes or a path under `tests/` supplies no such proof.
+
+If an input or copy is also used as an authored project, report
+conflicting evidence. For a sample with no independent project use,
+a suite can materialize a template such as `Orders.csproj.in` in a
+temporary directory. This keeps the example out of native discovery
+without maintaining an exclusion list.
+
+Check the [discovery cases](../06-acceptance/first-version.md#discovery)
 independently of agreement between commands.
 
 ## ENG-003
@@ -120,9 +159,9 @@ in a clean environment.
 
 - Which other shared paths and guidance sources should ENG-001 recognize
   beyond the [initial cases](#guidance)?
-- Which observations distinguish a native project from a configuration
-  or fixture in each ecosystem? How should orphan test roots outside
-  known scopes be recognized?
+- Which claims of exclusive use as configuration or test input can be
+  verified from the checkout alone, and which need maintainer review?
+- How should orphan test roots outside known scopes be recognized?
 - What diagnostic detail should distinguish unsupported or unreadable
   inputs from invalid declarations? What happens if the checkout changes
   during a command?

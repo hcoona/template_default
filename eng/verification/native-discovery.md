@@ -1,0 +1,80 @@
+# Native declaration probes
+
+These observations inform the [ENG-002 draft](../docs/03-requirements/first-version.md#native-declarations).
+They exercise native tools on controlled inputs. The [CLI acceptance
+cases](../docs/06-acceptance/first-version.md#candidate-evidence) still
+need a running `eng`. Start with the [repository tools](../../README.md#local-checks)
+on the path and run each probe in a fresh temporary directory. Use only
+the example inputs below. Discovery itself must leave candidate projects
+unexecuted.
+
+## MSBuild
+
+Copy the repository's [global.json](../../global.json). Put a minimal
+`Microsoft.NET.Sdk` project targeting `net11.0` at `Orders/src/Orders.csproj`.
+Copy it unchanged to `Orders/tests/fixtures/Orders.csproj`. In two other
+directories give the same filename the contents `<Project />` and
+`<NotAProject/>`. From each directory run the following command.
+
+```sh
+dotnet msbuild Orders.csproj -getProperty:MSBuildProjectName
+```
+
+With .NET SDK 11.0.101 the first three returned `Orders`. The final file
+failed with MSB4068. The [MSBuild root element](https://learn.microsoft.com/en-us/visualstudio/msbuild/project-element-msbuild)
+distinguished the invalid document. Name resolution gave no indication
+that one file was a test input.
+
+## Python
+
+Run `uv version --offline --output-format json` in each directory using
+uv 0.13.15. The [Python metadata specification](https://packaging.python.org/en/latest/specifications/pyproject-toml/)
+distinguishes project metadata and tool settings. The [uv packaging
+setting](https://docs.astral.sh/uv/concepts/projects/config/)
+controls installation in the environment.
+
+| Input | Result |
+| --- | --- |
+| A `pyproject.toml` with only `[tool.ruff]` and `line-length = 88` | Exit 2, no `[project]` table. |
+| A `[project]` table with name `sample` and version `1.0.0` | Reported `sample` and `1.0.0`. |
+| Add `[tool.uv]` with `package = false` | Same name and version. |
+| Copy that file to an application with a `main.py` that prints a message | Same name and version. `uv run --offline --no-sync python main.py` printed the message. |
+
+The [root environment](../../pyproject.toml) also reports a name.
+Its [shared use](../../docs/01-governance/repository-checks.md#repository-scripts)
+explains its purpose. The version query alone cannot distinguish that
+use from an application run from source.
+
+## Node.js
+
+With Node.js 26.13.1 and pnpm 12.29.0, create a workspace whose
+`pnpm-workspace.yaml` selects `members/*`. Name the root `lab` and the
+member in `members/client` `@example/client`. Give both package manifests
+version `1.0.0` and `"private": true`. Under `members/client/esm/`, put
+`console.log(typeof require)` in `check.js` and only `{"type":"module"}`
+in `package.json`.
+
+Running `node check.js` there printed `undefined`. Changing `type` to
+`commonjs` produced `function`, consistent with [Node.js module scope](https://nodejs.org/api/packages.html#type).
+From the root, [`pnpm list -r --depth -1 --json`](https://pnpm.io/cli/list)
+listed the root and client. The nested file affected module loading
+without adding a workspace member. The two listed packages shared the
+same private flag despite different uses.
+
+## APM
+
+Use APM 0.40.3. The [workspace test](../../verification/test_apm.py)
+installs both local packages from the frozen lock. The deployed manifests
+match the authored files byte for byte. The [lock](../../apm.lock.yaml)
+links the deployments to their sources.
+
+For a dual-use case, put copies of the two [HYBRID bundles](https://microsoft.github.io/apm/reference/package-types/)
+in sibling directories named `review-adr` and `review-docs`. Add
+`targets: [agent-skills]` and a local dependency on `../review-docs`
+to the first manifest. Create a third sibling consumer targeting
+`agent-skills` with a single local dependency on `../review-adr`.
+Use a separate Git repository for each directory and a temporary
+`APM_HOME`. Run `apm install --no-frozen` first in `review-adr`, then in
+the consumer. The first installation deployed `review-docs`. The consumer
+received both bundles. Consuming dependencies can coexist with supplying
+a native project.

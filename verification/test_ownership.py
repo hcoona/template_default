@@ -29,6 +29,12 @@ def tla_jar() -> Path:
         (".", "CheckCatalogReview", "CompareByPath", "RevisionComparison"),
         (".", "CheckCatalogReview", "AssumeEmpty", "RevisionComparison"),
         (".", "CheckCatalogReview", "DefaultPrivate", "PerUseAudience"),
+        ("eng", "CheckEvidence", "CheckEvidence", 64),
+        ("eng", "CheckEvidence", "TrustConfiguration", "FindingsMatchEvidence"),
+        ("eng", "CheckEvidence", "TrustCopiedName", "FindingsMatchEvidence"),
+        ("eng", "CheckEvidence", "GuessFromCatalog", "FindingsMatchEvidence"),
+        ("eng", "CheckEvidence", "ReturnUnresolved", "LookupNeedsEvidence"),
+        ("eng", "CheckEvidence", "SuppressMissing", "SeparateAbsence"),
         ("eng", "CheckDiscovery", "CheckDiscovery", 8192),
         ("eng", "CheckDiscovery", "TrustParent", "AllDeclarationsAccountedFor"),
         (

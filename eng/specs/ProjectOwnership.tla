@@ -31,20 +31,32 @@ PathsOf(claims) == {c.path : c \in claims}
 PrimaryEntries(claims) == PathsOf({c \in claims : c.isEntry})
 ClaimsFor(claims, path) == {c \in claims : c.path = path}
 
-\* ENG-002. The observed files include configurations and fixtures.
+\* ENG-002. An identified copy can carry a valid declaration or be
+\* deliberately malformed. Independent project use disputes that origin.
+Classify(e) ==
+    IF e.copyOnly THEN IF e.projectUse THEN "unresolved" ELSE "outside"
+    ELSE IF ~e.usable THEN "unresolved"
+    ELSE IF e.declaration \/ e.projectUse THEN "project"
+    ELSE IF e.configuration THEN "outside"
+    ELSE "unresolved"
+
+\* The observed files include configurations and fixtures.
 \* The local owner at each path is an independent boundary observation.
-Discovery(scanned, files, claims, nonProjects, localOwner) ==
+Discovery(scanned, files, claims, classification, localOwner) ==
     LET registered == PathsOf(claims)
+        matching(kind) == {p \in files : classification[p] = kind}
     IN [complete |-> scanned,
-        unregistered |-> files \ (registered \cup nonProjects),
+        unresolved |-> files \ (matching("project") \cup matching("outside")),
+        unregistered |-> matching("project") \ registered,
         conflicting |-> {p \in registered :
             \/ Cardinality(ClaimsFor(claims, p)) # 1
-            \/ p \in files \cap nonProjects},
+            \/ p \in matching("outside")},
         misplaced |-> PathsOf({c \in claims : c.owner # localOwner[c.path]}),
         missing |-> IF scanned THEN registered \ files ELSE {}]
 
 AccountedFor(report) ==
     /\ report.complete
+    /\ report.unresolved = {}
     /\ report.unregistered = {}
     /\ report.conflicting = {}
     /\ report.misplaced = {}
@@ -53,7 +65,7 @@ AccountedFor(report) ==
 \* ENG-001. This selects the registration for an observed file.
 \* Resolving its owner still requires a unique, usable identity.
 Registration(files, claims, report, path) ==
-    IF path \in files \ (report.conflicting \cup report.misplaced)
+    IF path \in files \ (report.conflicting \cup report.misplaced \cup report.unresolved)
     THEN ClaimsFor(claims, path)
     ELSE {}
 

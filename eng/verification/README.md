@@ -1,8 +1,33 @@
 # Project ownership checks
 
 [ProjectOwnership](../specs/ProjectOwnership.tla) describes discovery,
-verification and lookups on one stable checkout. Two checks vary the
-inputs between calls.
+verification and lookups on one stable checkout. Each check varies
+the inputs between calls.
+
+## Candidate evidence
+
+[CheckEvidence](CheckEvidence.tla) starts with a file that exists.
+The [configuration](CheckEvidence.cfg) varies registration and five
+observations for `2⁶ = 64` snapshots. The inputs describe whether the
+manifest is usable, whether it contains a project declaration, whether
+independent evidence shows project use, whether it configures tools or
+a workspace, and whether provenance identifies a copy or test input.
+Here `declaration` means the [native criteria](../docs/03-requirements/first-version.md#native-declarations)
+identify a project. A name for a shared environment alone leaves it
+false. A package with its own exports in a workspace root can have both
+`declaration` and `configuration` set.
+
+| Property | Deliberate error the check must catch |
+| --- | --- |
+| `FindingsMatchEvidence` classifies the file independently of registration and checks the verdict in both directions. | [TrustConfiguration](TrustConfiguration.cfg) hides a project that also configures tools. [TrustCopiedName](TrustCopiedName.cfg) counts a declaration in a copy. [GuessFromCatalog](GuessFromCatalog.cfg) accepts uncertain evidence when a registration exists. |
+| `LookupNeedsEvidence` withholds the owner for an unresolved file. | [ReturnUnresolved](ReturnUnresolved.cfg) returns the registration despite uncertainty. |
+| `SeparateAbsence` distinguishes a present file from a second, missing one on a complete scan. | [SuppressMissing](SuppressMissing.cfg) hides the missing file when the first file is unresolved. |
+
+These checks exercise the [proposed outcomes](../docs/03-requirements/first-version.md#discovery)
+given the observations. The [native probes](native-discovery.md) and
+[acceptance cases](../docs/06-acceptance/first-version.md#candidate-evidence)
+cover how real files can supply or contradict the evidence. TLC does
+not parse manifests or establish provenance.
 
 ## Declaration discovery
 
