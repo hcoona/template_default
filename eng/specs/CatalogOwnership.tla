@@ -43,9 +43,11 @@ PossibleOwners(complete, scopes, root) ==
     THEN {s \in scopes : s.root = root} \ (Unresolved(scopes) \cup Conflicts(scopes))
     ELSE {}
 
+SuiteConflict(scopes, root) ==
+    \E a, s \in scopes : a.root = root /\ InsideSuite(a, s)
+
 SourceTestRoots(scopes, root, present) ==
-    IF present /\ ~(\E a, s \in scopes : a.root = root /\ InsideSuite(a, s))
-    THEN {root} ELSE {}
+    IF present /\ ~SuiteConflict(scopes, root) THEN {root} ELSE {}
 
 \* ENG-002. A group owns tests without needing a primary project.
 Orphans(scopes, testRoots) == testRoots \ {s.root : s \in scopes}

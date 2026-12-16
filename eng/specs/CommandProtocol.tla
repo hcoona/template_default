@@ -23,23 +23,36 @@ LocalProject(d, p) ==
 ProjectInfo(c) ==
     [path |-> SubSeq(c.path, Len(c.owner) + 1, Len(c.path)), primary |-> c.isPrimary]
 
+\* A deployment record can name any file. Check the route before using
+\* local evidence, then classify unlocked manifests and ordinary paths.
+QueryKind(d) ==
+    LET q == d.query
+        origin == IF q.isDir THEN "none" ELSE DeploymentStatus(q.path, d.digest, d.deployments)
+    IN IF ~Usable(q, d.unreadable) THEN "unresolved"
+       ELSE IF ~Usable(q, d.blocked) THEN "blocked"
+       ELSE IF origin # "none" THEN
+           IF Classify([projectUse |-> d.projectUse], origin) = "outside"
+           THEN "deployment" ELSE "unresolved"
+       ELSE IF ~q.candidate THEN "ordinary"
+       ELSE IF d.files[q.path] = "outside" THEN "configuration"
+       ELSE d.files[q.path]
+
 LocalResponse(d, known) ==
     LET q == d.query
         root == Boundary(d.scopes, QueryDirectory(q))
         dirs == DirectoryChecks({root} \ {<<>>}, d.directories)
         snapshot == [complete |-> known, scopes |-> d.scopes, tests |-> dirs.suites,
-                     blocked |-> d.blocked, authored |-> {}, readmes |-> {}]
+                     blocked |-> d.blocked \cup d.unreadable, authored |-> {}, readmes |-> {}]
         lookup == Lookup(snapshot, q)
-        route == Usable(q, d.blocked)
-        kind == IF route /\ q.candidate THEN d.files[q.path] ELSE "ordinary"
-        outside == kind = "outside"
-        reliable == outside \/ (known /\ kind # "unresolved")
+        kind == QueryKind(d)
+        outside == kind \in {"configuration", "deployment"}
+        reliable == outside \/ kind = "blocked" \/ (known /\ kind # "unresolved")
         project == IF kind = "project" THEN LocalProject(d, q.path) ELSE {}
-        answer == CASE outside -> {<<d.role, "">>}
+        answer == CASE outside -> {<<kind, "">>}
                     [] kind = "ordinary" \/ project # {} -> {<<s.kind, s.id>> : s \in lookup.owners}
                     [] OTHER -> {}
         extras == d.guidanceComplete /\
-            (outside \/ (dirs.invalid = {} /\ dirs.unknown = {} /\ dirs.suites = lookup.tests))
+            (outside \/ (dirs.invalid = {} /\ dirs.unknown = {} /\ ~SuiteConflict(d.scopes, root)))
         result == ContextResult(reliable, answer, extras)
     IN [status |-> result.status, answer |-> result.answer,
         tests |-> IF result.answer = {} \/ outside THEN {} ELSE lookup.tests,

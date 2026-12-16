@@ -67,10 +67,11 @@ the test's owner, direct test directory and applicable guidance.
 - A confirmed `configuration` or `deployment` role supplies `path`, `role`
   and `guidance` without ownership fields. After catalog evaluation,
   these roles depend on local evidence. They require no Component ID.
-- An ordinary unowned path or a prohibited route fails without a context
-  object. A read failure that could hide a competing identity makes an
-  ownership lookup incomplete without a context object. Never borrow
-  the parent's answer.
+- An ordinary unowned path, confirmed missing path or prohibited route
+  gives `failed` without context. If the route itself cannot be read,
+  return `incomplete` without context. A competing identity hidden by
+  a read failure also makes ownership incomplete. Never borrow the
+  parent's answer.
 
 ## Verification
 

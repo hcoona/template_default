@@ -63,7 +63,8 @@ Facts(r) ==
               [] p \in {Orders, Peer} -> "directory"
               [] OTHER -> "absent"],
         blocked |-> IF r.suite = "linked" THEN {Suite} ELSE {},
-        guidanceComplete |-> TRUE, role |-> "configuration",
+        unreadable |-> {}, guidanceComplete |-> TRUE,
+        deployments |-> [p \in {} |-> ""], digest |-> "", projectUse |-> FALSE,
         tracked |-> {Main, Other}, added |-> {target}, covered |-> r.scan]
 
 ExpectedLocal(r) ==

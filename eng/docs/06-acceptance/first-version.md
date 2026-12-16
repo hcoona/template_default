@@ -37,7 +37,7 @@ Compare `eng context review-adr/src/review-adr/apm.yml` with
 | Source and test | Both identify component `review-adr` and `review-adr/tests/`. The test lookup points to the suite's `README.md`. |
 | Add `AGENTS.md` in `review-adr/`, its `tests/` and `review-docs/` | Both queries list the root and `review-adr/` instructions in order. Only the test query adds the suite instructions. Neither lists the sibling's instructions. |
 | Query the workspace `apm.yml` directly | Identify the workspace manifest and root guidance. Return no component or group owner. |
-| Query `.agents/skills/review-adr/apm.yml` after installation | Identify a deployed copy. Return no source owner. Exclude any instructions bundled in that copy. |
+| Query `.agents/skills/review-adr/apm.yml` and `.agents/skills/review-adr/SKILL.md` after installation | Both are deployed copies. Return no source owner. Exclude any instructions bundled in that copy. |
 | Remove the suite | The package still has an owner and no existing suite. |
 | Fail to evaluate the catalog after reading an apparently valid registration | Do not name an owner. A later declaration could invalidate uniqueness. |
 | Change the primary project name without moving any files | The source and suite both follow the new ID. |
@@ -84,6 +84,7 @@ commands and ensure no lookup borrows the target's instructions.
 | Query a dangling link, a link cycle, a missing file or a path leaving the checkout and returning | Terminate without an owner or guidance. Identify the failing path segment. |
 | Replace the child's registered root, a directory on its primary project path or the project file itself with a link to a valid copy outside the checkout | Verification fails at the affected registration. Neither the target nor the parent can supply the child's identity. |
 | Replace `Orders/tests` with a link to the child's suite | Verification fails. No lookup through the link succeeds. Parent source retains its owner and reports the unusable test root. |
+| Prevent reading an ancestor on the query route, then replace it with a link | Return `incomplete` for the unreadable route and `failed` for the prohibited one. In both cases withhold context, even if a matching deployment record exists. |
 | Replace only the child's `AGENTS.md` or `tests/README.md` with a link | Identify the unavailable guidance on an affected query. Catalog verification and the parent's lookup stay unchanged. |
 
 ### Directory evidence
@@ -190,6 +191,7 @@ the parent's source, then query its test directory and the README.
 | Register `Orders/Rules`, `Orders/tests-old` or `Orders/src/tests/Nested` | These roots do not collide. Both test lookups return the parent. A query at the new root returns the child. |
 | Register `Orders/tests` itself as a component, then as a group instead | Reject either claim. Parent source retains its owner but reports the conflict without advertising a test root. The directory and README yield no owner. |
 | Register a component or group at `Orders/tests/Nested`, `Orders/tests/Unit/Nested` or `Orders/Tests/Nested` | Reject the registration and withhold the child's owner for a query at or below it. The parent reports the conflict and omits its test root. The existing `Orders/tests/` and its README still belong to the parent and keep their guidance. |
+| Register `Orders/tests/Nested` and remove the entire `Orders/tests/` tree | The conflict still exists in the catalog. Parent source returns `incomplete` with its owner, the conflict and no test root. Verification rejects the child. |
 | Give `Orders` a test project and a helper under `Orders/tests/Unit/` via `additionalProjects` | Verification passes. The directory and both declarations belong to `Orders`. |
 | Put `Orders` in `Checkout` and register a member at `Checkout/tests` | Reject the same conflict at the group's local test root. |
 | Register `Orders` and `Orders/Rules` as members of `Checkout`. Move only the child registration to standalone `Checkout/Orders/Rules`. | The first catalog passes. The second fails with a membership mismatch. No lookup in the child can fall back to the parent. Restoring membership preserves both IDs. |
@@ -315,7 +317,8 @@ and reset the checkout between cases.
 
 | Variation | Expected observation |
 | --- | --- |
-| Query an ignored, locked manifest, then edit its contents and query again | First identify the deployed copy. Then report the mismatch without returning a source owner. |
+| Query an ignored, locked manifest and its recorded `SKILL.md`, then edit each file and repeat | First report `deployment`. After each edit report `incomplete` for that file without a source owner. |
+| Repeat with a deployment under a registered component. Add a byte-identical `SKILL.md` beside the deployed directory at an unrecorded path. | The matched file has no source owner. The unrecorded file follows its enclosing component. |
 | Put a byte-identical bundle at a second tracked path inside the deployment directory | Inspect the new manifest independently. Report the missing registration for an authored bundle even when [APM audit passes](../../verification/native-discovery.md#apm). |
 | Track a deployed manifest and change its contents without updating the lock | Verification fails at that path. A direct lookup reports the mismatch and withholds the owner. Adding a registration cannot resolve it. |
 | For an in-scope file with a deployment record, try an unavailable lock digest, a failed file read and both together | Each case is unresolved. Neither command can identify a copy, even when both digests are unavailable. |

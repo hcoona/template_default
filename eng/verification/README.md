@@ -274,6 +274,15 @@ Of the `4 × 3 × 4 × 5 × 3 × 2 = 1,440` requests, 960 reject the export,
 partial observations and the final result gives
 `960 × 5 + 360 × 8 + 120 × 12 = 9,120` states.
 
+[CheckLocal](CheckLocal.tla) runs the same protocol on nine direct
+lookups with a readable or unreadable competing primary. Its
+[configuration](CheckLocal.cfg) adds `9 × 2 × 8 = 144` states.
+[OnlyManifests](OnlyManifests.cfg) loses the [deployment evidence](../docs/06-acceptance/first-version.md#deployment-records)
+for an ordinary file. [IgnoreReadError](IgnoreReadError.cfg) converts
+an unreadable route into a prohibited one. [SkipMissingSuite](SkipMissingSuite.cfg)
+drops a conflicting child when its parent's test tree is absent.
+Each must violate `ExactReply`.
+
 The model assumes fixed observations and checks the semantic result.
 [Path queries](#path-queries) check guidance separately. The
 [process scenarios](../docs/06-acceptance/first-version.md#catalog-evaluation)

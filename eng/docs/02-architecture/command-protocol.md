@@ -20,7 +20,7 @@ records one completion at a time, even when operations overlap.
 | Phase | Required observations | Handoff |
 | --- | --- | --- |
 | Evaluate the catalog | End of the [document stream](../04-contracts/catalog-evaluation.md#evaluation-result) and evaluator exit | Accept both together. On rejection, skip inspection and return `incomplete`. |
-| Context after acceptance | [Identity evidence](../04-contracts/project-inspection.md#classification-and-identity) and the [requested path](../04-contracts/checkout-access.md#checkout-and-path) with its local evidence | Resolve the boundary. For a project, check the exact registration and test placement before supplying its owner and Project Path. A confirmed configuration needs no unique Component ID. |
+| Context after acceptance | [Identity evidence](../04-contracts/project-inspection.md#classification-and-identity) and the [requested path](../04-contracts/checkout-access.md#checkout-and-path) with its local evidence | Check the route and any [deployment record](../03-requirements/first-version.md#copies-and-fixtures) before assigning an owner. For a project, check its exact registration and test placement. Configuration and deployed copies need no Component ID. |
 | Verification after acceptance | Identity evidence, [candidate inventory](../04-contracts/checkout-access.md#candidate-inventory) and [directory evidence](../04-contracts/checkout-access.md#directory-evidence) | Combine registration and test placement findings with directory and identity checks. Retain established findings even if a scan gap makes the verdict incomplete. |
 
 For example, an additional project under `Orders/Extra/` can become a
