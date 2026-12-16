@@ -93,9 +93,19 @@ restricts group-owned projects to the group's `tests/`.
 A component's `additionalProjects` can include files both inside and
 outside `tests/`. The schema cannot tell which ones run tests or flag a
 misplaced suite by its purpose. Review [test placement](component-classification.md#tests)
-against the suite and its owner. The [catalog probes](../../verification/catalog/README.md)
-distinguish schema checks from the [filesystem, ownership and identity
-checks](../02-architecture/repository-layout.md#checking-the-catalog) in `eng verify catalog`.
+against the suite and its owner.
+
+## Catalog verification
+
+The pre-commit hook checks the staged catalog against the schema
+without building or installing `eng`. Run [`eng verify catalog`](../02-architecture/repository-layout.md#checking-the-catalog)
+to check ownership and discover unregistered projects in the working tree.
+The [repository tests](../../verification/catalog/README.md#checking-the-current-repository)
+run this command with a build from the checkout.
+
+Use a fresh checkout of the [candidate revision](../../eng/docs/04-contracts/execution.md#building-on-demand)
+for a merge check. An ignored local file can satisfy a registration even
+when Git reports a clean tree and the commit lacks the file.
 
 ## Commit messages
 

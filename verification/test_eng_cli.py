@@ -62,15 +62,108 @@ def checkout(git_worktree: Path) -> Path:
     return root
 
 
-def invoke(assembly: Path, checkout: Path, *args: str, status: str = "ok"):
+def run_eng(assembly: Path, caller: Path, *args: str, status: str = "ok"):
     result = subprocess.run(
-        ["dotnet", assembly, *args], cwd=checkout / "Orders/src", capture_output=True
+        ["dotnet", assembly, *args], cwd=caller, capture_output=True
     )
-    assert result.returncode == (0 if status == "ok" else 1), result
+    assert result.returncode == (0 if status == "ok" else 1), (
+        result.stderr or result.stdout
+    ).decode("utf-8", errors="replace")
     assert not result.stderr
     body = json.loads(result.stdout.decode("utf-8"))
     assert body["status"] == status, body
     return body
+
+
+def test_repository_catalog(assembly: Path) -> None:
+    assert run_eng(assembly, ROOT, *VERIFY) == {"status": "ok", "diagnostics": []}
+
+
+def test_documented_context(assembly: Path) -> None:
+    contract = ROOT / "eng/docs/04-contracts/command-results.md"
+    text = contract.read_text(encoding="utf-8")
+    section = text.partition("\n## Context\n")[2].partition("\n## ")[0]
+    _, marker, example = section.partition("\n```json\n")
+    assert marker, f"Missing JSON example in {contract} under Context"
+    expected = json.loads(example.partition("\n```")[0])
+    path = expected["context"]["path"]
+    assert f"`eng context {path}`" in section
+    assert run_eng(assembly, ROOT, "context", path) == expected
+
+
+def invoke(assembly: Path, checkout: Path, *args: str, status: str = "ok"):
+    return run_eng(assembly, checkout / "Orders/src", *args, status=status)
+
+
+@pytest.fixture
+def committed_checkout(checkout: Path) -> Path:
+    shutil.copyfile(ROOT / "hk.pkl", checkout / "hk.pkl")
+    for args in (
+        ["config", "user.name", "Catalog test"],
+        ["config", "user.email", "test@example.invalid"],
+        ["add", "hk.pkl"],
+        ["commit", "-qm", "test: Register a Local Helper"],
+    ):
+        subprocess.run(["git", *args], cwd=checkout, check=True)
+    return checkout
+
+
+@pytest.mark.parametrize("valid_staged", [True, False])
+def test_partial_catalog_change(
+    committed_checkout: Path, assembly: Path, valid_staged: bool
+) -> None:
+    root = committed_checkout
+    path = root / "repoCatalog.pkl"
+    good = CATALOG.replace(
+        "additionalProjects",
+        'contracts { ["app"] = "private" }\n        additionalProjects',
+    )
+    bad = good.replace("private", "unknown")
+    staged, local = (good, bad) if valid_staged else (bad, good)
+    path.write_text(staged)
+    subprocess.run(["git", "add", "repoCatalog.pkl"], cwd=root, check=True)
+    path.write_text(local)
+
+    hook = subprocess.run(
+        ["hk", "run", "pre-commit", "--step", "catalog-schema", "--quiet"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+    )
+    assert (hook.returncode == 0) == valid_staged, hook
+    if not valid_staged:
+        assert "unknown" in hook.stderr + hook.stdout
+    assert path.read_text() == local
+    index = subprocess.check_output(
+        ["git", "show", ":repoCatalog.pkl"], cwd=root, text=True
+    )
+    assert index == staged
+    assert not subprocess.check_output(["git", "stash", "list"], cwd=root)
+    result = invoke(
+        assembly, root, *VERIFY, status="incomplete" if valid_staged else "ok"
+    )
+    if valid_staged:
+        assert result["diagnostics"][0]["code"] == "catalog-evaluation"
+
+
+def test_ignored_helper_is_local_to_one_checkout(
+    committed_checkout: Path, assembly: Path, tmp_path: Path
+) -> None:
+    # The registration is committed, but the ignored helper isn't.
+    checkout = committed_checkout
+    fresh = tmp_path / "fresh checkout"
+    subprocess.run(
+        ["git", "clone", "--quiet", "--no-hardlinks", checkout, fresh], check=True
+    )
+    for root in (checkout, fresh):
+        assert not subprocess.check_output(["git", "status", "--porcelain"], cwd=root)
+    invoke(assembly, checkout, *VERIFY)
+    result = invoke(assembly, fresh, *VERIFY, status="failed")
+    assert [(d["code"], d["path"]) for d in result["diagnostics"]] == [
+        ("missing-path", "Orders/generated/Helper.csproj")
+    ]
+    for root in (checkout, fresh):
+        assert invoke(assembly, root, *SOURCE)["context"]["owner"]["id"] == "Orders"
 
 
 def register_peer(checkout: Path, manifest: str) -> Path:

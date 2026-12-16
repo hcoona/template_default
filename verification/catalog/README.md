@@ -87,16 +87,32 @@ with temporary modules that amend the schema.
 These tests observe the evaluator. See the [command scenarios](../../eng/docs/06-acceptance/first-version.md#local-answer-and-checkout-verdict)
 and [CLI tests](../../eng/tests/README.md) for the corresponding command behavior.
 
+## Checking the current repository
+
+Run `mise exec -- uv run --locked pytest verification/test_eng_cli.py`.
+The [tests](../test_eng_cli.py) share one locked build outside the checkout.
+For repeated lookups with a matching tool, use the [commands directly](../../eng/docs/README.md).
+
+| Check | Evidence |
+| --- | --- |
+| `test_repository_catalog` | Runs `eng verify catalog` against the working tree, including non-ignored local additions. Inspect the diagnostic path on failure. |
+| `test_documented_context` | Compares the [documented lookup](../../eng/docs/04-contracts/command-results.md#context) with the actual JSON, including inherited guidance. |
+| `test_partial_catalog_change` | Stages a valid registration and leaves an invalid edit in the worktree, then reverses them. The [pre-commit step](../../hk.pkl) and the direct CLI see different inputs. Both file versions survive either outcome. |
+| `test_ignored_helper_is_local_to_one_checkout` | Two clean worktrees at the same commit differ by an ignored helper. Only the fresh clone reports the missing registration target. Both primary project lookups succeed. |
+
+The last two cases use disposable Git repositories. See [which checkout to
+verify](../../docs/01-governance/repository-checks.md#catalog-verification).
+
 ## Probe for missed registrations
 
 In a temporary checkout with the [local tools](../../README.md#local-checks),
-run `mise exec -- hk check --all` on each variation starting from the
-unchanged catalog. Compare the current hook with the [discovery
-check](../../eng/docs/06-acceptance/first-version.md#discovery).
+run `mise exec -- hk check --all` and `eng verify catalog` on each variation
+starting from the unchanged catalog. Compare the schema check with the
+[discovery check](../../eng/docs/06-acceptance/first-version.md#discovery).
 
-| Variation | Current catalog check | Expected `eng verify catalog` |
+| Variation | `hk check --all` | `eng verify catalog` |
 | --- | --- | --- |
-| Keep `eng`, both skills and the root workspace files in place | Pass | Pass with three components |
+| Keep `eng`, both skills and the root workspace files in place | Pass | Pass with no diagnostics |
 | Add an unregistered `Client/package.json` | Pass | Report the file and fail |
 | Add the same file under `review-adr/Client/` instead | Pass | Report the nested file and fail |
 | Add a test project at `review-adr/tests/Extra.csproj` | Pass | Report the unregistered test project and fail |
