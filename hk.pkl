@@ -31,7 +31,11 @@ local fileChecks = new Mapping<String, Step> {
         check = "uv run --locked pyrefly check"
     }
     ["catalog-schema"] {
-        check = "pkl eval -f json repoCatalog.pkl"
+        check = new Command {
+            argv = List("pkl", "eval", "--no-project", "--root-dir", ".",
+                "--allowed-modules", "pkl:,file:", "--allowed-resources", "^$",
+                "verification/catalog/Export.pkl")
+        }
     }
 }
 

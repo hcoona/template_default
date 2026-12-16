@@ -79,11 +79,16 @@ The [index check](../../scripts/adr_index.py) compares the
 [repository ADR index](../02-architecture/adr/README.md#index) with the
 number, filename, title and status of each record. It skips the template.
 
-The `catalog-schema` check renders [repoCatalog.pkl](../../repoCatalog.pkl)
-in full so [Pkl constraints](../../verification/catalog/Catalog.pkl)
-apply to every declaration. It checks relative paths and contract values,
-rejects repeated paths within an owner, keeps primary projects outside
-`tests/` and restricts group-owned files to the group's `tests/`.
+The `catalog-schema` step renders the [typed export](../../verification/catalog/Export.pkl).
+It imports [repoCatalog.pkl](../../repoCatalog.pkl) as a
+[Catalog](../../verification/catalog/Catalog.pkl) so custom output cannot
+hide declarations. Keep catalog inputs in checkout-local Pkl modules.
+The [evaluation settings](../../verification/catalog/README.md#typed-export)
+exclude external resources and Pkl project settings.
+
+The schema checks relative paths and contract values, rejects repeated
+paths within an owner, keeps primary projects outside `tests/` and
+restricts group-owned projects to the group's `tests/`.
 
 A component's `additionalProjects` can include files both inside and
 outside `tests/`. The schema cannot tell which ones run tests or flag a

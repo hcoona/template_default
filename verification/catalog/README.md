@@ -5,6 +5,37 @@ for [ADR-0009](../../docs/02-architecture/adr/0009-distinguish-groups-components
 The [root catalog](../../repoCatalog.pkl) and the fictional example share the
 same type declarations.
 
+## Typed export
+
+Run the [hook](../../hk.pkl) on the checkout and the [regression cases](../test_catalog.py)
+in temporary checkouts from the repository root.
+
+```sh
+mise exec -- hk check --all --step catalog-schema
+mise exec -- uv run --locked pytest verification/test_catalog.py
+```
+
+[Export.pkl](Export.pkl) imports the whole catalog with the
+[schema's module type](Catalog.pkl). It produces one JSON object with
+`formatVersion` and `catalog`. The version belongs to the export.
+Authors declare groups and components once in [repoCatalog.pkl](../../repoCatalog.pkl).
+
+The [Pkl CLI options](https://pkl-lang.org/main/current/pkl-cli/index.html)
+in the hook disable `PklProject` discovery, limit modules to the standard
+library and files under the checkout, and exclude resource reads.
+The export supplies its own JSON renderer. Changes to the schema or
+export itself still need review.
+
+| Input | Direct JSON rendering of the input | Typed export |
+| --- | --- | --- |
+| Worked example | All registrations | Same registrations under `catalog` |
+| Untyped module with empty maps | Looks like an empty catalog | Fails the module type check |
+| Invalid audience and a custom [`output.text`](https://pkl-lang.org/main/current/language-reference/index.html) that returns empty maps | Looks like an empty catalog | Fails at the invalid declaration, including through hk |
+| Project path supplied by a resource read or a module outside the checkout | Resolves the example path | Fails at the input |
+
+The tests also place an invalid `PklProject` beside a valid catalog.
+The configured export still succeeds.
+
 ## Reproduce the declaration check
 
 Render the whole [sample](example.pkl), including all declarations typed by
@@ -12,7 +43,6 @@ Render the whole [sample](example.pkl), including all declarations typed by
 
 ```sh
 mise exec -- pkl eval -f json verification/catalog/example.pkl
-mise exec -- uv run --locked pytest verification/test_catalog.py
 ```
 
 Expect one standalone component and four members of `Checkout`. The five

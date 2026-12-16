@@ -1,0 +1,6 @@
+import "Catalog.pkl"
+
+formatVersion = 1
+catalog: Catalog = import("../../repoCatalog.pkl")
+
+output { renderer = new JsonRenderer {} }

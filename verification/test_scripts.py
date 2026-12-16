@@ -102,6 +102,7 @@ def test_script_scope(tmp_path: Path) -> None:
         "scripts/adr_index.py",
         "verification/test_checks.py",
         "verification/catalog/Catalog.pkl",
+        "verification/catalog/Export.pkl",
         "repoCatalog.pkl",
         "hk.pkl",
         "vitest.config.ts",

@@ -7,13 +7,122 @@ from pathlib import Path
 
 import pytest
 
-CATALOG = Path(__file__).parent / "catalog"
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / "verification/catalog"
 
 
 def render(path: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["pkl", "eval", "-f", "json", path], capture_output=True, text=True
     )
+
+
+def export_catalog(root: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [
+            "pkl",
+            "eval",
+            "--no-project",
+            "--root-dir",
+            ".",
+            "--allowed-modules",
+            "pkl:,file:",
+            "--allowed-resources",
+            "^$",
+            "verification/catalog/Export.pkl",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+    )
+
+
+@pytest.fixture
+def checkout(tmp_path: Path) -> Path:
+    root = tmp_path / "sample checkout"
+    directory = root / "verification/catalog"
+    directory.mkdir(parents=True)
+    for name in ("Catalog.pkl", "Export.pkl"):
+        shutil.copyfile(CATALOG / name, directory / name)
+    (root / "repoCatalog.pkl").write_text(
+        'amends "verification/catalog/Catalog.pkl"\n', encoding="utf-8"
+    )
+    return root
+
+
+def test_export_preserves_the_complete_example(checkout: Path) -> None:
+    source = CATALOG / "example.pkl"
+    sample = source.read_text(encoding="utf-8").replace(
+        'amends "Catalog.pkl"', 'amends "verification/catalog/Catalog.pkl"'
+    )
+    (checkout / "repoCatalog.pkl").write_text(sample, encoding="utf-8")
+    expected = render(source)
+    assert expected.returncode == 0, expected.stderr
+    result = export_catalog(checkout)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {
+        "formatVersion": 1,
+        "catalog": json.loads(expected.stdout),
+    }
+
+
+def test_lookalike_module_is_not_a_typed_catalog(checkout: Path) -> None:
+    path = checkout / "repoCatalog.pkl"
+    path.write_text(
+        "components = new Dynamic {}\ngroups = new Dynamic {}\n", encoding="utf-8"
+    )
+    direct = render(path)
+    assert direct.returncode == 0, direct.stderr
+    assert json.loads(direct.stdout) == {"components": {}, "groups": {}}
+    result = export_catalog(checkout)
+    assert result.returncode != 0
+    assert "Catalog" in result.stderr
+
+
+def test_hook_checks_the_catalog_even_with_custom_output(checkout: Path) -> None:
+    shutil.copyfile(ROOT / "hk.pkl", checkout / "hk.pkl")
+    subprocess.run(["git", "init", "-q"], cwd=checkout, check=True)
+    hook = ["hk", "check", "--all", "--step", "catalog-schema"]
+    subprocess.run(hook, cwd=checkout, check=True)
+    path = checkout / "repoCatalog.pkl"
+    with path.open("a", encoding="utf-8") as file:
+        file.write(orders('contracts { ["app"] = "unknown" }'))
+        file.write('\noutput { text = #"{"components":{},"groups":{}}"# }\n')
+    direct = render(path)
+    assert direct.returncode == 0, direct.stderr
+    assert json.loads(direct.stdout) == {"components": {}, "groups": {}}
+    result = subprocess.run(hook, cwd=checkout, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "unknown" in result.stderr + result.stdout
+
+
+def test_export_ignores_unrelated_project_settings(checkout: Path) -> None:
+    (checkout / "PklProject").write_text("invalid project syntax\n", encoding="utf-8")
+    result = export_catalog(checkout)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {
+        "formatVersion": 1,
+        "catalog": {"components": {}, "groups": {}},
+    }
+
+
+@pytest.mark.parametrize(
+    "expression",
+    ['read("data.txt").text', 'import("../outside.pkl").path'],
+)
+def test_export_is_limited_to_checkout_modules(checkout: Path, expression: str) -> None:
+    (checkout / "data.txt").write_text("package.json", encoding="utf-8")
+    (checkout.parent / "outside.pkl").write_text(
+        'path = "package.json"\n', encoding="utf-8"
+    )
+    path = checkout / "repoCatalog.pkl"
+    with path.open("a", encoding="utf-8") as file:
+        file.write(f'components {{ ["Client"] {{ primaryProject = {expression} }} }}\n')
+    direct = render(path)
+    assert direct.returncode == 0, direct.stderr
+    result = export_catalog(checkout)
+    assert result.returncode != 0
+    assert "Refusing" in result.stderr, result.stderr
 
 
 def test_component_and_group_registrations() -> None:
