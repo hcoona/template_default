@@ -4,7 +4,7 @@ EXTENDS ProjectOwnership
 \* Vary native evidence and deployment records independently of registration.
 VARIABLES evidence, registered, example
 Examples == {"absent", "sample", "other", "match", "mixed", "changed",
-             "noDigest", "unknownSource", "competing"}
+             "noLockedDigest", "noFileDigest", "neitherDigest"}
 Init ==
     /\ evidence = [usable |-> TRUE, declaration |-> TRUE, projectUse |-> FALSE,
                    configuration |-> FALSE]
@@ -21,18 +21,18 @@ Next ==
 
 Sample == "Orders/tests/fixtures/Orders.csproj"
 File == IF example = "sample" THEN Sample ELSE "Orders/.agents/skills/review-adr/apm.yml"
-Record == [path |-> File, digest |-> "current", activeOwner |-> "./review-adr/src/review-adr"]
-Other == [Record EXCEPT !.path = "Orders/.agents/skills/review-adr/copy/apm.yml"]
-Records ==
+Other == "Orders/.agents/skills/review-adr/copy/apm.yml"
+RecordedPaths ==
     CASE example \in {"absent", "sample"} -> {}
       [] example = "other" -> {Other}
-      [] example = "match" -> {Record}
-      [] example = "mixed" -> {Record, Other}
-      [] example = "changed" -> {[Record EXCEPT !.digest = "previous"]}
-      [] example = "noDigest" -> {[Record EXCEPT !.digest = ""]}
-      [] example = "unknownSource" -> {[Record EXCEPT !.activeOwner = ""]}
-      [] example = "competing" -> {Record, [Record EXCEPT !.activeOwner = "second"]}
-Attribution == DeploymentStatus(File, "current", Records)
+      [] example = "mixed" -> {File, Other}
+      [] OTHER -> {File}
+Deployments == [p \in RecordedPaths |->
+    CASE example = "changed" -> "previous"
+      [] example \in {"noLockedDigest", "neitherDigest"} -> ""
+      [] OTHER -> "current"]
+FileDigest == IF example \in {"noFileDigest", "neitherDigest"} THEN "" ELSE "current"
+Attribution == DeploymentStatus(File, FileDigest, Deployments)
 
 Claim == [path |-> File, owner |-> "Orders", isEntry |-> FALSE]
 Claims == IF registered THEN {Claim} ELSE {}
@@ -78,12 +78,10 @@ SeparateAbsence ==
 
 \* Deliberate mistakes in classification and direct lookup.
 TrustSameContent ==
-    IF Record.digest \in {r.digest : r \in Records} THEN "verified"
-    ELSE DeploymentStatus(File, "current", Records)
-IgnoreDrift ==
-    DeploymentStatus(File, "current", {[r EXCEPT !.digest = "current"] : r \in Records})
-TrustOneSource ==
-    IF Record \in Records THEN "verified" ELSE DeploymentStatus(File, "current", Records)
+    IF \E p \in DOMAIN Deployments : DigestMatches(FileDigest, Deployments[p])
+    THEN "verified" ELSE DeploymentStatus(File, FileDigest, Deployments)
+IgnoreDrift(actual, recorded) == actual # "" /\ recorded # ""
+TrustEmptyDigests(actual, recorded) == actual = recorded
 TrustFixturePath ==
     IF File = Sample THEN "outside" ELSE Classify(evidence, Attribution)
 TrustConfiguration ==

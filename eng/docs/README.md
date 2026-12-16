@@ -29,9 +29,10 @@ The maintainer also accepted separate comparison keys for the
 [case-insensitive checks](../../docs/01-governance/project-classification.md#reviewing-an-identity).
 Ordinary files follow their paths. Reviewers judge the purpose and
 placement of suites. The tool still checks native registration and
-explicit test project declarations. The maintainer accepted native
-deployment records for installed copies and templates for test inputs.
-Reviewers check how the suite uses its inputs.
+explicit test project declarations. The maintainer accepted templates
+for test inputs and a valid [APM lockfile](../../apm.lock.yaml) as the
+authority for deployments. Both commands match copies by path and
+digest. APM validates deployment ownership.
 
 The [registration requirement](../../docs/03-requirements/project-groups.md#group-005)
 covers every native project. In the [Orders example](../../docs/06-acceptance/project-groups.md#native-project-registrations)

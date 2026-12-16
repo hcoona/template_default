@@ -224,14 +224,17 @@ file. An unresolved file must never appear as deleted.
 ### Deployment records
 
 In a temporary checkout, install the [workspace](../../../docs/02-architecture/apm-packages.md#install-and-update).
-Compare each [deployment record](../03-requirements/first-version.md#copies-and-fixtures)
-with the actual file. Reset the checkout between cases.
+Keep the valid lock and deployed files but remove the APM executable
+from the command environment. Run both commands without a prior audit.
+Check the [file match](../03-requirements/first-version.md#copies-and-fixtures)
+and reset the checkout between cases.
 
 | Variation | Expected observation |
 | --- | --- |
 | Query an ignored, locked manifest, then edit its contents and query again | First identify the deployed copy. Then report the mismatch without returning a source owner. |
 | Put a byte-identical bundle at a second tracked path inside the deployment directory | Inspect the new manifest independently. Report the missing registration for an authored bundle even when [APM audit passes](../../verification/native-discovery.md#apm). |
-| For an in-scope file, remove the digest or active source, change the file or supply competing active sources | Identify disputed evidence at that path. Verification fails and a direct lookup withholds the owner. Adding a registration cannot resolve it. |
+| Track a deployed manifest and change its contents without updating the lock | Verification fails at that path. A direct lookup reports the mismatch and withholds the owner. Adding a registration cannot resolve it. |
+| For an in-scope file with a deployment record, try an unavailable lock digest, a failed file read and both together | Each case is unresolved. Neither command can identify a copy, even when both digests are unavailable. |
 | Leave the source registered and remove the ignored deployment | Project verification still passes. A checkout needs no local installation to establish its authored projects. |
 
 ## ENG-003

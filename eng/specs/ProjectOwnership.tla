@@ -55,15 +55,14 @@ PathsOf(claims) == {c.path : c \in claims}
 PrimaryEntries(claims) == PathsOf({c \in claims : c.isEntry})
 ClaimsFor(claims, path) == {c \in claims : c.path = path}
 
-\* ENG-002. Use file records from the native deployment lock.
-\* An unknown digest or active owner is represented by "".
+\* ENG-002. A valid deployment lock supplies project-relative file paths
+\* and their recorded digests. "" denotes an unavailable digest.
+DigestMatches(actual, recorded) == actual # "" /\ actual = recorded
+
 DeploymentStatus(path, digest, deployments) ==
-    LET exact == {r \in deployments : r.path = path}
-    IN IF exact = {} THEN "none"
-       ELSE IF Cardinality(exact) = 1 /\ digest # "" /\
-               \A r \in exact : r.activeOwner # "" /\ r.digest = digest
-            THEN "verified"
-            ELSE "disputed"
+    IF path \notin DOMAIN deployments THEN "none"
+    ELSE IF DigestMatches(digest, deployments[path]) THEN "verified"
+    ELSE "disputed"
 
 \* A deployed copy can contain a declaration. Independent project use
 \* conflicts with treating the file as a copy.

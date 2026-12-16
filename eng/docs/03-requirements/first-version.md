@@ -222,17 +222,24 @@ successful scan cannot establish exclusive use outside its observations.
 
 ### Copies and fixtures
 
-Recognize an installed copy only through a native deployment record.
-For an APM file, match its exact project-relative path, single active
-owner and current digest against the [lock](../../../apm.lock.yaml).
-Without a record for that path, apply ordinary discovery even to an
-identical file beside the deployment.
+Both commands assume a valid [APM lockfile](../../../apm.lock.yaml) when
+using its `deployments` records. [APM](../../../docs/02-architecture/apm-packages.md#install-and-update)
+validates the lock and deployment ownership separately. Neither command
+requires an APM installation or audit to interpret those records.
 
-Report a stale, incomplete or disputed record as unresolved. Do the
-same when independent evidence shows project use at the deployed path.
-An ignored deployment need not exist for verification. A direct lookup
-still needs current evidence to identify a copy. Check installation
-integrity separately with [APM](../../../docs/02-architecture/apm-packages.md#install-and-update).
+For a file in the workspace, look up its exact `project-relative` path
+in `deployments` and compare its current SHA-256 digest with the
+recorded `content_hash`.
+
+| Evidence at this path | Result |
+| --- | --- |
+| No file record | Apply ordinary discovery, even if the directory or an identical file elsewhere has a record. |
+| Both digests available and equal | Identify a deployed copy. Independent evidence of project use at this path makes the result unresolved. |
+| File record present but either digest is unavailable or the digests differ | Report the file as unresolved. |
+
+An ignored deployment need not exist for project verification. Apply
+the same matching rule when querying an installed file directly. See the
+[deployment cases](../06-acceptance/first-version.md#deployment-records).
 
 Keep test inputs such as [`Project.csproj.in`](../../../verification/fixtures/Project.csproj.in)
 outside the four native filename patterns. A suite can create the

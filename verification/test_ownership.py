@@ -32,7 +32,7 @@ def tla_jar() -> Path:
         ("eng", "CheckEvidence", "CheckEvidence", 288),
         ("eng", "CheckEvidence", "TrustSameContent", "ExactOrigin"),
         ("eng", "CheckEvidence", "IgnoreDrift", "ExactOrigin"),
-        ("eng", "CheckEvidence", "TrustOneSource", "ExactOrigin"),
+        ("eng", "CheckEvidence", "TrustEmptyDigests", "ExactOrigin"),
         ("eng", "CheckEvidence", "TrustFixturePath", "FindingsMatchEvidence"),
         ("eng", "CheckEvidence", "TrustConfiguration", "FindingsMatchEvidence"),
         ("eng", "CheckEvidence", "TrustCopiedName", "FindingsMatchEvidence"),
