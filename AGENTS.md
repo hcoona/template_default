@@ -1,8 +1,9 @@
 # Working in this repository
 
 Use the [documentation guide](docs/README.md) to find the owning rules.
-When adding a project or giving a helper an independent contract,
-[register it](docs/02-architecture/repository-layout.md#project-placement) in the same change.
+When adding a native project or changing its role, update its
+[registration](docs/02-architecture/repository-layout.md#project-placement)
+in the same change. Include helpers and test projects.
 Preserve [original inputs and authorship](docs/01-governance/document-governance.md#original-input).
 Write interpretations in derived documents. When changing behavior,
 trace the requirement to its [acceptance checks](docs/01-governance/traceability.md#from-intent-to-acceptance).

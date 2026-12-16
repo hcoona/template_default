@@ -16,7 +16,7 @@ For any rule, a reviewer should be able to find [who proposed it](docs/01-govern
 
 ## Repository design
 
-Register each governed source project in [repoCatalog.pkl](repoCatalog.pkl).
+Register each native project under its owner in [repoCatalog.pkl](repoCatalog.pkl).
 Use the [layout guide](docs/02-architecture/repository-layout.md) for
 project groups and tests, and [project classification](docs/01-governance/project-classification.md)
 for native identities and support commitments.
@@ -43,8 +43,8 @@ and the parts that still need review.
 
 Use `mise exec -- uv run --locked -m scripts --help` for
 [repository commands](docs/01-governance/repository-checks.md#repository-scripts).
-Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script
-and APM tests. Install the [TLC tools](verification/README.md) to run
+Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script,
+catalog and APM tests. Install the [TLC tools](verification/README.md) to run
 the full suite with `mise exec -- uv run --locked pytest`.
 
 ## Agent skills

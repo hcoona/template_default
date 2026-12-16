@@ -81,9 +81,11 @@ number, filename, title and status of each record. It skips the template.
 
 The `project-catalog` check renders [repoCatalog.pkl](../../repoCatalog.pkl)
 in full so [Pkl constraints](../../verification/project-catalog/Catalog.pkl)
-apply to each entry. It covers the declaration shape, including required
-entry paths and declared contract values. The [catalog probes](../../verification/project-catalog/README.md)
-distinguish these checks from planned native identity and filesystem checks.
+apply to each entry. It checks required entry paths and contract values,
+rejects identical paths within an owner and requires test projects under
+the owner's `tests/`. The [catalog probes](../../verification/project-catalog/README.md)
+distinguish these checks from planned filesystem, cross-owner and native
+identity checks.
 
 ## Commit messages
 

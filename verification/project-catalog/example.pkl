@@ -9,15 +9,27 @@ projects {
 
 groups {
     ["Checkout"] {
-        ["Orders"] { entry = "src/Orders.csproj" }
-        ["Client"] {
-            entry = "package.json"
-            contracts {
-                ["lib"] = "public"
-                ["app"] = "private"
+        projects {
+            ["Orders"] {
+                entry = "src/Orders.csproj"
+                helpers { "Rules/Orders.Rules.csproj" }
+                testProjects {
+                    "tests/Orders.UnitTests/Orders.UnitTests.csproj"
+                    "tests/Orders.IntegrationTests/Orders.IntegrationTests.csproj"
+                }
             }
+            ["Client"] {
+                entry = "package.json"
+                contracts {
+                    ["lib"] = "public"
+                    ["app"] = "private"
+                }
+            }
+            ["Parser"] { entry = "pyproject.toml" }
+            ["Worker"] { entry = "src/Checkout.csproj" }
         }
-        ["Parser"] { entry = "pyproject.toml" }
-        ["Worker"] { entry = "src/Checkout.csproj" }
+        testProjects {
+            "tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj"
+        }
     }
 }

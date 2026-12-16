@@ -13,6 +13,7 @@ details with the code or the relevant design.
 | [ADR-0005](0005-keep-tests-with-their-owner.md) | Keep tests with their owner | Accepted |
 | [ADR-0006](0006-select-the-initial-ecosystem-toolchains.md) | Select the initial ecosystem toolchains | Accepted |
 | [ADR-0007](0007-register-governed-projects-in-pkl.md) | Register governed projects in Pkl | Accepted |
+| [ADR-0008](0008-register-native-projects-with-their-owners.md) | Register native projects with their owners | Accepted |
 
 <details>
 <summary>Superseded decisions</summary>

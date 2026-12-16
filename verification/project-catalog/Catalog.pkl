@@ -8,10 +8,19 @@ typealias RelativePath = String(
     split("/").every((part) -> !part.isEmpty && part != "." && part != "..")
 )
 
+typealias TestProjects = Listing<RelativePath(startsWith("tests/"))>(isDistinct)
+
 class Project {
-    entry: RelativePath
+    entry: RelativePath(!startsWith("tests/"))
+    helpers: Listing<RelativePath>(isDistinct, !contains(entry))
+    testProjects: TestProjects(every((path) -> !helpers.contains(path)))
     contracts: Mapping<Contract, Audience>
 }
 
+class Group {
+    projects: Mapping<RelativePath, Project>
+    testProjects: TestProjects
+}
+
 projects: Mapping<RelativePath, Project>
-groups: Mapping<RelativePath, Mapping<RelativePath, Project>>
+groups: Mapping<RelativePath, Group>

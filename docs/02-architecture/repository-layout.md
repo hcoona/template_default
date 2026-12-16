@@ -2,11 +2,11 @@
 
 ## Project paths
 
-The root [repoCatalog.pkl](../../repoCatalog.pkl) lists the source projects and
-groups that the repository governs. Use a flat directory per project or
-group. Keep a group's members together. Directory names locate files.
-[Native project declarations](../01-governance/project-classification.md#project-identity)
-supply the IDs used across the repository.
+The root [repoCatalog.pkl](../../repoCatalog.pkl) lists Projects, groups
+and their [native projects](../01-governance/project-classification.md).
+Use a flat directory per Project or group. Keep a group's members together.
+Directory names locate files. The primary native declaration supplies
+the [Project ID](../01-governance/project-classification.md#project-identity).
 
 ```text
 repoCatalog.pkl
@@ -28,29 +28,37 @@ Register its owning `.csproj` when that file exists.
 
 ## Project placement
 
-1. Register every independently governed source project exactly once in
-   [the catalog](../../repoCatalog.pkl) in the change that introduces it.
-   This includes private and nested projects and helpers that gain an
-   [independent contract](../01-governance/project-classification.md#delivery-contract).
-   Use the repository-relative project directory as a key under `projects`.
-   For a group, put its path under `groups` and key each member by its
-   path relative to the group.
-2. Set `entry` to the owning native declaration relative to the project.
-   Use the ecosystem's layout inside that directory. Keep helper build
-   targets, workspace manifests, deployed copies and test runners out of
-   the catalog unless they become separately governed source projects.
+Register each native project exactly once in [the catalog](../../repoCatalog.pkl)
+in the change that introduces it. This includes internal helpers,
+private Projects, nested Projects and native test projects.
+
+1. Key standalone Projects under `projects` and groups under `groups`
+   by repository-relative directory. Use a group's own `projects` map
+   for its members, with paths relative to the group.
+2. Give each native declaration one role in the table below. Paths are
+   relative to the owning Project or group. Use the ecosystem's layout
+   within that scope.
 3. Record [support commitments](../01-governance/project-classification.md#delivery-contract)
-   in `contracts` where applicable. Changing a commitment leaves the paths
-   intact. Keep releases and publishing separate.
+   on the Project in `contracts` where applicable. To promote a helper,
+   remove its helper registration and make it a new Project's primary
+   entry in the same change.
 4. Create local `docs/`, `specs/`, `verification/` and `tests/` when they
    have content. Follow the [documentation guide](documentation-layout.md)
    and check which files the [native tools include](../../verification/project-layout.md).
 
-The [worked example](../../verification/project-catalog/example.pkl)
-places the client in `Checkout/Client/`. Its `package.json` can declare
-`@example/checkout`. The package scope adds no directory or group.
-`Checkout/tests/` holds group-owned suites. `Checkout/Client/tests/` holds
-the client's own suites, including any that exercise other members.
+| Role | Catalog field | Owner | Example in the [worked catalog](../../verification/project-catalog/example.pkl) |
+| --- | --- | --- | --- |
+| Primary | `entry` | Project | `Orders` selects `src/Orders.csproj` |
+| Helper | `helpers` | Project | `Orders` lists `Rules/Orders.Rules.csproj` |
+| Test | `testProjects` | Project or group | `Checkout` lists `tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj` |
+
+Keep the primary entry outside `tests/` and native test projects inside
+the owner's `tests/`. Omit lists when empty.
+
+A test file such as `review-adr/tests/test_install.py`
+has no native project declaration of its own. It belongs to the local
+suite without a separate catalog entry. The [discovery rule](../03-requirements/project-groups.md#discovery)
+also distinguishes native projects from configuration and fixtures.
 
 ## Nested projects
 
@@ -77,5 +85,6 @@ when moving or removing projects.
 - [ADR-0005](adr/0005-keep-tests-with-their-owner.md) places tests with
   the scope promising the behavior.
 - [ADR-0007](adr/0007-register-governed-projects-in-pkl.md) defines
-  registration, membership and identity. It replaces category directories
-  and their empty placeholders.
+  membership, identity and support commitments.
+- [ADR-0008](adr/0008-register-native-projects-with-their-owners.md)
+  defines native project registration under each owner.

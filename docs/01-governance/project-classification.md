@@ -1,13 +1,32 @@
 # Project classification
 
-Use the [catalog](../../repoCatalog.pkl) to locate independently governed
-projects. Identify the native owner before selecting rules for its uses.
+Use the [catalog](../../repoCatalog.pkl) to find the governing scope
+and the native projects that implement or test its guarantees.
+
+| Term | What it identifies | Example |
+| --- | --- | --- |
+| Project Group | Related Projects with shared requirements and tests | `Checkout` |
+| Project | An independent owner of requirements, source and support commitments | `Orders` |
+| Native project | A build, package or test project declared in its own ecosystem | `Orders.csproj`, `Orders.Rules.csproj` or `Orders.UnitTests.csproj` |
+
+A native project has one [registered role](../02-architecture/repository-layout.md#project-placement).
+The role describes its relationship to its owner. The audience and
+delivery contract describe what the Project promises its consumers.
+
+Check what the manifest declares. Here the root [apm.yml](../../apm.yml)
+consumes skills and [pyproject.toml](../../pyproject.toml) configures the
+shared script environment. Neither defines a product, build helper or
+native test project. The two [skill manifests](../02-architecture/apm-packages.md#source-and-consumer)
+each define an installable bundle. A name or publishing flag alone cannot
+distinguish these cases.
 
 ## Project identity
 
-Each independently governed project has one stable Project ID connecting
-its requirements, source and tests. [ADR-0007](../02-architecture/adr/0007-register-governed-projects-in-pkl.md)
-explains why the template uses native names. Apply the following mappings.
+Each Project has one stable, repository-wide Project ID connecting its
+requirements, source and tests. Resolve the ID from the primary entry.
+Helpers and tests keep their own native names. They add no Project IDs.
+Use the [owner and relative path](traceability.md#identifiers-and-references)
+to locate a particular native project at a revision.
 
 | Ecosystem | Source of the Project ID | Example |
 | --- | --- | --- |
@@ -18,8 +37,7 @@ explains why the template uses native names. Apply the following mappings.
 
 ### Reviewing an identity
 
-1. Read the [registered entry](../02-architecture/repository-layout.md#project-placement).
-   Choose the owning project file for an application with helper libraries.
+1. Read the [primary entry](../02-architecture/repository-layout.md#project-placement).
    Require a native name even for unpublished Node.js projects.
 2. Resolve the ID using the ecosystem's rules. Check uniqueness across the
    whole repository. Python's `Clock_Parser` and `clock.parser` both resolve
@@ -50,8 +68,8 @@ Record these uses separately under `contracts`. A check requiring an
 undeclared commitment should report the missing information. A publishing
 flag cannot determine the audience.
 
-A helper becomes a separate project when it has its own independently
-governed contract. The [review skills](../02-architecture/apm-packages.md)
+A helper becomes a separate Project when it gains an independent
+contract, even if all consumers are internal. The [review skills](../02-architecture/apm-packages.md)
 are private APM packages. The planned `eng` CLI is a private application.
 
 ## Tests
@@ -87,5 +105,5 @@ changing `name` changes both identities.
 ## Sources
 
 - **Derived from** [Initial idea, Wave 1](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1), item 1 on governing and installing `eng` as a software project, and [Tool choices, Wave 3](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-3) on locally and externally consumed APM projects.
-- **Derived from** [ADR-0007](../02-architecture/adr/0007-register-governed-projects-in-pkl.md) on native names and commitments. [Initial idea, Wave 2](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-2) raised the dimensions for consideration.
+- **Derived from** [ADR-0007](../02-architecture/adr/0007-register-governed-projects-in-pkl.md) on native names and commitments and [ADR-0008](../02-architecture/adr/0008-register-native-projects-with-their-owners.md) on roles. [Initial idea, Wave 2](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-2) raised the dimensions for consideration.
 - **Informed by** the [identity review](../02-architecture/adr/0003-use-native-project-identities.md#human-inputs) for the distinction between projects and publishing. The native specifications linked above describe the available names and their semantics.
