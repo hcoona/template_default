@@ -176,8 +176,8 @@ unless a row says otherwise.
 | Check the [workspace manifest](../../../apm.yml), [automation environment](../../../pyproject.toml) and both skill manifests | Four files to inspect, two native projects and two Project IDs. The workspace and environment need no registrations. |
 | Install both skills and repeat | The installed manifests introduce no new native projects or duplicate IDs. |
 | Add `Client/package.json` with a unique name and `"private": true`, then repeat inside a registered project | Both placements fail until the declaration is accounted for. Check before staging and again after committing. |
-| Give `Client/package.json` a unique name and register it as the entry for `Client` | Verification succeeds and the native name supplies the ID. |
-| Use the registered entry to configure a workspace too | The project keeps its ID. Configuring a workspace adds no owner. |
+| Give `Client/package.json` a unique name and a library export. Register it as the entry for `Client`. | Verification succeeds and the native name supplies the ID. |
+| Add workspace members to the registered `Client/package.json` while keeping its own library export | Verification passes. A direct lookup still returns `Client` and the same Project ID. Removing only the registration fails both checks for this manifest. |
 | Copy the named package manifest into a suite as `package.json.in`, then rename it to `package.json` | The template adds no project. The native declaration needs registration even in a suite. |
 | Register a known configuration-only manifest as an additional project | Verification fails. The file exists but declares no native project. |
 | Keep an installed copy after deleting its registered source manifest | Report the missing source. The copy cannot satisfy the registration. |
@@ -203,7 +203,7 @@ runs and that the checkout remains unchanged.
 | Copy the [shared environment](../../../pyproject.toml) into `Tools/` in an empty checkout. Add `sample.py` and a `[project.scripts]` entry for `sample:main`. | The unchanged name and development groups cannot exempt the application. Register `Tools` with `entry = "pyproject.toml"`. |
 | A Python build backend without project metadata or any evidence of a build target | Unresolved. A missing `[project]` table alone cannot establish tool-only use. |
 | A nested `package.json` with only `{"type":"module"}` | Configuration. |
-| A private workspace root that only lists members, then the same root with its own exported library | Configuration in the first case, native project in the second. Member registrations stay independent. |
+| A private workspace root that only lists members, then the same root with its own exported library | The first lookup reports workspace configuration without an owner. The second requires a native registration and returns its owner once registered. Member registrations stay independent. |
 | A package with an exported entry point but no name | Native project. A primary registration fails the separate identity check. |
 | An APM dependency consumer that also defines an authored skill bundle | Native project. The consumer settings do not hide the package. |
 | A deployed APM manifest byte-identical to the source, then an additional authored copy outside the deployment | Only the recorded deployment is a copy. Check the authored bundle independently. |

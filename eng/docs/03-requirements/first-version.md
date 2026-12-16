@@ -69,13 +69,17 @@ ownership. A lookup must work without independent discovery of unrelated
 files. Adding an unregistered helper elsewhere leaves this answer
 unchanged. Use [project verification](#eng-002) for checkout-wide findings.
 
-Exercising another project does not change test ownership. A workspace
-manifest and a known [deployed copy](../../../docs/02-architecture/apm-packages.md#source-and-consumer)
-have identifiable roles without a project or group owner. Report that
-role for a direct query. A lookup of a missing, unregistered, multiply
-claimed or misplaced native project must identify the problem and
-withhold the owner even when the enclosing directory has an unambiguous
-owner. Inspect that declaration and its applicable evidence directly.
+Exercising another project does not change test ownership. For a
+[configuration-only workspace manifest](#shared-configuration) or a known
+[deployed copy](../../../docs/02-architecture/apm-packages.md#source-and-consumer),
+report its role without a Project or group owner. If a workspace manifest
+also declares a native project, apply the normal registration and lookup
+rules to that project.
+
+For a missing, unregistered, multiply claimed or misplaced native project,
+identify the problem and withhold the owner even when the enclosing
+directory has an unambiguous owner. Inspect that declaration and its
+applicable evidence directly.
 
 ### Guidance
 
