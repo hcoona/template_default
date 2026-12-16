@@ -139,11 +139,13 @@ owner and omit that test root from its answer. Paths elsewhere in the
 suite keep their owner and applicable guidance. Check the
 [catalog boundary cases](../06-acceptance/first-version.md#catalog-boundaries).
 
-Apply the [path boundary check](#path-boundaries) to registered roots,
-project declarations and local test roots. A link in any of those paths
-fails verification. A linked primary project cannot supply an ID. A linked
-test root cannot supply a suite. Do not descend into directory links
-during discovery or treat an unrelated link as a catalog defect.
+Check that each registered root is an existing directory, including a
+group with no projects. An owner's local test directory is optional.
+Apply the [path boundary check](#path-boundaries) to both and to project
+declarations. A link in any of these paths fails verification. A linked
+primary project cannot supply an ID. A linked test root cannot supply
+a suite. Do not descend into directory links during discovery or treat
+an unrelated link as a catalog defect. See the [directory cases](../06-acceptance/first-version.md#directory-evidence).
 
 ### Test locations
 

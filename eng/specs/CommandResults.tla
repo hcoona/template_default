@@ -1,5 +1,5 @@
 --------------------------- MODULE CommandResults ---------------------------
-EXTENDS CatalogOwnership
+EXTENDS ContextPaths
 
 \* A known violation can coexist with gaps in the observations.
 Status(complete, valid) ==
@@ -14,11 +14,14 @@ ContextResult(known, available, extras) ==
 
 \* Preserve the findings for diagnostics even when the scan has gaps.
 \* A rejected export cannot supply usable registrations for comparison.
-VerificationResult(evaluated, known, scopes, suites, report) ==
-    IF ~evaluated THEN [status |-> "incomplete", reports |-> {}]
-    ELSE [status |-> Status(known /\ report.complete /\ report.unresolved = {},
-                            Passes(known, scopes, suites, AccountedFor(report))),
-          reports |-> {report}]
+VerificationResult(evaluated, known, scopes, directories, report) ==
+    IF ~evaluated THEN [status |-> "incomplete", reports |-> {}, invalid |-> {}, unknown |-> {}]
+    ELSE LET paths == DirectoryChecks(RegisteredRoots(scopes), directories)
+             complete == known /\ report.complete /\ report.unresolved = {} /\ paths.unknown = {}
+             valid == Passes(known, scopes, paths.suites,
+                             AccountedFor(report) /\ paths.invalid = {})
+         IN [status |-> Status(complete, valid), reports |-> {report},
+             invalid |-> paths.invalid, unknown |-> paths.unknown]
 
 ExitCode(status) == IF status = "ok" THEN 0 ELSE 1
 =============================================================================

@@ -51,6 +51,26 @@ resolve claims even when a specific primary project is known to be
 missing. ENG-002 withholds its list of missing registered files until
 [enumeration finishes](../03-requirements/first-version.md#discovery).
 
+## Directory evidence
+
+Check each registered root independently of the files discovered there.
+Only inspect its direct `tests/` after establishing the root. Preserve
+the path and observation even when no usable suite can be returned.
+
+| Observation | Registered root | Local test directory |
+| --- | --- | --- |
+| Directory | Use the boundary. | Consider it for [local lookup](../03-requirements/first-version.md#lookup-outcomes). |
+| Confirmed absence | Report a missing root. | No suite. |
+| Prohibited route | Reject the path. | Report the defect and omit the suite. |
+| Unreadable or unobserved | Report incomplete evidence. | Report the gap and omit the suite. |
+
+[DirectoryChecks](../../specs/ContextPaths.tla) applies to the requested
+owner for a local lookup and all owners for verification. A problem
+with the test directory alone preserves an established owner for a
+source query. Querying the prohibited path itself still fails.
+[Verification](command-results.md#verification) combines directory
+findings with the inventory, even if no project declares a test.
+
 ## Candidate inventory
 
 Gather candidate names across the worktree using the

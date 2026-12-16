@@ -86,6 +86,21 @@ commands and ensure no lookup borrows the target's instructions.
 | Replace `Orders/tests` with a link to the child's suite | Verification fails. No lookup through the link succeeds. Parent source retains its owner and reports the unusable test root. |
 | Replace only the child's `AGENTS.md` or `tests/README.md` with a link | Identify the unavailable guidance on an affected query. Catalog verification and the parent's lookup stay unchanged. |
 
+### Directory evidence
+
+Start with a valid Orders component, no test project and an empty
+registered group at `Team/`. Keep an ordinary tracked file in the group
+to preserve the directory. Reset between variations. Compare the
+[local and verification results](../04-contracts/command-results.md).
+
+| Variation | Context for Orders source | Catalog verification |
+| --- | --- | --- |
+| No `Orders/tests/` | `ok`, owner without a suite | `ok` |
+| Replace its test directory with a link | `incomplete`, keep the owner and report the blocked test root | `failed`, identify the prohibited path |
+| Prevent inspection of the test directory | `incomplete`, keep the owner and report the gap | `incomplete` |
+| Remove `Team/` or replace it with a link | Unchanged | `failed`, identify the registered root |
+| Prevent observation of `Team/` | Unchanged | `incomplete`, no inference of absence |
+
 ### Local answer and checkout verdict
 
 Compare both `review-adr` lookups with `eng verify catalog` on the same

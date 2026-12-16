@@ -20,6 +20,19 @@ Boundary(scopes, directory) ==
 \* file names and runner search paths do not establish additional roots.
 LocalSuites(scopes, directories) == RegisteredRoots(scopes) \cap directories
 
+\* Registered directories are required, their direct suites are optional.
+\* Never probe a suite through an inaccessible or prohibited owner root.
+DirectoryChecks(roots, evidence) ==
+    LET present == {r \in roots \cap DOMAIN evidence : evidence[r] = "directory"}
+        paths == roots \cup {Append(r, "tests") : r \in present}
+        observed == paths \cap DOMAIN evidence
+    IN [suites |-> {r \in present :
+                      /\ Append(r, "tests") \in observed
+                      /\ evidence[Append(r, "tests")] = "directory"},
+        invalid |-> {p \in observed :
+                        evidence[p] = "prohibited" \/ (p \in roots /\ evidence[p] = "absent")},
+        unknown |-> (paths \ observed) \cup {p \in observed : evidence[p] = "unreadable"}]
+
 \* Only an explicit test project declaration supplies evidence of placement.
 MisplacedTests(scopes, declaredTests) ==
     {p \in declaredTests :
