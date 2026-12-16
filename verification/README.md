@@ -13,6 +13,31 @@ and each deliberately faulty configuration to violate the expected
 invariant, action property or temporal property. The [command protocol](../eng/verification/README.md#command-protocol)
 checks both the result and eventual completion.
 
+## CI evidence
+
+Run `mise exec -- uv run --locked pytest -m tlc -k CheckCIEvidence`.
+[CIEvidence](../specs/CIEvidence.tla) evaluates a set of observations
+against one request. Repeated delivery and arrival order have no effect
+on a set. A retry changes which attempt the request identifies for one
+check. It can leave a gap while an older pass is still visible.
+
+| Requirement | Property | Deliberate errors |
+| --- | --- | --- |
+| [CI-001](../docs/03-requirements/ci.md#ci-001) | `FullScope` expects the four suite or file checks and a separate check for each incoming message. | [OmitMessages](OmitMessages.cfg) runs only the fixed checks. |
+| [CI-002](../docs/03-requirements/ci.md#ci-002) | `CurrentEvidence` compares the outcomes for one check with the expected observations in that case. | [UseHead](UseHead.cfg) accepts a different revision. [IgnoreCheck](IgnoreCheck.cfg) substitutes another check. [IgnoreInputs](IgnoreInputs.cfg) and [ReuseAttempt](ReuseAttempt.cfg) count stale reports. [UseUnknown](UseUnknown.cfg) matches two unknown inputs. [TrustSummary](TrustSummary.cfg) accepts a result with no reference. |
+| [CI-003](../docs/03-requirements/ci.md#ci-003) | `Verdict` checks success, scope completeness and the exact sets of failures and gaps. | [AcceptPartial](AcceptPartial.cfg) trusts incomplete history. [SkipIsPass](SkipIsPass.cfg) clears a skipped check. [HideConflict](HideConflict.cfg) hides a gap when an attempt reports both pass and failure. |
+
+[CheckCIEvidence](CheckCIEvidence.tla) varies the check under observation
+across four histories. A complete pair of commits gives six checks, a
+partial history gives five, and an empty range and unavailable history
+each give four. Sixteen report cases and three outcomes for a second
+check give `(6 + 5 + 4 + 4) × 16 × 3 = 912` snapshots.
+
+The model takes history completeness, input identity and the current
+attempt as given. It cannot establish which commits a host exposes or
+whether a test actually ran. Check these observations against the
+[acceptance cases](../docs/06-acceptance/ci.md) when integrating CI.
+
 ## Original input protection
 
 Run `mise exec -- uv run --locked pytest -m tlc -k "CheckOriginalInputs or CheckInputMoves"`

@@ -1,0 +1,39 @@
+# CI evidence acceptance
+
+Use a PR with two commits A and B. The proposed head is B and the
+candidate under test is a temporary merge M. Start each case with
+passing results for the [full baseline](../03-requirements/ci.md#ci-001).
+Record which results the reviewer can use and which are missing.
+The [model checks](../../verification/README.md#ci-evidence) assume
+that the reported observations are accurate.
+
+## CI-001
+
+| Variation | Expected observation |
+| --- | --- |
+| A has a malformed subject, B has a valid one and the files pass | Identify A's failed message check. Repeat with a valid prefix and an incorrect APA title. |
+| Check only B and the temporary merge message | A still lacks a result. The merge message cannot take its place. |
+| Reorder or repeat the same reports | Preserve the verdict and the identity of each missing check. |
+| Establish that no commits need message checks, then make the history unavailable | Only the known empty set can satisfy message coverage without reports. The file and test checks still apply in both cases. |
+| Omit the native suite while the packaged CLI tests pass | Report the missing suite even if all reported tests passed. |
+| Remove an expected counterexample from the suite and change the criteria in the same PR | Run the candidate's suite. Independent review must examine the lost coverage even if CI reports success. |
+
+## CI-002
+
+| Variation | Expected observation |
+| --- | --- |
+| Supply passing tests for B while M is requested, even with equal file trees | The results for B cannot establish a pass for M. |
+| Advance the target, creating a different merge candidate | Run the checks for the new candidate. A [matching tool](../../eng/docs/03-requirements/first-version.md#eng-004) can still be used. |
+| Change the effective model checker at the same revision, keeping other inputs fixed | Repeat the model checks. The independent message results still apply. |
+| Lose the identity of a tool input or the reference to a result | Report the affected gap even if the remaining metadata agrees. |
+| Start a retry of a failing suite. Deliver the earlier failure after the retry passes | The retry determines the outcome. Reverse the two outcomes and require failure. While the retry is pending neither old result suffices. |
+
+## CI-003
+
+| Variation | Expected observation |
+| --- | --- |
+| Every required result passes, including the expected counterexamples | Automated verification passes. Review and any additional Windows checks retain their own status. |
+| A required test is skipped, cancelled or inconclusive | Report its gap in each case. A successful surrounding process cannot fill it. |
+| A suite fails and another never reports | Show both the failure and the missing result. |
+| The same attempt reports both success and failure | Preserve the failure and flag the conflict. Delivery order cannot resolve it. |
+| A faulty model passes or violates a different invariant | The counterexample test fails. A successful ordinary model check cannot compensate. |

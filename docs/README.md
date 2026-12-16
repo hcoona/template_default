@@ -8,6 +8,7 @@
 | Take a change from human input through acceptance | [Development workflow](01-governance/traceability.md#from-intent-to-acceptance) and the [eng example](../eng/docs/README.md) |
 | Decide which constraints belong in instructions, skills, checks or review | [Where a rule belongs](01-governance/repository-checks.md#where-a-rule-belongs) |
 | Check files and commit messages | [Repository checks](01-governance/repository-checks.md) |
+| Decide whether CI results cover the current candidate | [Proposed CI baseline](03-requirements/ci.md) and [acceptance cases](06-acceptance/ci.md) |
 | Attribute a claim or check its evidence | [Traceability](01-governance/traceability.md), including a [mixed conversation example](01-governance/traceability.md#a-mixed-conversation) |
 | Identify a component or determine which consumer commitments apply | [Component classification](01-governance/component-classification.md) |
 | Review ownership of shared requirements, models and tests | [Groups](03-requirements/groups.md), [acceptance scenarios](06-acceptance/groups.md) and [verification coverage](../verification/README.md) |
