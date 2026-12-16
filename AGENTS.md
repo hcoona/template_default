@@ -4,7 +4,8 @@ Use the [documentation guide](docs/README.md) to find the owning rules.
 When adding, moving or removing a project or changing its component or group owner,
 update its [registration](docs/02-architecture/repository-layout.md#registration)
 in the same change. Include helpers and test projects.
-Treat [original inputs](docs/01-governance/document-governance.md#original-input) as read-only.
+Keep [original input](docs/01-governance/document-governance.md#original-input) content read-only.
+Follow the [move rules](docs/03-requirements/original-inputs.md#input-005) when relocating originals.
 Write interpretations in derived documents and preserve authorship. When changing behavior,
 trace the requirement to its [acceptance checks](docs/01-governance/traceability.md#from-intent-to-acceptance).
 Report any reduction in coverage and rerun checks affected by the change.

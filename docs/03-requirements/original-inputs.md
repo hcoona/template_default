@@ -16,7 +16,10 @@ Agent summary of the maintainer's decisions, 2026-12-16. Humans write
 the originals. Agents may check and commit human-supplied material and
 propose changes elsewhere. The maintainer must confirm in-place corrections
 and resolve review concerns. Clear, uncontested additions and appends need
-no extra approval specific to input protection.
+no extra approval specific to input protection. The maintainer permits
+both people and agents to relocate originals with an explicit one-to-one
+mapping, unchanged content, updated repository references, independent
+AI review and maintainer confirmation.
 
 The [division of responsibilities](../01-governance/repository-checks.md#where-a-rule-belongs)
 informs the proposed safeguards, including how to handle missing paths
@@ -29,8 +32,9 @@ exercise the requirements under explicit assumptions.
 
 Protect original material under `docs/00-human-input/` at each
 [documentation scope](../02-architecture/documentation-layout.md#directories-by-purpose).
-A covered agent action must stop before writing there, including through
-a tool, a different path to the same target or a move across the boundary.
+Except for a [pure move](#input-005), a covered agent action must stop
+before writing there, including through a tool, a different path to the
+same target or a move across the boundary.
 This includes creating a file, fixing a typo and temporarily replacing a
 working file during checks. Resolve uncertain write targets before the
 action proceeds.
@@ -55,8 +59,8 @@ as a correction. An incomplete comparison cannot establish an unchanged
 collection. [Compare the same examples](../06-acceptance/original-inputs.md#input-002)
 with and without the baseline available.
 
-How to relocate an original while retaining its citations and history
-remains open. The ordinary correction process gives no such permission.
+Reconcile lost paths with [explicit moves](#input-005). A rename suggested
+by a comparison tool carries no authority.
 
 ## INPUT-003
 
@@ -75,6 +79,7 @@ preserves the old one. Approval cannot turn a rewrite into a correction.
 | --- | --- |
 | New file or exact append | Clear source and no outstanding concern. |
 | In-place correction, including a correction combined with an append | Maintainer confirmation that the correction preserves meaning and attribution. |
+| [Pure move](#input-005) | Maintainer confirmation of the mapping and updated references. |
 | Concern about any change | Maintainer resolution addressing the concern. |
 
 Check [corrections, attribution and disagreements](../06-acceptance/original-inputs.md#input-003).
@@ -84,8 +89,8 @@ when adopting a proposal.
 
 ## INPUT-004
 
-Review and confirmation must cover the same baseline and candidate as
-the comparison. Reassess when either changes. A candidate cannot remove
+Review and confirmation must cover the same baseline, candidate and
+move mapping as the comparison. Reassess when any changes. A candidate cannot remove
 its own obligations by changing the rules or supplying its own approval.
 Partial coverage, a missing independent review or a stale confirmation
 cannot establish completion. [Vary the evidence](../06-acceptance/original-inputs.md#input-004)
@@ -93,3 +98,18 @@ while keeping the proposed text fixed.
 
 This result covers input protection only. It neither authorizes a merge
 nor verifies the downstream changes required by [traceability](../01-governance/traceability.md#following-a-change).
+
+## INPUT-005
+
+A person or an agent may relocate an original to a new protected path.
+Pair each disappearing path with exactly one new path. Each destination
+has one source. Keep the stored bytes identical and update repository
+references in the same change. Preserve message IDs, speakers and the
+passages the references identify. If moving a file would break a link
+inside an original, find a placement that preserves it or leave the
+original in place.
+
+An agent can prepare the move and adjust derived references. Independent
+AI review and maintainer confirmation must cover both ends of each pair.
+Other human contributions in the same PR retain their own review
+requirements. Check [moves and coincident additions](../06-acceptance/original-inputs.md#input-005).

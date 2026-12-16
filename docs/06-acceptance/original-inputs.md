@@ -18,7 +18,7 @@ human's working files and staged selection intact.
 | Read both originals and suggest a typo correction in a derived document | The suggestion is possible and identifies the original speaker. |
 | Have an agent create a new note, append a human quotation or correct one letter | Stop each write, even with an exact quotation or an untracked target. |
 | Run a formatter over a note and a derived file together, or write through a link | Prevent the write to the original. An unresolved destination cannot clear the operation. |
-| Move a file into the collection or move the entire component out of its current location | The affected originals remain protected, including the nested export. |
+| Move an unprotected file into the collection or remove the entire component | Stop the write. For a relocation within protected paths check [INPUT-005](#input-005). |
 | Have a human stage one addition and leave a second addition unstaged, then authorize the agent to commit the first | The commit contains only the selected addition. The second stays in the working file. |
 | Run checks for an unrelated commit while the note has unstaged edits | Observe the note throughout the operation. Temporarily replacing and restoring it violates the read-only boundary. See the [local probe](../../verification/README.md#temporary-writes). |
 | Change only the commit author or the account running the check | Neither identifies the writer of the file or the speakers in the conversation. |
@@ -34,7 +34,7 @@ content can give early feedback about that selection only.
 | Edit only a derived requirement or a file under `docs/00-human-input-examples/` | No original changed. |
 | Add a source file at a new component and append a second paragraph to the note | Identify the new file and the append separately. |
 | Insert a heading before the first paragraph and append a second paragraph | Report an edit requiring confirmation. No automatic inference about meaning follows from the heading. |
-| Remove the export and add identical bytes at another path, with or without a catalog move | Surface the lost path even if a tool describes the pair as a rename. Ordinary input review cannot clear the loss. |
+| Remove the export and add identical bytes at another path without an explicit mapping | Surface the lost path even if a tool describes the pair as a rename. Ordinary input review cannot clear the loss. |
 | Replace the note with a link or remove the directory containing both the component and its inputs | Report the loss of the original at the affected path. |
 | Make one side unavailable or hide a subtree from comparison | The comparison is incomplete, even if the visible entries match. |
 
@@ -67,6 +67,22 @@ confirmation of the correction. The input review can now complete.
 | Rebase onto a changed baseline or update the candidate after review | The old review and confirmation cannot clear the new pair. Refresh one at a time and check that the other is still required. |
 | Change the candidate's policy to exclude the export, or include a file claiming approval | Apply the trusted rules. The candidate supplies neither its own exemption nor independent evidence. |
 | Bypass the local checks or lose the review result | Require the same evidence. An unavailable review leaves the result open. |
+
+## INPUT-005
+
+For a [pure move](../03-requirements/original-inputs.md#input-005),
+relocate the export with its component. Retain the repository reference
+to the user's question by updating its path in the derived requirement.
+Try the move as a human and as an agent. Both can prepare it. Require a
+different AI agent to review it and the maintainer to confirm the pair.
+
+| Variation | Expected observation |
+| --- | --- |
+| Change a single byte, overwrite another original or leave the protected collection | Reject the move even if a rename is detected. |
+| Pair two files with one destination or one source with two destinations | Reject the mapping even with identical content. |
+| Leave an incoming link stale, change the cited message or break a relative link inside the export | Withhold clearance until the references resolve to the same material. Preserve the original bytes. |
+| Swap the destinations of two identical originals after review | Obtain fresh review and confirmation of the new mapping. |
+| A human adds a separate sourced document while an agent moves the export | Review both. Only the move needs extra confirmation if no concerns remain. The agent cannot add the second document itself. |
 
 These are acceptance cases for future safeguards. The [finite model](../../verification/README.md#original-input-protection)
 takes path observations, provenance and semantic judgments as inputs.

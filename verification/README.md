@@ -15,7 +15,7 @@ checks both the result and eventual completion.
 
 ## Original input protection
 
-Run `mise exec -- uv run --locked pytest -m tlc -k CheckOriginalInputs`
+Run `mise exec -- uv run --locked pytest -m tlc -k "CheckOriginalInputs or CheckInputMoves"`
 for the [input model](../specs/OriginalInputs.tla) and its counterexamples.
 
 | Requirement | Property | Faulty alternatives |
@@ -24,12 +24,19 @@ for the [input model](../specs/OriginalInputs.tla) and its counterexamples.
 | [INPUT-002](../docs/03-requirements/original-inputs.md#input-002) | `ExactChanges` compares the four sets of paths against the example. | [TrustLength](TrustLength.cfg) mistakes an inserted heading followed by an append for a pure append. |
 | [INPUT-003](../docs/03-requirements/original-inputs.md#input-003) | `ReviewOutcome` checks independent review and the specific need for maintainer confirmation in both directions. | [SelfReview](SelfReview.cfg) accepts the author's own review. [SkipEdits](SkipEdits.cfg) and [IgnoreConcerns](IgnoreConcerns.cfg) each omit one reason to require confirmation. |
 | [INPUT-004](../docs/03-requirements/original-inputs.md#input-004) | `ReviewOutcome` also checks coverage and the revision pair as evidence changes. | [OnlyBase](OnlyBase.cfg) and [OnlyCandidate](OnlyCandidate.cfg) reuse stale evidence. [TrustClaim](TrustClaim.cfg) accepts evidence supplied by the candidate. |
+| [INPUT-005](../docs/03-requirements/original-inputs.md#input-005) | `ExactMove` checks what an agent can move. `ReviewedMove` checks whether the PR meets the review requirements. | [PermitFanIn](PermitFanIn.cfg) and [PermitFanOut](PermitFanOut.cfg) allow ambiguous pairs. [IgnoreBytes](IgnoreBytes.cfg) accepts a rewrite. [IgnoreMapping](IgnoreMapping.cfg) reuses confirmation for a different pairing. |
 
 The [finite examples](CheckOriginalInputs.tla) cover eight actions, then
 nine changes under nine evidence conditions. The same protected content
 can occur at two bases and two candidates. Review and confirmation can
 each be absent or refer to any of the four pairs. The [ordinary check](CheckOriginalInputs.cfg)
 covers `8 + 9 × 9 × 4 × 5 × 5 = 8,108` states.
+
+The [move cases](CheckInputMoves.tla) try all 16 relations between two
+sources with identical content and two possible targets. Six changes and
+eight evidence conditions give [768 states](CheckInputMoves.cfg). An
+unpaired addition can be valid human input alongside an agent move.
+Reference correctness and the origin of that addition are supplied facts.
 
 The model assumes resolved effects and snapshot contents. It takes the
 source and meaning assessment (`supported`), reviewer independence and

@@ -29,9 +29,11 @@ Treat the collection as append-only. Limit in-place corrections to wording
 and typos that preserve meaning. Record a changed requirement as new input
 and update the documents that depend on it.
 
-Only humans write original inputs. Agents may read them, check them and,
-when asked to commit, submit the content the human selected. Write
-interpretations and suggested corrections in derived documents.
+Only humans create or edit original content. Humans and agents may
+[move an original intact](../03-requirements/original-inputs.md#input-005).
+Agents may read originals, check them and, when asked to commit, submit
+the selected content. Write interpretations and suggested corrections
+in derived documents.
 The [protection requirements](../03-requirements/original-inputs.md) cover
 agent hooks and independent AI review. See the [active checks](repository-checks.md#before-a-commit)
 for what runs today.

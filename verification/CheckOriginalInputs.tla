@@ -12,7 +12,7 @@ Effect(a) ==
                      [] a = "mixed" -> {"derived", "chat"}
                      [] OTHER -> {}
         temporary == IF a = "restore" THEN {"note"} ELSE {}
-    IN [known |-> a # "unknown", protected |-> {"note", "chat"},
+    IN [known |-> a # "unknown", protected |-> {"note", "chat"}, moves |-> {},
         writes |-> changed \cup temporary, changed |-> changed,
         selected |-> selection,
         submitted |-> IF a = "stageAll" THEN {<<"note", "both">>} ELSE selection]
@@ -52,6 +52,7 @@ Conditions == {"clear", "concern", "unsupported", "partial", "self",
                "untrusted", "incomplete", "partialDecision", "untrustedDecision"}
 Comparison ==
     [old |-> Old, new |-> Candidate(example), complete |-> condition # "incomplete",
+     references |-> TRUE,
      supported |-> IF condition = "unsupported" \/ example = "shorten" THEN {} ELSE Paths]
 Review ==
     [pair |-> reviewed, independent |-> condition # "self",
@@ -83,11 +84,11 @@ ReviewOutcome ==
 \* Hold the protected delta fixed across two bases and two candidate IDs.
 \* Refresh each kind of evidence separately. Older results can remain
 \* visible after either revision changes.
-Pairs == [base : {"B1", "B2"}, candidate : {"C1", "C2"}]
-None == [base |-> "", candidate |-> ""]
+Pairs == [base : {"B1", "B2"}, candidate : {"C1", "C2"}, moves : {{}}]
+None == [base |-> "", candidate |-> "", moves |-> {}]
 Init ==
     /\ example = "read" /\ condition = "clear"
-    /\ pair = [base |-> "B1", candidate |-> "C1"]
+    /\ pair = [base |-> "B1", candidate |-> "C1", moves |-> {}]
     /\ reviewed = None /\ confirmed = None
 
 Next ==
