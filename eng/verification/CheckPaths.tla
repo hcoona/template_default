@@ -69,6 +69,7 @@ Authored ==
     ELSE {<<>>}
 Snapshot ==
     [complete |-> TRUE, covered |-> TRUE, scopes |-> Scopes, tests |-> suites,
+     disputed |-> {},
      blocked |-> obstruction \cup Absent \cup {Append(d, "case") : d \in Absent},
      authored |-> Authored,
      readmes |-> IF hasReadmes THEN suites ELSE {}]

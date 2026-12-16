@@ -22,7 +22,8 @@ final assistant response `9a09e9e8-9c75-5ff8-b220-8851a753db17`, sections
 [Nested ownership](../../docs/03-requirements/project-groups.md#group-004)
 and [rule inheritance](../../docs/01-governance/document-governance.md#scope-and-inheritance)
 both apply. The lookup outcomes, warnings and handling of links in
-ENG-001 are proposals for review.
+ENG-001 and the [signals for misplaced tests](03-requirements/first-version.md#test-locations)
+in ENG-002 are proposals for review.
 
 For example, a contributor repairing one project can still use
 `eng context` when an unrelated test has no owner. A hook or CI job
@@ -43,5 +44,5 @@ are a draft. Implementation and CLI acceptance are pending.
 | L1 guarantee | L2 evidence | Remaining acceptance work |
 | --- | --- | --- |
 | [ENG-001 · Context](03-requirements/first-version.md#eng-001) | [Path boundaries and guidance](../verification/README.md#path-queries), [paired lookups and warnings](../verification/README.md#ownership-and-verification) | [Filesystem observations](06-acceptance/first-version.md#path-boundaries), [installed copies and command output](06-acceptance/first-version.md#eng-001) |
-| [ENG-002 · Project verification](03-requirements/first-version.md#eng-002) | [Candidate evidence](../verification/README.md#candidate-evidence), [discovery](../verification/README.md#declaration-discovery) and [verification verdict](../verification/README.md#ownership-and-verification) | [Classify real files](06-acceptance/first-version.md#candidate-evidence), [resolve entries and report problems](06-acceptance/first-version.md#eng-002) |
+| [ENG-002 · Project verification](03-requirements/first-version.md#eng-002) | [Test locations](../verification/README.md#test-locations), [candidate evidence](../verification/README.md#candidate-evidence), [discovery](../verification/README.md#declaration-discovery) and [verification verdict](../verification/README.md#ownership-and-verification) | [Classify real files](06-acceptance/first-version.md#candidate-evidence), [resolve entries and report problems](06-acceptance/first-version.md#eng-002) |
 | [ENG-003 · Installed tool](03-requirements/first-version.md#eng-003) | [Build freshness scenarios](06-acceptance/first-version.md#eng-003) and [prototype observations](../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#confirmation) | Run the packaged CLI and distinguish a stale installation from a local rebuild |

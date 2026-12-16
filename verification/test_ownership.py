@@ -74,6 +74,12 @@ def tla_jar() -> Path:
         ("eng", "CheckPaths", "SkipInvalidChild", "NearestOwner"),
         ("eng", "CheckPaths", "ReverseGuidance", "InheritedGuidance"),
         ("eng", "CheckPaths", "AlwaysShowReadme", "InheritedGuidance"),
+        ("eng", "CheckTestLocations", "CheckTestLocations", 108),
+        ("eng", "CheckTestLocations", "EveryDirectory", "ExactLocations"),
+        ("eng", "CheckTestLocations", "RequireRunner", "ExactLocations"),
+        ("eng", "CheckTestLocations", "DropUncertainty", "TestVerdict"),
+        ("eng", "CheckTestLocations", "BorrowAncestor", "TestLookup"),
+        ("eng", "CheckTestLocations", "BlockDescendants", "TestVerdict"),
     ],
 )
 def test_tlc(

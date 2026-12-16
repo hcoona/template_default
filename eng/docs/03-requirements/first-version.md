@@ -69,10 +69,10 @@ For an ownership query, distinguish the answer for the path from the
 Exercising another project does not change test ownership. A workspace
 manifest and a known [deployed copy](../../../docs/02-architecture/apm-packages.md#source-and-consumer)
 have identifiable roles without a project or group owner. Report that
-role for a direct query. An orphaned test is a lookup failure. Withhold
-the owner for a missing, unregistered, multiply claimed or misplaced
-native project. A lookup of its declaration must identify the error
-even when the enclosing directory has an unambiguous owner.
+role for a direct query. A lookup of an [orphaned or unresolved test
+location](#test-locations) or a missing, unregistered, multiply claimed
+or misplaced native project must identify the problem and withhold the
+owner even when the enclosing directory has an unambiguous owner.
 
 ### Guidance
 
@@ -104,6 +104,37 @@ native declarations and local test roots. A link in any of those paths
 fails verification. A linked primary entry cannot supply an ID. A linked
 test root cannot supply a suite. Do not descend into directory links
 during discovery or treat an unrelated link as a project defect.
+
+### Test locations
+
+Apply [owner-local placement](../../../docs/02-architecture/adr/0005-keep-tests-with-their-owner.md#decision)
+before interpreting test names. An owner's direct `tests/` counts even
+when it contains only manual cases. A second `tests/` within that suite
+adds no test root. A separately registered child starts its own boundary,
+even if its entry is invalid. Inspect native files independently in all
+of these locations.
+
+For an authored `tests/` elsewhere, use the strongest available evidence
+after accounting for [copies and fixtures](#copies-and-fixtures).
+
+| Evidence in the first version | Result |
+| --- | --- |
+| A literal pytest `testpaths` entry names this directory, or it contains a project explicitly declaring `MSTest.Sdk` or unconditional `IsTestProject=true` | Report a suite with no direct owner. The selecting project cannot claim it by reference. |
+| Only a possible test is visible, such as `test_example.py` | Report the location as unresolved. Give the reviewer the path and the signal that needs checking. |
+| Only the directory name suggests testing | Infer no suite. Ordinary data can live in a directory named `tests`. |
+
+The proposed filename signals are `test_*.py`, `*_test.py` and files
+ending in `.test.js`, `.spec.js`, `.test.ts` or `.spec.ts`. Keep evidence
+within the same boundary. A confirmed orphan and an unresolved location
+both fail verification and block ownership lookups there. The dispute
+stops at a separately registered boundary. Other valid owners remain
+discoverable with a warning.
+
+Leave test selection to the native tools. Never execute a runner,
+import a test module or evaluate build logic to decide ownership.
+Review manual suites outside known scopes, dynamic selection and other
+naming conventions against the requirement under test. See the
+[placement scenarios](../06-acceptance/first-version.md#test-locations).
 
 ### Discovery
 
@@ -194,7 +225,6 @@ in a clean environment.
   beyond the [initial cases](#guidance)?
 - Which claims of exclusive use as configuration or test input can be
   verified from the checkout alone, and which need maintainer review?
-- How should orphan test roots outside known scopes be recognized?
 - What diagnostic detail should distinguish unsupported or unreadable
   inputs from invalid declarations? What happens if the checkout changes
   during a command?

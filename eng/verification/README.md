@@ -57,6 +57,25 @@ directory. The [catalog schema](../../verification/project-catalog/Catalog.pkl)
 accepted `alias/Orders.csproj` as the entry of `Orders`. Rendering a
 relative string cannot establish where the file resides.
 
+## Test locations
+
+[CheckTestLocations](CheckTestLocations.tla) feeds [location findings](../docs/03-requirements/first-version.md#test-locations)
+into the same verification and lookup rules as the path queries.
+An orphan is a suite without a direct owner. An unresolved directory
+prevents a complete verdict without adding a suite.
+
+| Property | Deliberate error the check must catch |
+| --- | --- |
+| `ExactLocations` separates local, orphaned and unresolved test locations. | [EveryDirectory](EveryDirectory.cfg) promotes data directories. [RequireRunner](RequireRunner.cfg) misses a manual suite. |
+| `TestVerdict` checks verification and warnings for unaffected owners. | [DropUncertainty](DropUncertainty.cfg) accepts an unexplained test signal. [BlockDescendants](BlockDescendants.cfg) hides a separately registered child beneath the disputed directory. |
+| `TestLookup` checks queries at the directory itself. | [BorrowAncestor](BorrowAncestor.cfg) assigns a disputed suite to an enclosing project. |
+
+The [configuration](CheckTestLocations.cfg) varies six locations, three
+signals, three child registrations (valid, invalid or absent) and the
+independent discovery verdict. This gives `6 × 3 × 3 × 2 = 108` states.
+The inputs assume the signals have been identified. Check real files
+with the [placement cases](../docs/06-acceptance/first-version.md#test-locations).
+
 ## Candidate evidence
 
 [CheckEvidence](CheckEvidence.tla) starts with a file that exists.

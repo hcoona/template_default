@@ -8,6 +8,31 @@ on the path and run each probe in a fresh temporary directory. Use only
 the example inputs below. Discovery itself must leave candidate projects
 unexecuted.
 
+## Test collection
+
+[Manual skill checks](../../review-docs/tests/README.md) have an owner
+without a runnable test file. The root [pytest settings](../../pyproject.toml)
+also select repository verification outside any project's `tests/`.
+[pytest search paths](https://docs.pytest.org/en/stable/reference/reference.html#confval-testpaths)
+describe where to collect cases.
+
+In a disposable tree, give `Unowned/tests/test_example.py` a module-level
+call that creates an empty marker beside the file. Define one test that
+fails if invoked. Copy those bytes to
+`Orders/tests/fixtures/tests/test_example.py`. Give `Orders/tests/` one
+ordinary test and a `conftest.py` setting `collect_ignore = ["fixtures"]`.
+Run `pytest --collect-only -q` with each argument separately.
+
+| Argument | Observation with pytest 9.2.0 |
+| --- | --- |
+| `Orders/tests` | Only the ordinary case. No marker. |
+| `Unowned/tests` | One case. Importing the module created its marker. |
+| `Orders/tests/fixtures/tests` | The identical fixture was also collected and created its own marker. |
+
+None of the test bodies ran. Collection alone changed the checkout.
+The [placement check](../docs/03-requirements/first-version.md#test-locations)
+therefore uses static observations.
+
 ## MSBuild
 
 Copy the repository's [global.json](../../global.json). Put a minimal

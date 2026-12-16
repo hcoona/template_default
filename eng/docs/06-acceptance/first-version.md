@@ -75,7 +75,7 @@ from the lookup result and the verification verdict.
 | No changes | Return the owner and test root without a warning. | Pass. |
 | Remove the registered `review-docs` manifest, keeping its registration | Return the same answer and warn about the missing entry. | Fail and identify the missing entry. |
 | Keep the `review-docs` manifest readable but remove its required name | Return the same answer and warn about the invalid declaration. | Fail and identify the missing name. |
-| Add `Unowned/tests/test_example.py` | Return the same answer and warn about the orphan. Querying the orphan itself must fail. | Fail and identify the test root. |
+| Add `Unowned/tests/test_example.py` | Return the same answer and warn about the unresolved location. Querying the suspected suite itself must fail. | Fail and identify the path and filename signal. |
 | Add an unexplained `review-adr/Client/package.json` | Retain the known owner with a warning. A direct lookup of the new manifest reports the gap without naming an owner. | Fail and identify the nested manifest. |
 | Give `review-docs` the native ID `review-adr` | Fail without an owner because the ID is ambiguous. | Fail and identify both claims. |
 | A read error leaves the second project's ID unknown | Fail without an owner because the second claim cannot be ruled out. | Fail and identify the unreadable input. |
@@ -95,10 +95,29 @@ Run `eng verify projects` for [repository verification](../03-requirements/first
 | Declare the same native ID in two groups | Report both owners, even when each has a distinct test directory. |
 | Add two project roots that differ only in case | Report the potential filesystem collision. |
 | Remove the registered file, leaving a helper project | Report the missing entry. The helper cannot replace it. |
-| Add `Unowned/tests/test_example.py` outside registered scopes | Report the unowned suite. |
+| Select `Unowned/tests` explicitly in pytest `testpaths` with `test_example.py` present | Report the unowned suite. |
 
 Compare the [catalog cases](../../../docs/06-acceptance/project-groups.md#group-005)
 including scoped names and Python normalization.
+
+### Test locations
+
+Check [placement](../03-requirements/first-version.md#test-locations) on
+the [nested checkout](#path-boundaries). Run verification and query both
+the affected location and an unrelated valid source file. For each failure
+the unrelated answer must retain its owner with a warning. Keep the
+checkout unchanged, including any files a runner would create.
+
+| Variation | Expected observation |
+| --- | --- |
+| Keep only a manual checklist under `Orders/tests/` | The directory remains local. No executable test or native test project is required. |
+| Add `Orders/src/tests/data.json` or `Unowned/tests/data.json` | Neither creates a suite. The first file remains ordinary project data. The second acquires no owner. |
+| Register a separate child at `Orders/src/tests/Nested`. Add `test_example.py` next to the child directory. | Report the disputed location. The child's own source lookup still succeeds with a warning. |
+| Put a copy of `test_example.py` under `Orders/tests/fixtures/tests/` | No second root. The outer suite keeps its owner. A native project file alongside the copy still needs independent discovery. |
+| Put `test_example.py` under `Orders/Extra/tests/`, then point pytest `testpaths` there | First report an unresolved location, then an orphan. Both fail without borrowing `Orders`. Move the suite into `Orders/tests/` and update the selection. Both commands now agree on the owner. |
+| Repeat with `price.spec.ts` alone, then with a native project declaring `MSTest.Sdk` instead | The filename leaves placement unresolved. The explicit test project identifies an orphan and independently requires registration. |
+| Remove the `Rules` primary file while keeping its registration and tests | Report the invalid child. Its suite is still at a recognized boundary. Do not report a second orphan or fall back to the parent. |
+| Give a test module an observable import side effect | Discovery causes no side effect. Compare the [collection experiment](../../verification/native-discovery.md#test-collection) in a separate checkout. |
 
 ### Native project ownership
 
