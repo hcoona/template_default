@@ -1,8 +1,61 @@
 # Project ownership checks
 
 [ProjectOwnership](../specs/ProjectOwnership.tla) describes discovery,
-verification and lookups on one stable checkout. Each check varies
-the inputs between calls.
+verification and lookups on one stable checkout. [ContextPaths](../specs/ContextPaths.tla)
+applies ownership to path queries. Each check varies the inputs between calls.
+
+## Path queries
+
+[CheckPaths](CheckPaths.tla) applies [ENG-001](../docs/03-requirements/first-version.md#path-boundaries)
+to files and directories under `Checkout`, `Orders` and `Rules`. Paths
+are sequences of directory and file names. The example rows supply
+independent expectations for each query. Instruction locations denote
+the directories containing `AGENTS.md`. A test root or suite README
+is represented by its owner's directory.
+
+| Property | Deliberate error the check must catch |
+| --- | --- |
+| `BlockedPaths` withholds the answer for an unavailable path. | [CheckLeafOnly](CheckLeafOnly.cfg) overlooks a blocked ancestor. [DropVisited](DropVisited.cfg) loses a blocked directory when simplifying `..`. |
+| `NearestOwner` checks the local owner, test root and warning. | [SkipInvalidChild](SkipInvalidChild.cfg) drops a broken or disputed child before locating the boundary. |
+| `InheritedGuidance` checks instruction order and the applicable suite README. | [ReverseGuidance](ReverseGuidance.cfg) puts child rules first. [AlwaysShowReadme](AlwaysShowReadme.cfg) adds suite guidance to source queries. |
+
+The [configuration](CheckPaths.cfg) combines 12 queries, three child
+states, eight sets of local suites, three obstructions (none, directory
+or leaf) and two independent switches for local instructions and suite
+READMEs. This gives `12 × 3 × 8 × 3 × 2 × 2 = 3,456` states.
+
+The model takes visited directories, blocked components and authored
+guidance as observations.
+It does not read the filesystem, interpret raw arguments or establish
+which files are copies or native declarations. Use the
+[path scenarios](../docs/06-acceptance/first-version.md#path-boundaries)
+to check those observations in the installed command.
+
+### Filesystem observations
+
+Use a disposable checkout with `Orders/Rules/owner.txt` and a second
+`owner.txt` outside the checkout. Give the files different contents.
+Point `Orders/alias` at each containing directory in turn. Inspect the
+alias and its leaf with [.NET LinkTarget](https://learn.microsoft.com/en-us/dotnet/api/system.io.filesysteminfo.linktarget)
+and compare the [absolute path](https://learn.microsoft.com/en-us/dotnet/api/system.io.path.getfullpath)
+with the file actually read.
+
+With SDK 11.0.101, a directory symlink in WSL and a junction on Windows
+gave the same result. Both leaf paths still read as `Orders/alias/owner.txt`
+relative to the checkout. Only the directory reported a link target.
+Reading the leaf returned the child's or the outside file's contents.
+
+Add `Orders/owner.txt` and compare `Path.GetFullPath` for
+`Orders/alias/../owner.txt` and `Orders/missing/../owner.txt` with the
+ordinary `Orders/Rules/../owner.txt`. Both hosts produced the same path
+for all three inputs. The simplified path alone lost the distinction.
+Looking up `orders` for `Orders` succeeded on the Windows volume and
+failed in the WSL filesystem.
+
+As a separate control in WSL, put `Orders.csproj` in the outside
+directory. The [catalog schema](../../verification/project-catalog/Catalog.pkl)
+accepted `alias/Orders.csproj` as the entry of `Orders`. Rendering a
+relative string cannot establish where the file resides.
 
 ## Candidate evidence
 
@@ -83,12 +136,10 @@ of `complete` and `covered` gives `10 × 10 × 2 × 8 × 2 × 2 = 6,400` states.
 
 A test root represents every suite immediately under an owner's `tests/`.
 The [group model](../../verification/README.md#project-groups) covers
-direct membership and participants. The model starts at recognized
-ownership boundaries and checks the presence of a warning. Mapping
-actual paths and read failures to those inputs, finding shared files,
-deployed copies and guidance, and identifying the problem in a diagnostic
-still need [acceptance checks](../docs/06-acceptance/first-version.md).
-These include path containment, case handling and native name resolution.
+direct membership and participants. The [path model](#path-queries)
+selects a boundary for this ownership check. Resolving native names,
+identifying copies, handling read failures and reporting specific
+diagnostics still need [acceptance checks](../docs/06-acceptance/first-version.md).
 The [revision comparison](../../verification/README.md#project-discovery)
 checks a separate review activity. [ENG-003](../docs/06-acceptance/first-version.md#eng-003)
 requires observations of the real installed tool outside this model.

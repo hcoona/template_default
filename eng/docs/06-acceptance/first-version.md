@@ -31,6 +31,39 @@ end-to-end suite under `Checkout/tests/` belongs to the group even if a
 member's native ID is also `Checkout`. Breaking a child entry must never
 attribute its suite to the group.
 
+### Path boundaries
+
+Use the [nested example](../../../docs/06-acceptance/project-groups.md#group-004)
+with independent registrations for `Checkout/Orders` and
+`Checkout/Orders/Rules`. Give the group and each project an `AGENTS.md`,
+a local `tests/README.md` and a file named `tests/case`. Keep the root
+`AGENTS.md`. Run [context lookups](../03-requirements/first-version.md#path-boundaries)
+from `Checkout/` unless specified. Create ordinary files before each
+query and reset the example between variations.
+
+| Query or variation | Expected observation |
+| --- | --- |
+| Query `Orders/Rules`, then `Orders/Rules/src/Rule.cs` | Both yield the child and its local test root. List instructions at the repository, group, parent and child in that order. Neither includes a suite README. |
+| Add `Orders/Rules/docs/AGENTS.md` and query `Orders/Rules/docs/../src/Rule.cs` | The answer matches the direct source query. The instructions in `docs/` do not apply. Remove `docs/` and repeat. Only the indirect query fails. |
+| Query `Orders/Rules/tests/case`, its absolute path and `./tests/case` from the child directory | All three answers agree. Include only the child's suite README. Repeat for the parent and group suites and compare owners. |
+| Add `Orders/tests/AGENTS.md` and query that directory | Include its instructions last and the parent's suite README. The child queries stay unchanged. |
+| Query `OrdersExtra/note.md`, `Orders/tests-old/note.md` and `Orders/src/tests/data` | The first belongs to the group, the others to the parent. None is in a local suite. |
+| Remove the parent's suite | Parent source has no test root. The child retains its own. Looking up the removed path fails. |
+| Remove the child's primary file or create competing registrations at its root | Child source and tests have no resolved owner. The parent keeps its own answer with a warning. |
+| Query `orders` with only `Orders` present | If the filesystem resolves it, report the actual spelling. Otherwise fail. With both roots registered, reject the collision on either host. |
+
+For the following cases check an ordinary parent source path as a
+control. Repeat directory links with a junction on Windows. Check both
+commands and ensure no lookup borrows the target's instructions.
+
+| Variation | Expected observation |
+| --- | --- |
+| Point `Orders/alias` at `Rules`, then at an outside directory. Put `note.md` in each target. Query `Orders/alias/note.md` and `Orders/alias/../src/Order.cs`. | Reject both at the alias. Verification still passes. The real child path remains usable. |
+| Query a dangling link, a link cycle, a missing file or a path leaving the checkout and returning | Terminate without an owner or guidance. Identify the failing component. |
+| Replace the child's registered root, an intermediate directory of its entry or the entry itself with a link to a valid copy outside the checkout | Verification fails at the affected registration. Neither the target nor the parent can supply the child's identity. |
+| Replace `Orders/tests` with a link to the child's suite | Verification fails. No test lookup through the link succeeds. Parent source still has an owner with a warning and no usable test root. |
+| Replace only the child's `AGENTS.md` or `tests/README.md` with a link | Identify the unavailable guidance on an affected query. Project verification and the parent's lookup stay unchanged. |
+
 ### Local answer and checkout verdict
 
 Run both lookups above and `eng verify projects` on the same checkout.

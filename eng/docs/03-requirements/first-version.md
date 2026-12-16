@@ -31,6 +31,30 @@ even if it exercises several members. A suite without a separate native
 project still resolves through its local test root. A file under
 `tests/` can support a suite without containing runnable tests.
 
+### Path boundaries
+
+Accept an existing file or directory in the current checkout. Resolve
+relative arguments from the caller's working directory. An absolute
+path to the same location yields the same answer. Use the spelling on
+disk. A name that the filesystem cannot resolve is a failed lookup.
+
+For this first version, use paths that stay inside the checkout without
+crossing a symbolic link or Windows junction below its root. Check the
+whole route, including the last component. A later `..` cannot cancel a
+missing component, a link or an excursion outside the checkout. Report
+the failing component and withhold the owner and guidance. An ordinary
+path to the target can still succeed. This keeps one location for both
+ownership and inherited instructions. The [filesystem probes](../../verification/README.md#filesystem-observations)
+show how these can diverge through an alias.
+
+For ordinary files and directories, take the deepest registered root
+enclosing the location, comparing whole path components. Include the
+queried directory itself. Establish that boundary before checking the
+owner's identity. A broken or disputed child still separates its files
+from the parent. A root with a [case collision](../../../docs/01-governance/project-classification.md#reviewing-an-identity)
+cannot supply a unique owner even on a case-sensitive filesystem.
+Only the owner's direct `tests/` is its local test root.
+
 ### Lookup outcomes
 
 For an ownership query, distinguish the answer for the path from the
@@ -39,12 +63,11 @@ For an ownership query, distinguish the answer for the path from the
 | Condition | Expected result |
 | --- | --- |
 | A competing claim could be hidden, or the requested owner is missing or ambiguous | Fail the lookup, give the reason and withhold the owner. |
-| The owner is unique, but a defect elsewhere fails project verification | Return the owner and its test root if present. The lookup succeeds with a warning identifying the unrelated defect. |
+| The path and owner are unambiguous, but another check fails project verification | Return the owner and its usable test root if present. The lookup succeeds with a warning identifying the defect. |
 | The owner is unique and the checkout passes project verification | Return the same local answer without a warning. |
 
-An unresolved child cannot pass its tests to a parent. Exercising another
-project does not change test ownership. A workspace manifest and a known
-[deployed copy](../../../docs/02-architecture/apm-packages.md#source-and-consumer)
+Exercising another project does not change test ownership. A workspace
+manifest and a known [deployed copy](../../../docs/02-architecture/apm-packages.md#source-and-consumer)
 have identifiable roles without a project or group owner. Report that
 role for a direct query. An orphaned test is a lookup failure. Withhold
 the owner for a missing, unregistered, multiply claimed or misplaced
@@ -53,12 +76,16 @@ even when the enclosing directory has an unambiguous owner.
 
 ### Guidance
 
-List authored `AGENTS.md` paths from the repository root down to the
-queried directory or file's parent. Include the suite's `README.md` for
-a test when present. Exclude sibling instructions and those inside
-installed copies. Report the locations without running skills, hooks
-or review tasks. Check the
-[paired lookups and guidance cases](../06-acceptance/first-version.md#eng-001).
+List authored `AGENTS.md` paths in order from the repository root down to
+the queried directory or file's parent. Crossing into a child keeps
+enclosing instructions. For a query at or below the owner's local test
+root, also list its `tests/README.md` if present. Exclude sibling
+instructions and those inside installed copies. If a guidance file is
+linked or unreadable, identify the gap without following it or claiming
+complete guidance. A guidance gap alone has no effect on project
+verification. Report locations without running skills, hooks or review
+tasks. Check the [path scenarios](../06-acceptance/first-version.md#path-boundaries)
+and [paired lookups](../06-acceptance/first-version.md#eng-001).
 
 ## ENG-002
 
@@ -71,6 +98,12 @@ must not succeed in either case.
 
 A valid owner can have no tests. On a conforming checkout each existing
 suite must resolve through ENG-001 to its unique owner.
+
+Apply the [path boundary check](#path-boundaries) to registered roots,
+native declarations and local test roots. A link in any of those paths
+fails verification. A linked primary entry cannot supply an ID. A linked
+test root cannot supply a suite. Do not descend into directory links
+during discovery or treat an unrelated link as a project defect.
 
 ### Discovery
 

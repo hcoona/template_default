@@ -67,6 +67,11 @@ Run the Pkl example separately for declaration shape.
 
 ## Project locations
 
+The [path queries](../eng/verification/README.md#path-queries) check
+nested boundaries and inherited guidance against component observations.
+The [filesystem probes](../eng/verification/README.md#filesystem-observations)
+exercise directory links in WSL and on Windows.
+
 The [ownership checks](../eng/verification/README.md#ownership-and-verification)
 use the discovery verdict, registered roots, native IDs and owner-local
 test paths. They check which lookups remain valid when discovery fails
