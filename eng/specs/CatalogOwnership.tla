@@ -1,27 +1,27 @@
--------------------------- MODULE ProjectOwnership --------------------------
+-------------------------- MODULE CatalogOwnership --------------------------
 EXTENDS FiniteSets, Naturals, Sequences
 
 \* complete means the catalog and all potential identity claims are known.
 \* A read failure can hide a claim even if some scopes are visible.
 \* root and id preserve the actual path and the ecosystem's ID. The
-\* observed rootKey (one key per component) and idKey compare without
+\* observed rootKey (one key per segment) and idKey compare without
 \* regard to case. They never replace a path or ID in a lookup result.
-\* The empty ID means a known absence of a usable native entry.
+\* The empty ID means a known absence of a usable primary project.
 \* A test root is represented by the directory immediately above tests/.
 Unresolved(scopes) == {s \in scopes : s.id = ""}
 
 Prefixes(path) == {SubSeq(path, 1, i) : i \in 0..Len(path)}
 RegisteredRoots(scopes) == {s.root : s \in scopes}
 
-\* The catalog key of a project's direct group is independent of its
-\* physical path. The empty sequence denotes a standalone project.
+\* The catalog key of a component's direct group is independent of its
+\* physical path. The empty sequence denotes a standalone component.
 GroupMismatches(scopes) ==
-    {p \in scopes : p.kind = "project" /\
+    {p \in scopes : p.kind = "component" /\
         \E a \in scopes :
             /\ a.root \in Prefixes(p.root) \ {p.root}
             /\ p.group # (IF a.kind = "group" THEN a.root ELSE a.group)}
 
-\* Only independent owners have roots. Native helpers and test projects
+\* Only independent owners have roots. Helpers and test projects
 \* registered under an existing owner do not participate in this check.
 InsideSuite(parent, child) ==
     Append(parent.rootKey, "tests") \in Prefixes(child.rootKey)
@@ -47,12 +47,12 @@ SourceTestRoots(scopes, root, present) ==
     IF present /\ ~(\E a, s \in scopes : a.root = root /\ InsideSuite(a, s))
     THEN {root} ELSE {}
 
-\* ENG-002. A group owns tests without needing a source entry.
+\* ENG-002. A group owns tests without needing a primary project.
 Orphans(scopes, testRoots) == testRoots \ {s.root : s \in scopes}
 
 \* Each claim records the file, owner and whether it supplies the ID.
 PathsOf(claims) == {c.path : c \in claims}
-PrimaryEntries(claims) == PathsOf({c \in claims : c.isEntry})
+PrimaryProjects(claims) == PathsOf({c \in claims : c.isPrimary})
 ClaimsFor(claims, path) == {c \in claims : c.path = path}
 
 \* ENG-002. A valid deployment lock supplies project-relative file paths

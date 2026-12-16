@@ -2,16 +2,19 @@
 
 ## Status
 
-Accepted
+Superseded
 
-In the [2026-12-16 registration review](../../03-requirements/project-groups.md#intent-and-constraints),
+[ADR-0009](0009-distinguish-groups-components-and-projects.md) replaced the catalog
+vocabulary and fields on 2026-12-16. The original decision follows.
+
+In the [2026-12-16 registration review](../../03-requirements/groups.md#intent-and-constraints),
 the maintainer adopted registration of all native projects, including
 helpers and tests, with several registrations allowed under one Project.
 
 ## Scope
 
 Repository ownership, identity and discovery of native projects.
-The [catalog fields](../repository-layout.md#project-placement) implement
+The [catalog fields](../repository-layout.md#registration) implement
 this choice. Automated checkout verification remains planned work.
 
 ## Sources
@@ -20,7 +23,7 @@ this choice. Automated checkout verification remains planned work.
 
 [Directory structure, Wave 1](../../00-human-input/2026-12-14_04_directory-structure-project-group.md#2026-12-14-wave-1)
 describes several tests per project and tests spanning projects. The
-[registration review](../../03-requirements/project-groups.md#intent-and-constraints)
+[registration review](../../03-requirements/groups.md#intent-and-constraints)
 extends the coverage requirement to internal helpers.
 
 ### Prior decisions and constraints
@@ -32,8 +35,8 @@ places a test with the project or group that promises the behavior.
 ### Agent proposals and research
 
 The agent proposed distinguishing a native registration from independent
-governance in the [Orders example](../../06-acceptance/project-groups.md#native-project-registrations).
-The [checkout probes](../../../verification/project-catalog/README.md#probe-for-missed-registrations)
+governance in the [Orders example](../../06-acceptance/groups.md#project-registrations).
+The [checkout probes](../../../verification/catalog/README.md#probe-for-missed-registrations)
 show which omissions catalog evaluation alone cannot reveal.
 
 ## Context
@@ -77,16 +80,18 @@ and review of ambiguous cases.
 
 Run the [schema tests](../../../verification/test_catalog.py) and
 [ownership checks](../../../eng/verification/README.md#declaration-discovery).
-Try the [CLI cases](../../../eng/docs/06-acceptance/first-version.md#native-project-ownership)
+Try the [CLI cases](../../../eng/docs/06-acceptance/first-version.md#project-ownership)
 with the helper registration removed and with a group test claimed by
 a participant. Both must fail verification without changing the primary ID.
 
 ## Related artifacts
 
-- [Registration and discovery requirements](../../03-requirements/project-groups.md#group-005)
-- [Worked catalog](../../../verification/project-catalog/example.pkl)
+- [Registration and discovery requirements](../../03-requirements/groups.md#group-005)
+- [Worked catalog](../../../verification/catalog/example.pkl)
 
 ## Supersession
 
-This extends [ADR-0007](0007-register-governed-projects-in-pkl.md) to
-cover additional native projects. Both decisions remain in force.
+This extended [ADR-0007](0007-register-governed-projects-in-pkl.md) to
+cover additional native projects.
+
+[ADR-0009](0009-distinguish-groups-components-and-projects.md) supersedes this decision.

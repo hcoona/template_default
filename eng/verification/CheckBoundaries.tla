@@ -17,8 +17,8 @@ Next ==
     \/ /\ covered' = ~covered
        /\ UNCHANGED <<placement, relative>>
 
-Project(root, id, group) ==
-    [root |-> root, rootKey |-> root, kind |-> "project",
+Component(root, id, group) ==
+    [root |-> root, rootKey |-> root, kind |-> "component",
      id |-> id, idKey |-> id, group |-> group]
 Group(root) == [root |-> root, rootKey |-> root, kind |-> "group",
                 id |-> root, idKey |-> root]
@@ -26,12 +26,12 @@ Checkout == Group(<<"Checkout">>)
 Parent ==
     CASE placement \in {"directMember", "unlistedMember"} -> Checkout
       [] placement \in {"member", "escaped"} ->
-            Project(<<"Checkout", "Orders">>, "Orders", Checkout.root)
-      [] OTHER -> Project(<<"Orders">>, "Orders", <<>>)
+            Component(<<"Checkout", "Orders">>, "Orders", Checkout.root)
+      [] OTHER -> Component(<<"Orders">>, "Orders", <<>>)
 Child ==
     LET path == Parent.root \o relative
         scope == IF placement = "groupChild" THEN Group(path)
-                 ELSE Project(path, "Rules", IF placement \in {"member", "directMember"}
+                 ELSE Component(path, "Rules", IF placement \in {"member", "directMember"}
                                              THEN Checkout.root ELSE <<>>)
     IN IF Head(relative) = "Tests"
        THEN [scope EXCEPT !.rootKey = Parent.rootKey \o [relative EXCEPT ![1] = "tests"]]

@@ -1,6 +1,6 @@
 # template_default
 
-A template for repositories with multiple projects and nested subprojects.
+A template for repositories with independent components and shared requirements.
 
 ## Overview
 
@@ -16,10 +16,11 @@ For any rule, a reviewer should be able to find [who proposed it](docs/01-govern
 
 ## Repository design
 
-Register each native project under its owner in [repoCatalog.pkl](repoCatalog.pkl).
-Use the [layout guide](docs/02-architecture/repository-layout.md) for
-project groups and tests, and [project classification](docs/01-governance/project-classification.md)
-for native identities and support commitments.
+A [component](docs/01-governance/component-classification.md) owns its
+requirements and support commitments. It can use several projects to
+build and test them. A group can own tests shared by several components.
+[Register each project](docs/02-architecture/repository-layout.md#registration)
+with its owner in [repoCatalog.pkl](repoCatalog.pkl).
 Use the [documentation guide](docs/README.md) to find the original inputs,
 current rules and decisions behind the design.
 
@@ -44,7 +45,7 @@ and the parts that still need review.
 Use `mise exec -- uv run --locked -m scripts --help` for
 [repository commands](docs/01-governance/repository-checks.md#repository-scripts).
 Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script,
-catalog, [project layout](verification/project-layout.md) and APM tests.
+catalog, [component layout](verification/component-layout.md) and APM tests.
 Install the [TLC tools](verification/README.md) to run
 the full suite with `mise exec -- uv run --locked pytest`.
 

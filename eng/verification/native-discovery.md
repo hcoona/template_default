@@ -1,6 +1,6 @@
-# Native declaration probes
+# Project declaration probes
 
-These observations inform the [ENG-002 draft](../docs/03-requirements/first-version.md#native-declarations).
+These observations inform the [ENG-002 draft](../docs/03-requirements/first-version.md#project-declarations).
 They exercise native tools on controlled inputs. The [CLI acceptance
 cases](../docs/06-acceptance/first-version.md#candidate-evidence) still
 need a running `eng`. Start with the [repository tools](../../README.md#local-checks)
@@ -12,7 +12,7 @@ unexecuted.
 
 [Manual skill checks](../../review-docs/tests/README.md) have an owner
 without a runnable test file. The root [pytest settings](../../pyproject.toml)
-also select repository verification outside any project's `tests/`.
+also select repository verification outside any component's `tests/`.
 [pytest search paths](https://docs.pytest.org/en/stable/reference/reference.html#confval-testpaths)
 describe where to collect cases.
 
@@ -81,7 +81,7 @@ Copy the root configuration to `Tools/pyproject.toml` in an empty
 checkout. Add `sample.py` with a callable `main` and a script entry
 `sample = "sample:main"` under `[project.scripts]`. Both version queries
 returned `repository-automation` and `0.0.0`. The sample ran from source
-and the [schema](../../verification/project-catalog/Catalog.pkl) accepted
+and the [schema](../../verification/catalog/Catalog.pkl) accepted
 the registration at `Tools`.
 
 To check whether removing that metadata would preserve the constraints,
@@ -146,4 +146,4 @@ Use a separate Git repository for each directory and a temporary
 `APM_HOME`. Run `apm install --no-frozen` first in `review-adr`, then in
 the consumer. The first installation deployed `review-docs`. The consumer
 received both bundles. Consuming dependencies can coexist with supplying
-a native project.
+a project.

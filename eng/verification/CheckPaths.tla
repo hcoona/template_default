@@ -52,7 +52,7 @@ Next ==
     \/ /\ localRules' = ~localRules
        /\ UNCHANGED <<query, child, suites, obstruction, hasReadmes>>
 
-Member(root, id) == [root |-> root, rootKey |-> root, kind |-> "project",
+Member(root, id) == [root |-> root, rootKey |-> root, kind |-> "component",
                      id |-> id, idKey |-> id, group |-> Group]
 Checkout == [root |-> Group, rootKey |-> Group, kind |-> "group",
              id |-> "Checkout", idKey |-> "Checkout"]

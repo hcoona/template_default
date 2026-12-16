@@ -10,7 +10,7 @@ attributed summary of what they accepted.
 
 ## Scope
 
-Name the owning repository or Project ID and any other affected projects.
+Name the owning repository, Group Path or Component ID and other affected scopes.
 
 ## Sources
 

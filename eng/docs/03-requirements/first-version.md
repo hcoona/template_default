@@ -4,30 +4,29 @@
 sets the two commands and the delivery format. The proposed guarantees
 below translate existing repository rules into observable outcomes.
 Evaluate each command on one stable checkout. A complete catalog can
-have zero projects. If catalog evaluation fails or a read failure could
+be empty. If catalog evaluation fails or a read failure could
 hide a competing claim, neither command can establish uniqueness.
-Distinguish this from a registered entry that is known to be missing
+Distinguish this from a primary project that is known to be missing
 or invalid and supplies no usable ID.
 
-Use the [registered owners](../../../docs/02-architecture/repository-layout.md#project-placement)
-and their [local suites](../../../docs/01-governance/project-classification.md#tests).
-[Policy selection and comparisons](../../../docs/03-requirements/project-groups.md#group-005)
+Use the [registered owners](../../../docs/02-architecture/repository-layout.md#registration)
+and their [local suites](../../../docs/01-governance/component-classification.md#tests).
+[Policy selection and comparisons](../../../docs/03-requirements/groups.md#group-005)
 use these facts elsewhere. Neither requires another first-version command.
 
 ## ENG-001
 
 A contributor can use `eng context <path>` on source or a test to locate
-its governing project or group, the owner's local test root when present
-and relevant guidance. A project lookup identifies the native ID and
-entry. A group lookup requires no native entry. Keep project and group
-answers distinct even when their names match. A project with no tests
-remains discoverable. The entry determines the native ID even when the
-directory name differs. A test lookup identifies the same owner as its
-owning source or group.
+its component or group, the owner's local test root when present and
+relevant guidance. Return a Component ID and its primary project for
+a component, or a Group Path for a group. Preserve the owner type even
+when the identifiers are identical. A component with no tests remains
+discoverable. A test lookup identifies the same owner as its owning
+source or group.
 
-For a native declaration, identify the exact registered file, its owner
-and whether it supplies the Project ID. A group test returns the group,
-even if it exercises several members. A suite without a separate native
+For a project declaration, identify the [Project Path](../../../docs/01-governance/traceability.md#identifiers-and-references),
+its owner and whether it supplies the Component ID. A group test returns the group,
+even if it exercises several members. A suite without a separate
 project still resolves through its local test root. A file under
 `tests/` can support a suite without containing runnable tests.
 
@@ -40,18 +39,18 @@ disk. A name that the filesystem cannot resolve is a failed lookup.
 
 For this first version, use paths that stay inside the checkout without
 crossing a symbolic link or Windows junction below its root. Check the
-whole route, including the last component. A later `..` cannot cancel a
-missing component, a link or an excursion outside the checkout. Report
-the failing component and withhold the owner and guidance. An ordinary
+whole route, including the last segment. A later `..` cannot cancel a
+missing segment, a link or an excursion outside the checkout. Report
+the failing segment and withhold the owner and guidance. An ordinary
 path to the target can still succeed. This keeps one location for both
 ownership and inherited instructions. The [filesystem probes](../../verification/README.md#filesystem-observations)
 show how these can diverge through an alias.
 
 For ordinary files and directories, take the deepest registered root
-enclosing the location, comparing whole path components. Include the
+enclosing the location, comparing whole path segments. Include the
 queried directory itself. Establish that boundary before checking the
 owner's identity. A broken or disputed child still separates its files
-from the parent. A root with a [case collision](../../../docs/01-governance/project-classification.md#reviewing-an-identity)
+from the parent. A root with a [case collision](../../../docs/01-governance/component-classification.md#reviewing-an-identity)
 cannot supply a unique owner even on a case-sensitive filesystem.
 Only the owner's direct `tests/` is its local test root.
 
@@ -67,16 +66,16 @@ An ordinary file needs only its [enclosing boundary](#path-boundaries).
 Its name, extension and selection by a test runner do not determine
 ownership. A lookup must work without independent discovery of unrelated
 files. Adding an unregistered helper elsewhere leaves this answer
-unchanged. Use [project verification](#eng-002) for checkout-wide findings.
+unchanged. Use [catalog verification](#eng-002) for checkout-wide findings.
 
-Exercising another project does not change test ownership. For a
+Exercising another component does not change test ownership. For a
 [configuration-only workspace manifest](#shared-configuration) or a known
 [deployed copy](../../../docs/02-architecture/apm-packages.md#source-and-consumer),
-report its role without a Project or group owner. If a workspace manifest
-also declares a native project, apply the normal registration and lookup
+report its role without a component or group owner. If a workspace manifest
+also declares a project, apply the normal registration and lookup
 rules to that project.
 
-For a missing, unregistered, multiply claimed or misplaced native project,
+For a missing, unregistered, multiply claimed or misplaced project,
 identify the problem and withhold the owner even when the enclosing
 directory has an unambiguous owner. Inspect that declaration and its
 applicable evidence directly.
@@ -89,45 +88,45 @@ enclosing instructions. For a query at or below the owner's local test
 root, also list its `tests/README.md` if present. Exclude sibling
 instructions and those inside installed copies. If a guidance file is
 linked or unreadable, identify the gap without following it or claiming
-complete guidance. A guidance gap alone has no effect on project
+complete guidance. A guidance gap alone has no effect on catalog
 verification. Report locations without running skills, hooks or review
 tasks. Check the [path scenarios](../06-acceptance/first-version.md#path-boundaries)
 and [paired lookups](../06-acceptance/first-version.md#eng-001).
 
 ## ENG-002
 
-A reviewer can use `eng verify projects` to identify missing entries,
-roots or entries outside their declared scope, conflicting roots, duplicate
-[native identities](../../../docs/01-governance/project-classification.md#reviewing-an-identity)
-and misplaced native test projects. Report the affected declarations or
-directories and distinguish an unusable catalog from individual defects. Verification
-must not succeed in either case.
+A reviewer can use `eng verify catalog` to identify missing registrations
+or files, roots or declarations outside their scope, conflicting roots,
+[duplicate Component IDs](../../../docs/01-governance/component-classification.md#reviewing-an-identity)
+and misplaced test projects. Report the affected files or directories.
+Distinguish a failed catalog evaluation from individual defects. Both
+prevent successful verification.
 
 A valid owner can have no tests. On a conforming checkout each existing
 suite must resolve through ENG-001 to its unique owner.
 
-Compare registered roots component by component without regard to case.
-Compare Project IDs the same way after applying the ecosystem's identity
-rules. Preserve the on-disk spelling and the native ID in results. A
+Compare registered roots segment by segment without regard to case.
+Compare Component IDs the same way after applying the ecosystem's identity
+rules. Preserve the on-disk spelling and the Component ID in results. A
 collision in either comparison invalidates both claims. A group and a
-Project may share a name at distinct roots. See the
+component may share a name at distinct roots. See the
 [collision cases](../06-acceptance/first-version.md#case-collisions).
 
-Check [nested boundaries](../../../docs/03-requirements/project-groups.md#group-004)
-across the complete catalog. Reject a Project or group root at or below
-another owner's direct `tests/`, using the same case-insensitive component
-comparison. Reject a Project whose declared direct group disagrees with
-its enclosing group or parent Project. Keep the offending boundary visible
+Check [nested boundaries](../../../docs/03-requirements/groups.md#group-004)
+across the complete catalog. Reject a component or group root at or below
+another owner's direct `tests/`, using the same case-insensitive segment
+comparison. Reject a component whose declared direct group disagrees with
+its enclosing group or parent component. Keep the offending boundary visible
 but withhold its owner. Report a test tree conflict to the enclosing
 owner and omit that test root from its answer. Paths elsewhere in the
 suite keep their owner and applicable guidance. Check the
 [catalog boundary cases](../06-acceptance/first-version.md#catalog-boundaries).
 
 Apply the [path boundary check](#path-boundaries) to registered roots,
-native declarations and local test roots. A link in any of those paths
-fails verification. A linked primary entry cannot supply an ID. A linked
+project declarations and local test roots. A link in any of those paths
+fails verification. A linked primary project cannot supply an ID. A linked
 test root cannot supply a suite. Do not descend into directory links
-during discovery or treat an unrelated link as a project defect.
+during discovery or treat an unrelated link as a catalog defect.
 
 ### Test locations
 
@@ -135,9 +134,9 @@ Apply [owner-local placement](../../../docs/02-architecture/adr/0005-keep-tests-
 before interpreting test names. An owner's direct `tests/` counts even
 when it contains only manual cases. A second `tests/` within that suite
 adds no test root. Even an invalid child registration marks a boundary
-for lookups. Inspect native files independently in all of these locations.
+for lookups. Inspect candidate files independently in all of these locations.
 
-Verify placement when a native project explicitly declares itself a
+Verify placement when a project explicitly declares itself a
 test project, for example through `MSTest.Sdk` or an unconditional
 `IsTestProject=true`. Require registration and placement within its
 owner's local test tree. Check the declaration independently of other
@@ -146,15 +145,15 @@ files in the directory. A misplaced project cannot change their owner.
 Leave selection to the native tools. A filename, a directory elsewhere
 named `tests` or a search setting such as pytest `testpaths` supplies no
 test project declaration. Review the [suite's actual purpose and
-placement](../../../docs/01-governance/project-classification.md#tests)
+placement](../../../docs/01-governance/component-classification.md#tests)
 against the requirement, including manual suites and loose test files.
 Never execute a runner, import a test module or evaluate build logic to
 decide ownership. See the [placement scenarios](../06-acceptance/first-version.md#test-locations).
 
 ### Discovery
 
-Compare the [registered native projects](../../../docs/03-requirements/project-groups.md#discovery)
-with native projects observed independently in the checkout. Inspect
+Compare the [registered projects](../../../docs/03-requirements/groups.md#discovery)
+with projects observed independently in the checkout. Inspect
 authored `*.csproj`, `pyproject.toml`, `package.json` and `apm.yml`
 files, including nested declarations, tracked files and non-ignored local
 additions. Check the whole snapshot so an omission stays visible after
@@ -165,7 +164,7 @@ Report the path and the evidence behind any failure.
 
 | Finding | Effect on verification |
 | --- | --- |
-| Native project | Require exactly one registration at its owner. Report a missing registration even inside a registered parent. |
+| Project | Require exactly one registration at its owner. Report a missing registration even inside a registered parent. |
 | Configuration only or verified deployment | Reject a registration that points here, even if the file contains a usable name. |
 | Unresolved | Fail verification as incomplete. Identify unreadable, malformed, unsupported or conflicting evidence. Neither adding a registration nor ignoring the file resolves the uncertainty. |
 
@@ -175,7 +174,7 @@ is missing. An observed but unresolved file is present. Its direct lookup
 withholds the owner. Follow the [lookup rules](#lookup-outcomes) for
 other paths.
 
-### Native declarations
+### Project declarations
 
 Apply these criteria to authored files after accounting for
 [copies and fixtures](#copies-and-fixtures). Discovery covers these four
@@ -184,7 +183,7 @@ other means. The [native tool probes](../../verification/native-discovery.md)
 show why a name, a private flag or a dependency reference alone cannot
 settle ownership.
 
-| File | Evidence for a native project | Cases to distinguish |
+| File | Evidence for a project | Cases to distinguish |
 | --- | --- | --- |
 | `*.csproj` | An MSBuild `Project` document, even without an SDK attribute or an incoming reference. | A malformed document or unexpected root is unresolved. |
 | `pyproject.toml` | A `[project]` table unless it describes only a shared tool environment. An application or build target counts even when uv skips installation. | Tool settings or dependency groups alone are configuration. A build backend alone leaves the project's purpose unresolved. |
@@ -192,8 +191,8 @@ settle ownership.
 | `apm.yml` | The manifest belongs to an authored bundle with a sibling `SKILL.md` or authored APM primitives. | A workspace that only selects dependencies and deployment targets is a consumer. A bundle can have dependencies too. |
 
 Check the owner against the local boundary, including a group's own
-tests. Reject a claim by a parent across a nested Project boundary.
-Only a primary entry must supply a [Project ID](../../../docs/01-governance/project-classification.md#project-identity).
+tests. Reject a claim by a parent across a nested component boundary.
+Only a primary project must supply a [Component ID](../../../docs/01-governance/component-classification.md#component-identity).
 Registration uses the same list for helpers and test projects. Neither
 command selects tests to run. Discovery must leave the checkout unchanged
 and must not execute candidate project code.
@@ -217,7 +216,7 @@ Report unresolved evidence when the role cannot be established.
 The maintainer reviews uses that the checkout cannot distinguish, such
 as running an application from a shared environment through an external
 command. An unchanged manifest can acquire a new purpose. Express that
-use in the native project and update its registration together. A
+use in the project and update its registration together. A
 successful scan cannot establish exclusive use outside its observations.
 
 ### Copies and fixtures
@@ -237,7 +236,7 @@ recorded `content_hash`.
 | Both digests available and equal | Identify a deployed copy. Independent evidence of project use at this path makes the result unresolved. |
 | File record present but either digest is unavailable or the digests differ | Report the file as unresolved. |
 
-An ignored deployment need not exist for project verification. Apply
+An ignored deployment need not exist for catalog verification. Apply
 the same matching rule when querying an installed file directly. See the
 [deployment cases](../06-acceptance/first-version.md#deployment-records).
 

@@ -1,10 +1,10 @@
 --------------------------- MODULE CheckOwnership ---------------------------
-EXTENDS ProjectOwnership, TLC
+EXTENDS CatalogOwnership, TLC
 
 VARIABLES complete, scopes, testRoots, covered
 
 Roots == {<<"Checkout">>, <<"Checkout", "Client">>, <<"Other">>}
-Projects == [slot : {1, 2}, kind : {"project"}, root : Roots, group : {<<>>},
+Components == [slot : {1, 2}, kind : {"component"}, root : Roots, group : {<<>>},
              id : {"Checkout", "@example/client", ""}]
 Group == [slot |-> 0, kind |-> "group", root |-> <<"Checkout">>, id |-> "Checkout"]
 
@@ -12,7 +12,7 @@ Init == complete = TRUE /\ scopes = {} /\ testRoots = {} /\ covered = TRUE
 
 \* Slots preserve competing claims even if all other fields match.
 AddScope ==
-    /\ \E s \in Projects \cup {Group} :
+    /\ \E s \in Components \cup {Group} :
         /\ \A other \in scopes : other.slot # s.slot
         /\ scopes' = scopes \cup {s}
     /\ UNCHANGED testRoots
@@ -41,7 +41,7 @@ Identity(s) == <<s.kind, s.id>>
 \* CheckCollisions varies spelling and CheckBoundaries varies membership.
 Bound(s) ==
     LET keyed == s @@ [rootKey |-> s.root, idKey |-> s.id]
-    IN IF s.kind = "project" /\ Group \in scopes /\ s.root = <<"Checkout", "Client">>
+    IN IF s.kind = "component" /\ Group \in scopes /\ s.root = <<"Checkout", "Client">>
        THEN [keyed EXCEPT !.group = Group.root] ELSE keyed
 Catalog == {Bound(s) : s \in scopes}
 
@@ -104,7 +104,7 @@ IgnoreDiscovery(ready, ss, ts, ok) ==
 PerRootConflicts(ss) ==
     {s \in ss : \E t \in ss \ {s} : s.root = t.root}
 
-IgnoreMissingEntry(ss) == {}
+IgnoreMissingPrimary(ss) == {}
 
 RequireTests(ready, ss, ts, ok) ==
     /\ ready /\ ok
@@ -113,7 +113,7 @@ RequireTests(ready, ss, ts, ok) ==
 
 HideTestRoots(ss, root, present) == {}
 
-RejectOnMissingEntry(ready, ss, root, present) ==
+RejectOnMissingPrimary(ready, ss, root, present) ==
     [owners |-> PossibleOwners(ready /\ Unresolved(ss) = {}, ss, root),
      tests |-> SourceTestRoots(ss, root, present)]
 

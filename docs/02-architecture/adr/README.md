@@ -12,8 +12,7 @@ details with the code or the relevant design.
 | [ADR-0004](0004-package-eng-as-a-dotnet-tool.md) | Package eng as a .NET 11 tool | Accepted |
 | [ADR-0005](0005-keep-tests-with-their-owner.md) | Keep tests with their owner | Accepted |
 | [ADR-0006](0006-select-the-initial-ecosystem-toolchains.md) | Select the initial ecosystem toolchains | Accepted |
-| [ADR-0007](0007-register-governed-projects-in-pkl.md) | Register governed projects in Pkl | Accepted |
-| [ADR-0008](0008-register-native-projects-with-their-owners.md) | Register native projects with their owners | Accepted |
+| [ADR-0009](0009-distinguish-groups-components-and-projects.md) | Distinguish groups, components and projects | Accepted |
 
 <details>
 <summary>Superseded decisions</summary>
@@ -23,13 +22,15 @@ details with the code or the relevant design.
 | [ADR-0001](0001-locate-tests-by-project-id.md) | Locate tests by native Project ID | Superseded |
 | [ADR-0002](0002-group-source-by-visibility-and-kind.md) | Group source projects by visibility and kind | Superseded |
 | [ADR-0003](0003-use-native-project-identities.md) | Use native project identities | Superseded |
+| [ADR-0007](0007-register-governed-projects-in-pkl.md) | Register governed projects in Pkl | Superseded |
+| [ADR-0008](0008-register-native-projects-with-their-owners.md) | Register native projects with their owners | Superseded |
 
 </details>
 
 ## Writing a record
 
 1. Choose the [owning scope](../documentation-layout.md) and link to the
-   record from affected projects.
+   record from affected components or groups.
 2. Copy the [shared template](0000-template.md) into that scope's ADR
    directory as `NNNN-short-title.md`. Use the next unused local number,
    starting at `0001`. Reserve `0000` for the template. Resolve concurrent

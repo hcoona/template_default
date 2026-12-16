@@ -33,9 +33,9 @@ edits and an additional AI agent reviewing input changes in the pull request.
 
 ### Scope and inheritance
 
-Repository rules apply to all projects. Nested projects inherit their
+Repository rules apply to all components. Nested components inherit their
 parents' rules and document local additions or permitted variations beside
-the affected project. Link a variation to the parent rule and the decision
+the affected component. Link a variation to the parent rule and the decision
 that permits it. When two applicable sources conflict, preserve both
 references and identify the unresolved choice for the owner to decide.
 
@@ -80,7 +80,7 @@ Keep authoring prompts with the [template](../02-architecture/documentation-layo
 When a rule needs enforcement, [choose the appropriate mechanism](repository-checks.md#where-a-rule-belongs)
 for each part of the rule.
 
-Put checks that depend on project ownership in the
+Put checks that depend on catalog ownership in the
 [engineering CLI](../../eng/docs/README.md#intent-and-constraints). Use
 [repository scripts](repository-checks.md#repository-scripts) for checks
 specific to this checkout, such as the ADR index. Changes to acceptance

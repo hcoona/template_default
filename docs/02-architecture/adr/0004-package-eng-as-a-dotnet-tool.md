@@ -32,7 +32,7 @@ locally. The local installation tests below address that question.
 
 ### Prior decisions and constraints
 
-`eng` is a [private application](../../01-governance/project-classification.md#delivery-contract).
+`eng` is a [private application](../../01-governance/component-classification.md#delivery-contract).
 Apply the [dependency version policy](../../00-human-input/2026-12-14_03_dependency-version-management.md)
 to its SDK and package dependencies.
 

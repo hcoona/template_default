@@ -1,7 +1,7 @@
 -------------------------- MODULE CheckEvidence -----------------------------
-EXTENDS ProjectOwnership
+EXTENDS CatalogOwnership
 
-\* Vary native evidence and deployment records independently of registration.
+\* Vary project evidence and deployment records independently of registration.
 VARIABLES evidence, registered, example
 Examples == {"absent", "sample", "other", "match", "mixed", "changed",
              "noLockedDigest", "noFileDigest", "neitherDigest"}
@@ -34,7 +34,7 @@ Deployments == [p \in RecordedPaths |->
 FileDigest == IF example \in {"noFileDigest", "neitherDigest"} THEN "" ELSE "current"
 Attribution == DeploymentStatus(File, FileDigest, Deployments)
 
-Claim == [path |-> File, owner |-> "Orders", isEntry |-> FALSE]
+Claim == [path |-> File, owner |-> "Orders", isPrimary |-> FALSE]
 Claims == IF registered THEN {Claim} ELSE {}
 Kind == Classify(evidence, Attribution)
 Observe(claims) ==
@@ -50,7 +50,7 @@ ExactOrigin ==
     /\ (Attribution = "none") <=> NoRecord
     /\ (Attribution = "verified") <=> Verified
     /\ (Attribution = "disputed") <=> (~NoRecord /\ ~Verified)
-Native ==
+IsProject ==
     /\ evidence.usable /\ NoRecord
     /\ evidence.declaration \/ evidence.projectUse
 Outside ==
@@ -59,16 +59,16 @@ Outside ==
        \/ (NoRecord /\ evidence.usable /\ evidence.configuration /\ ~evidence.declaration)
 
 FindingsMatchEvidence ==
-    /\ (Kind = "project") <=> Native
+    /\ (Kind = "project") <=> IsProject
     /\ (Kind = "outside") <=> Outside
-    /\ (Kind = "unresolved") <=> (~Native /\ ~Outside)
-    /\ (File \in Report.unregistered) <=> (Native /\ ~registered)
+    /\ (Kind = "unresolved") <=> (~IsProject /\ ~Outside)
+    /\ (File \in Report.unregistered) <=> (IsProject /\ ~registered)
     /\ (File \in Report.conflicting) <=> (Outside /\ registered)
-    /\ (File \in Report.unresolved) <=> (~Native /\ ~Outside)
-    /\ AccountedFor(Report) <=> ((Native /\ registered) \/ (Outside /\ ~registered))
+    /\ (File \in Report.unresolved) <=> (~IsProject /\ ~Outside)
+    /\ AccountedFor(Report) <=> ((IsProject /\ registered) \/ (Outside /\ ~registered))
 
 LookupNeedsEvidence ==
-    Registration({File}, Claims, Report, File) = IF Native THEN Claims ELSE {}
+    Registration({File}, Claims, Report, File) = IF IsProject THEN Claims ELSE {}
 
 \* Uncertainty at one path cannot prevent reporting a known absence.
 SeparateAbsence ==

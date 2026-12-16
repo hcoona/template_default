@@ -1,6 +1,6 @@
-# Project ownership checks
+# Catalog ownership checks
 
-[ProjectOwnership](../specs/ProjectOwnership.tla) describes discovery,
+[CatalogOwnership](../specs/CatalogOwnership.tla) describes discovery,
 verification and lookups on one stable checkout. [ContextPaths](../specs/ContextPaths.tla)
 applies ownership to path queries. Each check varies the inputs between calls.
 
@@ -24,10 +24,10 @@ states, eight sets of local suites, three obstructions (none, directory
 or leaf) and two independent switches for local instructions and suite
 READMEs. This gives `12 × 3 × 8 × 3 × 2 × 2 = 3,456` states.
 
-The model takes visited directories, blocked components and authored
+The model takes visited directories, blocked path segments and authored
 guidance as observations.
 It does not read the filesystem, interpret raw arguments or establish
-which files are copies or native declarations. Use the
+which files are copies or project declarations. Use the
 [path scenarios](../docs/06-acceptance/first-version.md#path-boundaries)
 to check those observations in the installed command.
 
@@ -53,14 +53,14 @@ Looking up `orders` for `Orders` succeeded on the Windows volume and
 failed in the WSL filesystem.
 
 As a separate control in WSL, put `Orders.csproj` in the outside
-directory. The [catalog schema](../../verification/project-catalog/Catalog.pkl)
-accepted `alias/Orders.csproj` as the entry of `Orders`. Rendering a
+directory. The [catalog schema](../../verification/catalog/Catalog.pkl)
+accepted `alias/Orders.csproj` as the primary project of `Orders`. Rendering a
 relative string cannot establish where the file resides.
 
 ## Case collisions
 
 [CheckCollisions](CheckCollisions.tla) checks [case collisions](../docs/06-acceptance/first-version.md#case-collisions)
-with three roots for the second Project, three IDs and two possible
+with three roots for the second component, three IDs and two possible
 kinds of first owner. The [18 cases](CheckCollisions.cfg) supply
 comparison keys separately from the spelling on disk. `UniqueClaims`
 checks verification and both affected lookups, keeping a third owner
@@ -92,19 +92,19 @@ describe a helper or explicitly declare a test project.
 | --- | --- |
 | `ExactLocations` checks direct test roots and the declaration lookup. | [EveryDirectory](EveryDirectory.cfg) promotes data directories. [RequireRunner](RequireRunner.cfg) misses a manual suite. [AcceptMisplaced](AcceptMisplaced.cfg) accepts a misplaced test project. |
 | `TestVerdict` compares verification with explicit declarations. | [GuessFromName](GuessFromName.cfg) treats a filename as a test declaration. |
-| `OrdinaryPaths` checks the named file, sibling data and a nested project. | [HideSiblings](HideSiblings.cfg) blocks a query because of a nearby filename. |
+| `OrdinaryPaths` checks the named file, sibling data and a nested component. | [HideSiblings](HideSiblings.cfg) blocks a query because of a nearby filename. |
 
 The [configuration](CheckTestLocations.cfg) varies six locations,
 five contents, three child registrations (valid, invalid or absent) and
 the independent discovery verdict. This gives `6 × 5 × 3 × 2 = 180`
-states. The model assumes native declarations have been recognized.
+states. The model assumes project declarations have been recognized.
 Check real files with the [placement cases](../docs/06-acceptance/first-version.md#test-locations).
 
 ## Candidate evidence
 
 [CheckEvidence](CheckEvidence.tla) starts with a file that exists.
 The [configuration](CheckEvidence.cfg) varies registration and four
-observations. The manifest can be usable, meet the [native criteria](../docs/03-requirements/first-version.md#native-declarations)
+observations. The manifest can be usable, meet the [native criteria](../docs/03-requirements/first-version.md#project-declarations)
 for a declaration, have independent evidence of project use and configure
 shared tools. A package with exports at a workspace root can have both
 `declaration` and `configuration` set.
@@ -132,31 +132,31 @@ cover how real files can supply or contradict the evidence. The
 separately. Reading the lock and hashing files remain
 [CLI acceptance work](../docs/06-acceptance/first-version.md#deployment-records).
 
-Reviewers check fixture use. The [MSBuild test](../../verification/project-layout.md#shared-properties-and-package-versions)
+Reviewers check fixture use. The [MSBuild test](../../verification/component-layout.md#shared-properties-and-package-versions)
 exercises a template outside the candidate filename patterns.
 
 ## Declaration discovery
 
-[CheckDiscovery](CheckDiscovery.tla) fixes the primary entry for Orders.
+[CheckDiscovery](CheckDiscovery.tla) fixes the primary project for Orders.
 It varies the presence of a nested declaration, a standalone package,
-a project test and a group test. The nested file can be a helper or
-the primary entry of an independent child. The group suite can also
+a component test and a group test. The nested file can be a helper or
+the primary project of an independent child. The group suite can also
 be claimed by a participant.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
 | [ENG-002](../docs/03-requirements/first-version.md#discovery) · `ExactFindings` identifies unregistered, conflicting, misplaced and missing files. | [AssumeMissing](AssumeMissing.cfg) treats unseen files as deleted after a partial scan. |
-| `AllDeclarationsAccountedFor` checks both directions. Each native project needs exactly one registration with the right owner. Every registration needs a native project. | [TrustParent](TrustParent.cfg) hides an unregistered child. [TreatTestsAsFixtures](TreatTestsAsFixtures.cfg) exempts test projects. [RequireRegistrationForAll](RequireRegistrationForAll.cfg) requires registration for configuration or installed copies. |
-| [ENG-001](../docs/06-acceptance/first-version.md#native-project-ownership) · `ExactRegistration` selects the file, its owner and whether it supplies a Project ID. | [TrustParticipant](TrustParticipant.cfg) accepts the group's suite under a member. |
+| `AllDeclarationsAccountedFor` checks both directions. Each project needs exactly one registration with the right owner. Every registration needs a project. | [TrustParent](TrustParent.cfg) hides an unregistered child. [TreatTestsAsFixtures](TreatTestsAsFixtures.cfg) exempts test projects. [RequireRegistrationForAll](RequireRegistrationForAll.cfg) requires registration for configuration or installed copies. |
+| [ENG-001](../docs/06-acceptance/first-version.md#project-ownership) · `ExactRegistration` selects the file, its owner and whether it supplies a Component ID. | [TrustParticipant](TrustParticipant.cfg) accepts the group's suite under a member. |
 | [Local lookup](../docs/02-architecture/ownership.md#where-the-commands-diverge) · `LocalRegistration` checks that observing just one file and its claims gives the same registration as a wider scan with the same boundary. | [RequireCleanInventory](RequireCleanInventory.cfg) suppresses a valid registration when the wider scan is incomplete or finds an unrelated defect. |
-| `OnlyPrimaryEntries` selects candidates for Project ID resolution. | [AllFilesAsEntries](AllFilesAsEntries.cfg) gives every additional project an independent ID. |
+| `OnlyPrimaryProjects` selects candidates for Component ID resolution. | [AllProjectsAsPrimary](AllProjectsAsPrimary.cfg) gives every additional project an independent ID. |
 
 The [configuration](CheckDiscovery.cfg) varies four observed files,
 six possible claims, two independent observations that a file is
 configuration only or a verified deployment, and scan completeness. TLC checks
 `2⁴ × 2⁶ × 2² × 2 = 8,192` snapshots. The model assumes the local
-boundaries and which files declare native projects. It needs no input
-about which projects run tests. The [checkout probes](../../verification/project-catalog/README.md#probe-for-missed-registrations)
+boundaries and which files declare projects. It needs no input
+about which projects run tests. The [checkout probes](../../verification/catalog/README.md#probe-for-missed-registrations)
 and [CLI scenarios](../docs/06-acceptance/first-version.md#discovery)
 address the gap between these inputs and real files.
 
@@ -166,7 +166,7 @@ address the gap between these inputs and real files.
 test roots and two independent facts. `covered` represents the discovery
 verdict above. `complete` means all potential registered claims are known.
 A failed read that might hide a claim makes the latter false. A known
-missing or invalid entry contributes an empty ID. These distinctions
+missing or invalid primary project contributes an empty ID. These distinctions
 determine the proposed [lookup outcomes](../docs/03-requirements/first-version.md#lookup-outcomes).
 
 | Requirement | Invariant | Deliberate error the check must catch |
@@ -174,28 +174,28 @@ determine the proposed [lookup outcomes](../docs/03-requirements/first-version.m
 | [ENG-001 · Incomplete catalog](../docs/03-requirements/first-version.md#eng-001) | `NoFalseOwner` forbids a positive answer on partial input. | [TrustPartialCatalog](TrustPartialCatalog.cfg) assumes observed owners are globally unique. |
 | [ENG-002 · Incomplete catalog](../docs/03-requirements/first-version.md#eng-002) | `VerificationMatchesRules` rejects unverifiable checkouts. | [AcceptUnreadableCatalog](AcceptUnreadableCatalog.cfg) accepts an empty set of observations after a read failure. |
 | [ENG-002 · Discovery](../docs/03-requirements/first-version.md#discovery) | `VerificationMatchesRules` requires the discovery check to pass. | [IgnoreDiscovery](IgnoreDiscovery.cfg) accepts the registered claims despite a failed discovery check. |
-| [ENG-001](../docs/03-requirements/first-version.md#eng-001) | `NoFalseOwner` requires a unique root, a resolved identity and a single claim on that identity. | [MatchPathAsId](MatchPathAsId.cfg) lets a project named Checkout claim a group test based on the directory name. |
-| [ENG-002](../docs/03-requirements/first-version.md#eng-002) | `VerificationMatchesRules` compares the verdict with the registration and test facts. | [PerRootConflicts](PerRootConflicts.cfg) misses IDs shared across roots. [IgnoreMissingEntry](IgnoreMissingEntry.cfg) accepts an unresolved entry. [RequireTests](RequireTests.cfg) rejects an owner with no suite. |
-| [Paired lookups](../docs/06-acceptance/first-version.md#eng-001) | `PairedLookups` requires each unambiguous owner to remain discoverable, with or without tests, even when verification fails elsewhere. | [HideTestRoots](HideTestRoots.cfg) omits a suite. [RejectOnMissingEntry](RejectOnMissingEntry.cfg) hides a valid owner when another entry is missing. |
+| [ENG-001](../docs/03-requirements/first-version.md#eng-001) | `NoFalseOwner` requires a unique root, a resolved identity and a single claim on that identity. | [MatchPathAsId](MatchPathAsId.cfg) lets a component named Checkout claim a group test based on the directory name. |
+| [ENG-002](../docs/03-requirements/first-version.md#eng-002) | `VerificationMatchesRules` compares the verdict with the registration and test facts. | [PerRootConflicts](PerRootConflicts.cfg) misses IDs shared across roots. [IgnoreMissingPrimary](IgnoreMissingPrimary.cfg) accepts an unresolved primary project. [RequireTests](RequireTests.cfg) rejects an owner with no suite. |
+| [Paired lookups](../docs/06-acceptance/first-version.md#eng-001) | `PairedLookups` requires each unambiguous owner to remain discoverable, with or without tests, even when verification fails elsewhere. | [HideTestRoots](HideTestRoots.cfg) omits a suite. [RejectOnMissingPrimary](RejectOnMissingPrimary.cfg) hides a valid owner when another primary project is missing. |
 | [Local answer and checkout verdict](../docs/06-acceptance/first-version.md#local-answer-and-checkout-verdict) | `LocalAnswer` depends on identity claims and the requested test root. | [RequireCleanScan](RequireCleanScan.cfg) refuses a valid answer when discovery fails elsewhere. |
 
 ### Coverage
 
-Each of two project registrations can be absent or take one of three
+Each of two component registrations can be absent or take one of three
 roots and one of three ID results. The IDs are `Checkout`, `@example/client`
-and an unresolved entry. The group `Checkout` is optional. A group and
-a project can share a name, but two registrations cannot share a root.
+and an unresolved primary project. The group `Checkout` is optional. A group and
+a component can share a name, but two registrations cannot share a root.
 Three test directories can appear independently. Checking both values
 of `complete` and `covered` gives `10 × 10 × 2 × 8 × 2 × 2 = 6,400` states.
 
 A test root represents a recognized suite location. A directory named
 `tests` outside an owner supplies no such fact by itself.
-The [group model](../../verification/README.md#project-groups) covers
+The [group model](../../verification/README.md#groups) covers
 direct membership and participants. The [path model](#path-queries)
 selects a boundary for this ownership check. Resolving native names,
 identifying copies, handling read failures and reporting specific
 diagnostics still need [acceptance checks](../docs/06-acceptance/first-version.md).
-The [revision comparison](../../verification/README.md#project-discovery)
+The [revision comparison](../../verification/README.md#catalog-review)
 checks a separate review activity. [ENG-003](../docs/06-acceptance/first-version.md#eng-003)
 requires observations of the real installed tool outside this model.
 

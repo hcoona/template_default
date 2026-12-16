@@ -1,4 +1,4 @@
-"""Check native project registrations using the catalog schema that hk evaluates."""
+"""Check project registration with the catalog schema used by hk."""
 
 import json
 import shutil
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-CATALOG = Path(__file__).parent / "project-catalog"
+CATALOG = Path(__file__).parent / "catalog"
 
 
 def render(path: Path) -> subprocess.CompletedProcess[str]:
@@ -16,14 +16,17 @@ def render(path: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_project_and_group_registrations() -> None:
+def test_component_and_group_registrations() -> None:
     result = render(CATALOG / "example.pkl")
     assert result.returncode == 0, result.stderr
     catalog = json.loads(result.stdout)
+    assert set(catalog["components"]) == {"eng"}
+    assert set(catalog["groups"]) == {"Checkout"}
     checkout = catalog["groups"]["Checkout"]
-    orders = checkout["projects"]["Orders"]
+    assert set(checkout["components"]) == {"Orders", "Client", "Parser", "Worker"}
+    orders = checkout["components"]["Orders"]
     assert orders == {
-        "entry": "src/Orders.csproj",
+        "primaryProject": "src/Orders.csproj",
         "additionalProjects": [
             "Rules/Orders.Rules.csproj",
             "tests/Orders.UnitTests/Orders.UnitTests.csproj",
@@ -32,15 +35,18 @@ def test_project_and_group_registrations() -> None:
         ],
         "contracts": {},
     }
-    assert checkout["additionalProjects"] == [
+    assert checkout["projects"] == [
         "tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj"
     ]
-    assert set(checkout) == {"projects", "additionalProjects"}
-    assert catalog["projects"]["eng"]["additionalProjects"] == []
+    assert set(checkout) == {"components", "projects"}
+    assert catalog["components"]["eng"]["additionalProjects"] == []
 
 
-def orders(registrations: str, *, entry: str = "Orders.csproj") -> str:
-    return f'projects {{ ["Orders"] {{ entry = "{entry}"\n{registrations}\n}} }}'
+def orders(registrations: str, *, primary_project: str = "Orders.csproj") -> str:
+    return (
+        f'components {{ ["Orders"] {{ primaryProject = "{primary_project}"\n'
+        f"{registrations}\n}} }}"
+    )
 
 
 def render_declaration(
@@ -57,25 +63,43 @@ def test_additional_path_does_not_classify_a_suite(tmp_path: Path, path: str) ->
     declaration = orders(f'additionalProjects {{ "{path}" }}')
     result = render_declaration(tmp_path, declaration)
     assert result.returncode == 0, result.stderr
-    project = json.loads(result.stdout)["projects"]["Orders"]
-    assert project["entry"] == "Orders.csproj"
-    assert project["additionalProjects"] == [path]
+    component = json.loads(result.stdout)["components"]["Orders"]
+    assert component["primaryProject"] == "Orders.csproj"
+    assert component["additionalProjects"] == [path]
 
 
 @pytest.mark.parametrize(
     "declaration",
     [
-        orders("", entry="tests/Orders.csproj"),
+        orders("", primary_project="tests/Orders.csproj"),
         orders('additionalProjects { "Orders.csproj" }'),
         orders('additionalProjects { "Rules.csproj"; "Rules.csproj" }'),
         orders('additionalProjects { "tests/Unit.csproj"; "tests/Unit.csproj" }'),
         orders('additionalProjects { "../Rules.csproj" }'),
         orders('additionalProjects { "tests/../Unit.csproj" }'),
-        'groups { ["Checkout"] { additionalProjects { "Orders/tests/Unit.csproj" } } }',
-        'groups { ["Checkout"] { additionalProjects { "tests/E2E.csproj"; "tests/E2E.csproj" } } }',
+        'groups { ["Checkout"] { projects { "Orders/tests/Unit.csproj" } } }',
+        'groups { ["Checkout"] { projects { "tests/E2E.csproj"; "tests/E2E.csproj" } } }',
     ],
 )
-def test_invalid_native_registration(tmp_path: Path, declaration: str) -> None:
+def test_invalid_project_registration(tmp_path: Path, declaration: str) -> None:
     result = render_declaration(tmp_path, declaration)
     assert result.returncode != 0
     assert "type constraint" in result.stderr.lower(), result.stderr
+
+
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        'projects { ["Orders"] { primaryProject = "Orders.csproj" } }',
+        'components { ["Orders"] { entry = "Orders.csproj" } }',
+        'groups { ["Checkout"] { projects { ["Orders"] { primaryProject = "Orders.csproj" } } } }',
+        'groups { ["Checkout"] { additionalProjects { "tests/E2E.csproj" } } }',
+        'groups { ["Checkout"] { primaryProject = "Checkout.csproj" } }',
+        'components { ["Orders"] { additionalProjects { "Rules.csproj" } } }',
+    ],
+)
+def test_reject_mixed_or_incomplete_owner_declarations(
+    tmp_path: Path, declaration: str
+) -> None:
+    result = render_declaration(tmp_path, declaration)
+    assert result.returncode != 0

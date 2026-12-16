@@ -13,14 +13,18 @@ and relevant heading for navigation. Choose the narrowest useful locator.
 | Human note | Relative link to the file and Wave, plus the item or specific statement |
 | Conversation | File, message `id`, `role` and relevant section or passage. Include `channel` when it distinguishes progress from a final response. |
 | Decision | Owning scope and local record number, with a link to the record |
-| Project | [Project ID](project-classification.md#project-identity) from the registered primary entry at the revision under review |
-| Native project | Project or group owner and the [registered file](../02-architecture/repository-layout.md#project-placement) relative to it at that revision |
-| Project Group | Group path in the [catalog](../../repoCatalog.pkl) at that revision. Keep the owner type explicit when a project has the same name. |
+| Group | Group Path, the group's repository-relative root in the [catalog](../../repoCatalog.pkl) at the revision under review |
+| Component | [Component ID](component-classification.md#component-identity) from the primary project |
+| Project | Owner type and identifier (Component ID or Group Path), plus the [Project Path](../02-architecture/repository-layout.md#registration) relative to that owner at this revision |
 | Requirement, interface, model or test | Owning scope, stable requirement ID, operation, model action, property or test name as applicable |
 | Verification run | Check identifier, run or artifact reference and the inputs covered |
 
+Keep the owner type explicit. Consider group `Checkout` and a component
+with ID `Checkout` under `Checkout/Worker/`. Both can register
+`tests/Unit.csproj`. Those references locate two different files.
+
 Qualify a local ID with its scope when crossing boundaries. For example, the
-repository and a project may each have an `ADR-0001`. Link to the intended
+repository and a component may each have an `ADR-0001`. Link to the intended
 record and name its owner. Keep identifiers stable across title changes.
 Update incoming links when moving a document.
 
@@ -63,7 +67,7 @@ per layer or a repository-wide sequence of milestones.
 | L0 · Intent and constraints | What did the owner ask for or decide? Which suggestions and questions remain open? |
 | L1 · Requirements | What can a user observe? Give each guarantee an ID, assumptions, acceptance cases and a verification method. Include failures and prohibited outcomes. |
 | L2 · System behavior | Treat the system as a black box. Which outcomes and transitions are allowed? Check the properties against examples and counterexamples before choosing internals. |
-| L3–L5 · Architecture and refinement | Which components own each guarantee? How do their contracts and interactions preserve it, including under failure? |
+| L3–L5 · Architecture and refinement | Which modules provide each guarantee? How do their contracts and interactions preserve it, including under failure? |
 | L6–L8 · Design, implementation and verification | How does the code realize the verified behavior? Which checks relate the running implementation back to the requirements? |
 | L9 · Operation and feedback | What happened in use? Which assumptions, requirements and checks need another pass? |
 
@@ -77,7 +81,7 @@ the parts that are already understood.
 
 Start from the requirement or decision. Follow links to the current rule,
 engineering contract, behavioral property, implementation design, code and
-checks that apply. A change can span several projects or models. Reuse
+checks that apply. A change can span several components or models. Reuse
 links discoverable from native tools and maintain explicit mappings for
 relationships that require judgment.
 
@@ -92,4 +96,4 @@ The [eng coverage map](../../eng/docs/README.md#current-work) links each
 guarantee to its checks and remaining gaps. When an input changes,
 reassess the evidence and rerun affected checks before claiming coverage.
 Distinguish failures, skips and inconclusive results. Keep reproducible
-cases and useful counterexamples with the project.
+cases and useful counterexamples with the responsible owner.

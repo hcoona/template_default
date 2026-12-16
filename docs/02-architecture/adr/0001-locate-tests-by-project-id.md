@@ -86,7 +86,7 @@ reliable discovery.
 
 ## Confirmation
 
-Check the [placement examples](../repository-layout.md#project-placement)
+Check the [placement examples](../repository-layout.md#registration)
 against the native ID rules. A move of `eng` from private to public must
 preserve `tests/eng/`. A scoped name such as `@example/clock` must retain
 its scope in both paths. A duplicate ID or a suite with no source owner
@@ -96,9 +96,9 @@ should produce a discovery error. Automated discovery is planned work.
 
 - [Source classification](0002-group-source-by-visibility-and-kind.md)
 - [Native project identities](0003-use-native-project-identities.md)
-- [Project identity rules](../../01-governance/project-classification.md#project-identity)
-- [Test ownership](../../01-governance/project-classification.md#tests)
-- [Repository layout](../repository-layout.md#project-paths)
+- [Project identity rules](../../01-governance/component-classification.md#component-identity)
+- [Test ownership](../../01-governance/component-classification.md#tests)
+- [Repository layout](../repository-layout.md#component-paths)
 
 ## Supersession
 

@@ -1,9 +1,9 @@
 ---------------------------- MODULE ContextPaths ----------------------------
-EXTENDS ProjectOwnership
+EXTENDS CatalogOwnership
 
-\* ENG-001. Paths are sequences of components below the checkout root.
+\* ENG-001. Paths are sequences of segments below the checkout root.
 \* The supplied observations concern an ordinary source, directory or
-\* test query. Known copies and native declarations have separate checks.
+\* test query. Known copies and project declarations have separate checks.
 Chain(path) == [i \in 1..(Len(path) + 1) |-> SubSeq(path, 1, i - 1)]
 
 \* via records visited directories absent from the final path after "..".
@@ -20,7 +20,7 @@ Boundary(scopes, directory) ==
 \* file names and runner search paths do not establish additional roots.
 LocalSuites(scopes, directories) == RegisteredRoots(scopes) \cap directories
 
-\* Only an explicit native test declaration supplies evidence of placement.
+\* Only an explicit test project declaration supplies evidence of placement.
 MisplacedTests(scopes, declaredTests) ==
     {p \in declaredTests :
         LET dir == SubSeq(p, 1, Len(p) - 1)

@@ -1,5 +1,5 @@
 -------------------------- MODULE CheckDiscovery ----------------------------
-EXTENDS ProjectOwnership
+EXTENDS CatalogOwnership
 
 Main == "Checkout/Orders/src/Orders.csproj"
 Child == "Checkout/Orders/Rules/Orders.Rules.csproj"
@@ -7,17 +7,17 @@ Client == "Client/package.json"
 Unit == "Checkout/Orders/tests/Orders.UnitTests/Orders.UnitTests.csproj"
 Suite == "Checkout/tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj"
 
-Claim(path, owner, isEntry) == [path |-> path, owner |-> owner, isEntry |-> isEntry]
+Claim(path, owner, isPrimary) == [path |-> path, owner |-> owner, isPrimary |-> isPrimary]
 Parent == Claim(Main, "Orders", TRUE)
 Additional == Claim(Child, "Orders", FALSE)
 Promoted == Claim(Child, "Orders.Rules", TRUE)
 Standalone == Claim(Client, "Client", TRUE)
-ProjectTest == Claim(Unit, "Orders", FALSE)
+ComponentTest == Claim(Unit, "Orders", FALSE)
 GroupTest == Claim(Suite, "Checkout", FALSE)
 Participant == Claim(Suite, "Orders", FALSE)
 
 Paths == {Child, Client, Unit, Suite}
-Options == {Additional, Promoted, Standalone, ProjectTest, GroupTest, Participant}
+Options == {Additional, Promoted, Standalone, ComponentTest, GroupTest, Participant}
 VARIABLES scanned, observed, registered, nonProjects
 
 Init ==
@@ -93,8 +93,8 @@ DirectRegistration(p) ==
 LocalRegistration ==
     \A p \in Files : DirectRegistration(p) = Registration(Files, Claims, Report, p)
 
-OnlyPrimaryEntries ==
-    PrimaryEntries(Claims) = {c.path : c \in Claims \cap {Parent, Promoted, Standalone}}
+OnlyPrimaryProjects ==
+    PrimaryProjects(Claims) = {c.path : c \in Claims \cap {Parent, Promoted, Standalone}}
 
 \* Each negative configuration changes one observable result.
 TrustParent ==
@@ -116,5 +116,5 @@ TrustParticipant(fs, cs, report, p) ==
 RequireCleanInventory(p) ==
     IF AccountedFor(Report) THEN Registration(Files, Claims, Report, p) ELSE {}
 
-AllFilesAsEntries(cs) == PathsOf(cs)
+AllProjectsAsPrimary(cs) == PathsOf(cs)
 =============================================================================

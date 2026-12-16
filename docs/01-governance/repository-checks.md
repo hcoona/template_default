@@ -79,18 +79,18 @@ The [index check](../../scripts/adr_index.py) compares the
 [repository ADR index](../02-architecture/adr/README.md#index) with the
 number, filename, title and status of each record. It skips the template.
 
-The `project-catalog` check renders [repoCatalog.pkl](../../repoCatalog.pkl)
-in full so [Pkl constraints](../../verification/project-catalog/Catalog.pkl)
-apply to each entry. It checks relative paths and contract values,
-rejects repeated paths within an owner, keeps primary entries outside
+The `catalog-schema` check renders [repoCatalog.pkl](../../repoCatalog.pkl)
+in full so [Pkl constraints](../../verification/catalog/Catalog.pkl)
+apply to every declaration. It checks relative paths and contract values,
+rejects repeated paths within an owner, keeps primary projects outside
 `tests/` and restricts group-owned files to the group's `tests/`.
 
-A Project's `additionalProjects` can include files both inside and
+A component's `additionalProjects` can include files both inside and
 outside `tests/`. The schema cannot tell which ones run tests or flag a
-misplaced suite by its purpose. Review [test placement](project-classification.md#tests)
-against the suite and its owner. The [catalog probes](../../verification/project-catalog/README.md)
+misplaced suite by its purpose. Review [test placement](component-classification.md#tests)
+against the suite and its owner. The [catalog probes](../../verification/catalog/README.md)
 distinguish schema checks from planned filesystem, cross-owner and
-native identity checks.
+Component ID checks.
 
 ## Commit messages
 

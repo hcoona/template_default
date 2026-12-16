@@ -1,7 +1,7 @@
 -------------------------- MODULE CatalogReview -----------------------------
 \* GROUP-005. Only a complete, valid inventory can supply a set of IDs.
 \* A failed comparison carries no claims about additions or removals.
-Ids(snapshot) == {p.id : p \in snapshot.projects}
+Ids(snapshot) == {p.id : p \in snapshot.components}
 
 Changes(base, candidate) ==
     IF base.valid /\ candidate.valid
@@ -11,6 +11,6 @@ Changes(base, candidate) ==
     ELSE [known |-> FALSE, removed |-> {}, added |-> {}]
 
 \* A policy asks for one supported use. The empty set signals a gap.
-Audience(project, use) ==
-    IF use \in DOMAIN project.contracts THEN {project.contracts[use]} ELSE {}
+Audience(component, use) ==
+    IF use \in DOMAIN component.contracts THEN {component.contracts[use]} ELSE {}
 =============================================================================

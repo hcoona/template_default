@@ -11,23 +11,23 @@ The [TLC tests](test_ownership.py) cover the finite models below.
 They require TLC to exhaust each ordinary configuration's state space
 and each deliberately faulty configuration to fail on the named invariant.
 
-## Project groups
+## Groups
 
-The [group model](../specs/ProjectGroups.tla) separates direct membership,
-the owner of a requirement and the projects exercised by a test. It
+The [group model](../specs/GroupOwnership.tla) separates direct membership,
+the owner of a requirement and the components exercised by a test. It
 assumes that each test project in the example has one governing scope.
 
 | Requirement | Property | Error exposed by the negative case |
 | --- | --- | --- |
-| [GROUP-001](../docs/03-requirements/project-groups.md#group-001) | `DirectMembership` checks both lookup directions and flags competing claims. | [AllowTwoGroups](AllowTwoGroups.cfg) silently accepts two direct groups. |
-| [GROUP-002](../docs/03-requirements/project-groups.md#group-002) | `SharedRequirement` links participants to a shared requirement and distinguishes the checks for each guarantee. | [MatchParticipants](MatchParticipants.cfg) assigns the same checks to distinct requirements with identical participants. |
-| [GROUP-003](../docs/03-requirements/project-groups.md#group-003) | `OwnershipAndCoverage` compares tests owned by a scope with tests exercising a project. | [OwnershipAsCoverage](OwnershipAsCoverage.cfg) misses checks of Billing owned by Orders and Checkout. |
-| [GROUP-004](../docs/03-requirements/project-groups.md#group-004) | `NestedScopes` checks local ownership and group membership across nested project boundaries. | [FallBackToParent](FallBackToParent.cfg) attributes an unresolved child's tests to its parent. |
+| [GROUP-001](../docs/03-requirements/groups.md#group-001) | `DirectMembership` checks both lookup directions and flags competing claims. | [AllowTwoGroups](AllowTwoGroups.cfg) silently accepts two direct groups. |
+| [GROUP-002](../docs/03-requirements/groups.md#group-002) | `SharedRequirement` links participants to a shared requirement and distinguishes the checks for each guarantee. | [MatchParticipants](MatchParticipants.cfg) assigns the same checks to distinct requirements with identical participants. |
+| [GROUP-003](../docs/03-requirements/groups.md#group-003) | `OwnershipAndCoverage` compares tests owned by a scope with tests exercising a component. | [OwnershipAsCoverage](OwnershipAsCoverage.cfg) misses checks of Billing owned by Orders and Checkout. |
+| [GROUP-004](../docs/03-requirements/groups.md#group-004) | `NestedScopes` checks local ownership and group membership across nested component boundaries. | [FallBackToParent](FallBackToParent.cfg) attributes an unresolved child's tests to its parent. |
 
-[CheckProjectGroups](CheckProjectGroups.tla) varies the ten possible direct
-membership claims for five projects and two groups, plus the presence of
-each of the [three example test projects](../docs/06-acceptance/project-groups.md#group-003).
-The [ordinary configuration](CheckProjectGroups.cfg) covers
+[CheckGroupOwnership](CheckGroupOwnership.tla) varies the ten possible direct
+membership claims for five components and two groups, plus the presence of
+each of the [three example test projects](../docs/06-acceptance/groups.md#group-003).
+The [ordinary configuration](CheckGroupOwnership.cfg) covers
 `2^10 × 2^3 = 8,192` states, including invalid membership claims.
 
 For each unambiguous placement of `Orders`, `NestedScopes` checks a
@@ -35,23 +35,23 @@ hypothetical child named `Rules` and, when grouped, a child with the
 group's name. It tries each with and without a resolved child declaration.
 These are assertions on the same states. They assume the boundaries have
 already been identified. The [catalog checks](../eng/verification/README.md#catalog-boundaries)
-vary the membership claim independently of the parent chain. See the [native tool probes](project-layout.md)
+vary the membership claim independently of the parent chain. See the [native tool probes](component-layout.md)
 for separate observations about build and package inputs.
 
 The model checks the links to the paid-order requirement. Payment
 processing, nested groups, arbitrary nesting depth, path discovery and
 mixed ownership within one test project are outside its scope.
 
-## Project discovery
+## Catalog review
 
-[GROUP-005](../docs/03-requirements/project-groups.md#group-005) has
+[GROUP-005](../docs/03-requirements/groups.md#group-005) has
 three separate checks.
 
 | Question | Check | Counterexample or limit |
 | --- | --- | --- |
-| Which native projects belong to each owner? | [Native probes](../eng/verification/native-discovery.md), [candidate evidence](../eng/verification/README.md#candidate-evidence) and [declaration discovery](../eng/verification/README.md#declaration-discovery) | The models assume observations about the file and its local boundary. The [catalog hook](project-catalog/README.md#probe-for-missed-registrations) cannot establish those facts. |
+| Which projects belong to each owner? | [Native probes](../eng/verification/native-discovery.md), [candidate evidence](../eng/verification/README.md#candidate-evidence) and [declaration discovery](../eng/verification/README.md#declaration-discovery) | The models assume observations about the file and its local boundary. The [catalog hook](catalog/README.md#probe-for-missed-registrations) cannot establish those facts. |
 | Which audience applies to a use? | `PerUseAudience` compares each requested audience with its own declaration. | [DefaultPrivate](DefaultPrivate.cfg) silently fills an undeclared audience. |
-| Which IDs changed between revisions? | `RevisionComparison` compares ID sets or reports an inconclusive comparison. | [CompareByPath](CompareByPath.cfg) mistakes a move for a removal. [AssumeEmpty](AssumeEmpty.cfg) treats a failed read as a valid inventory. |
+| Which Component IDs changed between revisions? | `RevisionComparison` compares ID sets or reports an inconclusive comparison. | [CompareByPath](CompareByPath.cfg) mistakes a move for a removal. [AssumeEmpty](AssumeEmpty.cfg) treats a failed read as a valid inventory. |
 
 [CheckCatalogReview](CheckCatalogReview.tla) exercises the
 [review model](../specs/CatalogReview.tla) on pairs of six snapshots.
@@ -66,14 +66,14 @@ These are abstract inputs. The model assumes an inventory verdict and
 resolved IDs. It checks neither a Git diff nor generated tool settings.
 Run the Pkl example separately for declaration shape.
 
-## Project locations
+## Owner locations
 
 The [path queries](../eng/verification/README.md#path-queries) check
-nested boundaries and inherited guidance against component observations.
+nested boundaries and inherited guidance against observed paths.
 The [filesystem probes](../eng/verification/README.md#filesystem-observations)
 exercise directory links in WSL and on Windows.
 
 The [ownership checks](../eng/verification/README.md#ownership-and-verification)
-use the discovery verdict, registered roots, native IDs and owner-local
+use the discovery verdict, registered roots, Component IDs and owner-local
 test paths. They check which lookups remain valid when discovery fails
-or an entry is missing, ambiguous or unreadable.
+or a primary project is missing, ambiguous or unreadable.

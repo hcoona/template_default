@@ -1,6 +1,6 @@
 # Engineering CLI
 
-Which project owns [this installation test](../../review-adr/tests/test_install.py)?
+Which component owns [this installation test](../../review-adr/tests/test_install.py)?
 The [catalog](../../repoCatalog.pkl) selects an authored package. The
 workspace has its own manifest and installing the package creates
 additional copies. A contributor needs to distinguish the owner from
@@ -9,34 +9,35 @@ these consumers.
 ## Intent and constraints
 
 Items 1–2 of [Initial idea, Wave 1](../../docs/00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1)
-require a governed, installable project with traceable
-requirements. The [agreed scope](../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#cli-review)
-is a C# tool on .NET 11 with two commands, `eng context` and
-`eng verify projects`. Both use [registered owners](../../docs/02-architecture/adr/0007-register-governed-projects-in-pkl.md#decision)
+require an installable tool with its own requirements and traceable
+checks. The [agreed scope](../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#cli-review)
+is a C# tool on .NET 11 with context lookup and checkout verification.
+The proposed commands `eng context` and `eng verify catalog` use
+[registered owners](../../docs/02-architecture/adr/0009-distinguish-groups-components-and-projects.md#decision)
 and [local tests](../../docs/02-architecture/adr/0005-keep-tests-with-their-owner.md#decision).
 
 The [division of responsibilities](../../docs/01-governance/repository-checks.md#where-a-rule-belongs)
 applies to both commands. In the [workflow export](../../docs/00-human-input/2026-12-14_01_tla-to-csharp-workflow.json),
 final assistant response `9a09e9e8-9c75-5ff8-b220-8851a753db17`, sections
 4.3 and 6.2, proposes finding applicable guidance by path.
-[Nested ownership](../../docs/03-requirements/project-groups.md#group-004)
+[Nested ownership](../../docs/03-requirements/groups.md#group-004)
 and [rule inheritance](../../docs/01-governance/document-governance.md#scope-and-inheritance)
 both apply. The treatment of links in ENG-001 remains a proposal.
 
 Agent summary of the 2026-12-16 ownership review. The maintainer
 accepted local context without a whole-checkout verification verdict.
 The maintainer also accepted separate comparison keys for the
-[case-insensitive checks](../../docs/01-governance/project-classification.md#reviewing-an-identity).
+[case-insensitive checks](../../docs/01-governance/component-classification.md#reviewing-an-identity).
 Ordinary files follow their paths. Reviewers judge the purpose and
-placement of suites. The tool still checks native registration and
+placement of suites. The tool still checks project registration and
 explicit test project declarations. The maintainer accepted templates
 for test inputs and a valid [APM lockfile](../../apm.lock.yaml) as the
 authority for deployments. Both commands match copies by path and
 digest. APM validates deployment ownership.
 
-The [registration requirement](../../docs/03-requirements/project-groups.md#group-005)
-covers every native project. In the [Orders example](../../docs/06-acceptance/project-groups.md#native-project-registrations)
-the test suites and their shared library resolve to the same Project ID.
+The [registration requirement](../../docs/03-requirements/groups.md#group-005)
+covers every project. In the [Orders example](../../docs/06-acceptance/groups.md#project-registrations)
+the test suites and their shared library resolve to the same Component ID.
 Deciding which projects to run as tests is outside both commands.
 
 ## Current work
@@ -51,5 +52,5 @@ Implementation and CLI acceptance are pending.
 | L1 guarantee | L2 evidence | Remaining acceptance work |
 | --- | --- | --- |
 | [ENG-001 · Context](03-requirements/first-version.md#eng-001) | [Path boundaries and guidance](../verification/README.md#path-queries), [case collisions](../verification/README.md#case-collisions), [catalog consistency](../verification/README.md#catalog-boundaries) and [local answers](../verification/README.md#ownership-and-verification) | [Filesystem observations](06-acceptance/first-version.md#path-boundaries), [installed copies and command output](06-acceptance/first-version.md#eng-001) |
-| [ENG-002 · Project verification](03-requirements/first-version.md#eng-002) | [Test locations](../verification/README.md#test-locations), [candidate evidence](../verification/README.md#candidate-evidence), [discovery](../verification/README.md#declaration-discovery) and [verification verdict](../verification/README.md#ownership-and-verification) | [Classify real files](06-acceptance/first-version.md#candidate-evidence), [resolve entries and report problems](06-acceptance/first-version.md#eng-002) |
+| [ENG-002 · Catalog verification](03-requirements/first-version.md#eng-002) | [Test locations](../verification/README.md#test-locations), [candidate evidence](../verification/README.md#candidate-evidence), [discovery](../verification/README.md#declaration-discovery) and [verification verdict](../verification/README.md#ownership-and-verification) | [Classify real files](06-acceptance/first-version.md#candidate-evidence), [resolve registrations and report problems](06-acceptance/first-version.md#eng-002) |
 | [ENG-003 · Installed tool](03-requirements/first-version.md#eng-003) | [Build freshness scenarios](06-acceptance/first-version.md#eng-003) and [prototype observations](../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#confirmation) | Run the packaged CLI and distinguish a stale installation from a local rebuild |

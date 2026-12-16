@@ -26,7 +26,7 @@ Next ==
 
 Checkout == [root |-> Group, rootKey |-> Group, kind |-> "group",
              id |-> "Checkout", idKey |-> "Checkout"]
-Member(root, id) == [root |-> root, rootKey |-> root, kind |-> "project",
+Member(root, id) == [root |-> root, rootKey |-> root, kind |-> "component",
                      id |-> id, idKey |-> id, group |-> Group]
 Orders == Member(Parent, "Orders")
 Rules == Member(Child, IF child = "valid" THEN "Rules" ELSE "")
@@ -40,11 +40,11 @@ Name == CASE content = "data" -> "data.json"
           [] content = "typescript" -> "price.spec.ts"
           [] OTHER -> "Support.csproj"
 File == Append(Suite, Name)
-Native == content \in {"helper", "explicit"}
-Files == IF Native THEN {File} ELSE {}
+IsProject == content \in {"helper", "explicit"}
+Files == IF IsProject THEN {File} ELSE {}
 Root == Boundary(Scopes, Suite)
-Claim == [path |-> File, owner |-> Root, isEntry |-> FALSE]
-Claims == IF Native /\ Root # <<>> THEN {Claim} ELSE {}
+Claim == [path |-> File, owner |-> Root, isPrimary |-> FALSE]
+Claims == IF IsProject /\ Root # <<>> THEN {Claim} ELSE {}
 Scan == Discovery(TRUE, Files, Claims, [p \in Files |-> "project"], [p \in Files |-> Root])
 Confirmed == IF content = "explicit" THEN {File} ELSE {}
 Report == CheckPlacement(Scan, Scopes, Confirmed)
@@ -55,7 +55,7 @@ Query(path) == Lookup(Snapshot, [path |-> path, via |-> {}, isDir |-> FALSE])
 
 Direct == base \in {Group, Parent} \/ (base = Child /\ child # "absent")
 Misplaced == content = "explicit" /\ ~Direct /\ base # Fixture
-ExpectedPass == covered /\ child # "invalid" /\ ~Misplaced /\ ~(Native /\ base = Outside)
+ExpectedPass == covered /\ child # "invalid" /\ ~Misplaced /\ ~(IsProject /\ base = Outside)
 
 ExactLocations ==
     /\ Suites = IF Direct THEN {Parent, base} ELSE {Parent}
@@ -68,7 +68,7 @@ TestVerdict ==
 OrdinaryPaths ==
     LET sibling == Query(Append(Suite, "data.json"))
     IN  /\ Query(Append(Nested.root, "note.md")).owners = {Nested}
-        /\ ~Native => Query(File) = sibling
+        /\ ~IsProject => Query(File) = sibling
         /\ CASE base = Outside \/ (base = Child /\ child = "invalid") -> sibling = NoLookup
              [] base = Group -> sibling.owners = {Checkout}
              [] base = Child /\ child = "valid" -> sibling.owners = {Rules}

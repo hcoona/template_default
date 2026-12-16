@@ -1,18 +1,18 @@
-# Project layout probes
+# Component layout probes
 
-Check [GROUP-004](../docs/06-acceptance/project-groups.md#group-004)
+Check [GROUP-004](../docs/06-acceptance/groups.md#group-004)
 with the [suggested starting layouts](../docs/02-architecture/repository-layout.md#native-build-and-test-inputs).
-Use a temporary `Checkout/` group with a project at `Orders/`, a child
+Use a temporary `Checkout/` group with a component at `Orders/`, a child
 at `Orders/Rules/` and a `tests/` directory at each of the three scopes.
 Check both the files entering the product and the cases selected for
 each test run.
 
-Run the [SDK, archive and collection checks](test_project_layout.py) and
+Run the [SDK, archive and collection checks](test_component_layout.py) and
 the [APM installation test](../review-adr/tests/test_install.py) from the
 repository root after [setup](../README.md#local-checks).
 
 ```sh
-mise exec -- uv run --locked pytest verification/test_project_layout.py review-adr/tests/test_install.py
+mise exec -- uv run --locked pytest verification/test_component_layout.py review-adr/tests/test_install.py
 ```
 
 The commands below describe additional experiments in disposable
@@ -39,7 +39,7 @@ explain which files enter the compile list.
 
 ### Shared properties and package versions
 
-The [MSBuild test](test_project_layout.py) copies [one template](fixtures/Project.csproj.in)
+The [MSBuild test](test_component_layout.py) copies [one template](fixtures/Project.csproj.in)
 to six `.csproj` paths in a temporary directory. It evaluates each project
 without restoring packages. All inherit nullable checking and central package
 management. The library updates one package version and enables XML
@@ -68,7 +68,7 @@ compiled as a dependency.
 
 Use a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/)
 with members `Orders` and `Orders/Rules`. Give each a `pyproject.toml`
-and a module under `src/`. The [archive test](test_project_layout.py)
+and a module under `src/`. The [archive test](test_component_layout.py)
 uses the [uv build backend](https://docs.astral.sh/uv/concepts/build-backend/)
 to build the parent offline. The wheel and source distribution include
 the parent module and omit its tests, private notes and the child.
@@ -91,13 +91,13 @@ In a clean environment, selecting only
 `--package orders` omitted the workspace's pytest dependency. Passing
 `Orders` to pytest collected both parent and child cases.
 
-The [nested suite check](test_project_layout.py) moves the independent
-`Rules` project from `Orders/Rules/` to `Orders/tests/Rules/`. The same
+The [nested suite check](test_component_layout.py) moves the independent
+`Rules` component from `Orders/Rules/` to `Orders/tests/Rules/`. The same
 explicit selection of `Orders/tests/` now collects both cases, even with
-distinct package manifests. Keep independent projects outside the
-[owner's local test tree](../docs/03-requirements/project-groups.md#group-004).
+distinct package manifests. Keep independent components outside the
+[owner's local test tree](../docs/03-requirements/groups.md#group-004).
 
-The [collection test](test_project_layout.py) removes the parent's
+The [collection test](test_component_layout.py) removes the parent's
 `tests/`. With only `testpaths` configured, pytest warned and searched
 recursively, collecting the child's case. An explicit missing path
 failed without collecting that case. When there is no local suite,
@@ -138,7 +138,7 @@ produced TS2322.
 
 Use temporary copies of the [package](../review-adr/src/review-adr/)
 and [tests](../review-adr/tests/). In one copy keep the current layout.
-In the other, move the package's `apm.yml` and `SKILL.md` to the project
+In the other, move the package's `apm.yml` and `SKILL.md` to the component
 root. Give each copy a fresh [local consumer](../docs/02-architecture/apm-packages.md#second-workspace)
 pointing to the package directory.
 
@@ -148,7 +148,7 @@ Restore the file before the next case. The lock should stay unchanged.
 
 | Package directory | Consumer receives `tests/test_install.py` | Edit the test | Edit the authored `SKILL.md` |
 | --- | --- | --- | --- |
-| Project root | Yes | Snapshot mismatch | Snapshot mismatch |
+| Component root | Yes | Snapshot mismatch | Snapshot mismatch |
 | `src/review-adr/` | No | Pass | Snapshot mismatch |
 
 The [consumer test](../review-adr/tests/test_install.py) covers the

@@ -2,9 +2,9 @@
 
 ## Source and consumer
 
-An authored package owns its [Project ID](../01-governance/project-classification.md#project-identity)
-and its skills. A consuming workspace chooses the dependencies and deployment
-targets in its own `apm.yml`. The root manifest configures this workspace.
+Each review component takes its [Component ID](../01-governance/component-classification.md#component-identity)
+from its authored package's `apm.yml`. A consuming workspace selects
+dependencies and deployment targets in its own `apm.yml`. The root manifest configures this workspace.
 Its required name and version describe the consumer.
 
 Each review skill is an independently installable
@@ -27,7 +27,7 @@ directory name when neither has an alias.
 | --- | --- | --- |
 | [mise.toml](../../mise.toml) and [mise.lock](../../mise.lock) | Toolchain | APM CLI version |
 | [apm.yml](../../apm.yml) and [apm.lock.yaml](../../apm.lock.yaml) | Workspace | Package selection, targets and locked contents |
-| Package `apm.yml` and `SKILL.md` | Source project | Package metadata and skill behavior |
+| Package `apm.yml` and `SKILL.md` | Authoring component | Package metadata and skill behavior |
 
 ## Install and update
 
@@ -64,6 +64,6 @@ before relying on direct Git installation from this repository.
 
 ## Sources
 
-- **Derived from** [Tool choices, Wave 3](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-3) on authored skills and their consumers, and [ADR-0007](adr/0007-register-governed-projects-in-pkl.md) on registration.
+- **Derived from** [Tool choices, Wave 3](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-3) on authored skills and their consumers, and [ADR-0009](adr/0009-distinguish-groups-components-and-projects.md) on registration.
 - **Agent summary of the 2026-12-15 layout review.** The maintainer approved HYBRID bundles for the two review skills, with their existing package identities and separate test directories.
 - **Informed by** the APM [manifest schema](https://microsoft.github.io/apm/reference/manifest-schema/) and [install behavior](https://microsoft.github.io/apm/reference/cli/install/).

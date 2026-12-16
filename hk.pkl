@@ -30,7 +30,7 @@ local fileChecks = new Mapping<String, Step> {
         glob = pythonFiles
         check = "uv run --locked pyrefly check"
     }
-    ["project-catalog"] {
+    ["catalog-schema"] {
         check = "pkl eval -f json repoCatalog.pkl"
     }
 }

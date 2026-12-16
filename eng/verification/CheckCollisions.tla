@@ -3,23 +3,23 @@ EXTENDS ContextPaths
 
 \* Supply comparison keys separately from the spelling returned to a caller.
 VARIABLES path, name, kind
-Init == path = "Rules" /\ name = "Rules" /\ kind = "project"
+Init == path = "Rules" /\ name = "Rules" /\ kind = "component"
 Next ==
     \/ /\ path' \in {"Rules", "orders", "OrdersExtra"}
        /\ UNCHANGED <<name, kind>>
     \/ /\ name' \in {"Rules", "ORDERS", "Orders"}
        /\ UNCHANGED <<path, kind>>
-    \/ /\ kind' \in {"project", "group"}
+    \/ /\ kind' \in {"component", "group"}
        /\ UNCHANGED <<path, name>>
 
 Orders == [root |-> <<"Orders">>, rootKey |-> <<"orders">>, kind |-> kind,
            id |-> "Orders", idKey |-> "orders", group |-> <<>>]
-Other == [root |-> <<path>>, kind |-> "project", group |-> <<>>,
+Other == [root |-> <<path>>, kind |-> "component", group |-> <<>>,
           rootKey |-> <<CASE path = "Rules" -> "rules"
                            [] path = "orders" -> "orders"
                            [] OTHER -> "ordersextra">>,
           id |-> name, idKey |-> IF name = "Rules" THEN "rules" ELSE "orders"]
-Unrelated == [root |-> <<"Tools">>, rootKey |-> <<"tools">>, kind |-> "project",
+Unrelated == [root |-> <<"Tools">>, rootKey |-> <<"tools">>, kind |-> "component",
               id |-> "Tools", idKey |-> "tools", group |-> <<>>]
 Scopes == {Orders, Other, Unrelated}
 Snapshot == [scopes |-> Scopes, complete |-> TRUE, tests |-> {},
@@ -27,7 +27,7 @@ Snapshot == [scopes |-> Scopes, complete |-> TRUE, tests |-> {},
 At(owner) == Lookup(Snapshot, [path |-> Append(owner.root, "note.md"),
                                via |-> {}, isDir |-> FALSE]).owners
 
-Collision == path = "orders" \/ (kind = "project" /\ name \in {"Orders", "ORDERS"})
+Collision == path = "orders" \/ (kind = "component" /\ name \in {"Orders", "ORDERS"})
 UniqueClaims ==
     /\ Passes(TRUE, Scopes, {}, TRUE) = ~Collision
     /\ At(Unrelated) = {Unrelated}

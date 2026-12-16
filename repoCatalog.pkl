@@ -1,12 +1,12 @@
-amends "verification/project-catalog/Catalog.pkl"
+amends "verification/catalog/Catalog.pkl"
 
-projects {
+components {
     ["review-adr"] {
-        entry = "src/review-adr/apm.yml"
+        primaryProject = "src/review-adr/apm.yml"
         contracts { ["apm"] = "private" }
     }
     ["review-docs"] {
-        entry = "src/review-docs/apm.yml"
+        primaryProject = "src/review-docs/apm.yml"
         contracts { ["apm"] = "private" }
     }
 }

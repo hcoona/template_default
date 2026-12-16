@@ -1,4 +1,4 @@
-# Project group acceptance scenarios
+# Group acceptance scenarios
 
 These scenarios describe ownership and discovery independently of the
 catalog syntax. Each variation starts from its stated example.
@@ -9,7 +9,7 @@ APM package `checkout-review`. A second group, `Pricing`, owns `TaxRates`.
 
 ## GROUP-001
 
-Check [direct membership](../03-requirements/project-groups.md#group-001).
+Check [direct membership](../03-requirements/groups.md#group-001).
 Start each variation from the original example.
 
 | Variation | Expected observation |
@@ -18,11 +18,11 @@ Start each variation from the original example.
 | Add an independent library | Its identity is valid without a group. |
 | Have `Orders` use `TaxRates` and exercise it in a test | `TaxRates` still belongs only to `Pricing`. |
 | Declare `Orders` a direct member of both groups | The conflict is visible, regardless of which declaration a reviewer encounters first. |
-| Transfer `Checkout.Client` to another group | Its Project ID stays the same. No publishing decision follows from the transfer. |
+| Transfer `Checkout.Client` to another group | Its Component ID stays the same. No publishing decision follows from the transfer. |
 
 ## GROUP-002
 
-For the [group guarantee](../03-requirements/project-groups.md#group-002),
+For the [group guarantee](../03-requirements/groups.md#group-002),
 suppose `Checkout` promises that an order appears as paid only after
 `Billing` has recorded a matching charge.
 
@@ -34,10 +34,10 @@ Neither the client library nor the APM package needs a role in this model.
 
 ## GROUP-003
 
-Compare the [ownership and coverage](../03-requirements/project-groups.md#group-003)
+Compare the [ownership and coverage](../03-requirements/groups.md#group-003)
 of these test projects.
 
-| Test project | Guarantee under test | Owner | Projects exercised |
+| Test project | Guarantee under test | Owner | Components exercised |
 | --- | --- | --- | --- |
 | `Orders.UnitTests` | Order input validation | `Orders` | `Orders` |
 | `Orders.IntegrationTests` | The Orders API reports a declined charge correctly | `Orders` | `Orders`, `Billing` |
@@ -45,12 +45,12 @@ of these test projects.
 
 Looking up tests owned by `Orders` yields the first two projects.
 Looking up tests exercising `Billing` yields the last two. The two
-queries must remain distinguishable even when one project has no tests
+queries must remain distinguishable even when one component has no tests
 of its own.
 
 ## GROUP-004
 
-Check [nested ownership](../03-requirements/project-groups.md#group-004).
+Check [nested ownership](../03-requirements/groups.md#group-004).
 Extend the example with an independently supported public library
 `Rules` inside `Orders`. Give it a requirement, a model, verification
 inputs and a test. Assume no intentional inclusion of test files or
@@ -58,24 +58,24 @@ child source in the parent product. Start each case from this example.
 
 | Variation | Expected observation |
 | --- | --- |
-| List the artifacts owned by each scope | `Rules` owns all four additions. The three original suites keep their owners from [GROUP-003](#group-003). Both projects belong directly to `Checkout`. |
-| Move the entire `Orders` subtree out of the group | Neither project belongs to a group. Their own artifacts follow them. The paid-order requirement and its suite stay with `Checkout`. Recheck references to participants. |
+| List the artifacts owned by each scope | `Rules` owns all four additions. The three original suites keep their owners from [GROUP-003](#group-003). Both components belong directly to `Checkout`. |
+| Move the entire `Orders` subtree out of the group | Neither component belongs to a group. Their own artifacts follow them. The paid-order requirement and its suite stay with `Checkout`. Recheck references to participants. |
 | Change only `Rules` to private | The library keeps its identity, group and test owner. Its tests still use test rules. |
-| Remove the native declaration of `Rules` and keep its tests | Report an unresolved project. Neither `Orders` nor `Checkout` acquires its tests. |
-| Add a project named `Checkout` to the group of the same name | A lookup distinguishes tests owned by the project from those owned by the group. |
+| Remove the primary project file of `Rules` and keep its tests | Report an unresolved component. Neither `Orders` nor `Checkout` acquires its tests. |
+| Add a component named `Checkout` to the group of the same name | A lookup distinguishes tests owned by the component from those owned by the group. |
 | Add a file to a test and another to the child implementation | Inspect the parent's compile inputs or package contents. Neither file enters the product through implicit discovery. |
 | Select the tests owned by `Orders`, `Orders/Rules` and `Checkout` separately | Each run collects only its own suites. Compare the collected cases, including cases with identical filenames in different scopes. |
 | Remove only `Orders/tests/` | `Orders` has no local suite. A request for its tests must never count the child's tests as the parent's. |
-| Move the registration of `Orders/Rules` from the group map to the standalone map without moving the files | Reject the membership mismatch even though each entry is unique. |
-| Register a Project or group at or below an owner's direct `tests/` | Reject the conflicting boundary. Check the [directory and file lookups](../../eng/docs/06-acceptance/first-version.md#catalog-boundaries) separately. The [native test and helper registrations](#native-project-registrations) remain valid. |
+| Move the registration of `Orders/Rules` from the group map to the standalone map without moving the files | Reject the membership mismatch even though each registration is unique. |
+| Register a component or group at or below an owner's direct `tests/` | Reject the conflicting boundary. Check the [directory and file lookups](../../eng/docs/06-acceptance/first-version.md#catalog-boundaries) separately. The [test and helper registrations](#project-registrations) remain valid. |
 
-Use the [native tool probes](../../verification/project-layout.md) to
+Use the [native tool probes](../../verification/component-layout.md) to
 check what each tool actually selects. When moving a suite, compare
 case names and outcomes before and after, including skipped cases.
 
 ## GROUP-005
 
-Check [discovery and policy selection](../03-requirements/project-groups.md#group-005).
+Check [discovery and policy selection](../03-requirements/groups.md#group-005).
 Start each variation with a group that runs a Node.js workspace. Its
 client exposes a public library and an internal command. The group also
 contains an application with an internal build helper.
@@ -84,37 +84,37 @@ contains an application with an internal build helper.
 
 | Variation | Expected observation |
 | --- | --- |
-| Give the workspace a package name and the helper its own build project | Register two primary entries and one helper. Only the client and application have Project IDs. The workspace only consumes them. |
-| Place a scoped Node.js package in a directory named `Client` | The native ID retains its scope. It contributes no extra group. |
-| Remove the application's native entry but leave the helper | Report the missing entry. The helper cannot supply a replacement identity. |
-| Give two projects the Python names `order.parser` and `Order_Parser` | Reject the collision after normalization even across different groups. |
-| Add an independent project at the top level or inside the application | Register its entry in the same change. The nested project retains its own ID and tests. |
-| Give the helper an independent support commitment without adding a file | Replace the helper registration with a primary entry under its own Project. Its native name now supplies a Project ID. Retaining both registrations fails. |
+| Give the workspace a package name and the helper its own build project | Register two primary projects and one helper. Only the client and application have Component IDs. The workspace only consumes them. |
+| Place a scoped Node.js package in a directory named `Client` | The Component ID retains its scope. It contributes no extra group. |
+| Remove the application's primary project file but leave the helper | Report the missing file. The helper cannot supply a replacement identity. |
+| Give two components the Python project names `order.parser` and `Order_Parser` | Reject the collision after normalization even across different groups. |
+| Add an independent component at the top level or inside the application | Register its primary project in the same change. The nested component retains its own ID and tests. |
+| Give the helper an independent support commitment without adding a file | Replace the helper registration with a primary project under its own component. Its native name now supplies a Component ID. Retaining both registrations fails. |
 | Add an internal build project without registering it | Report the exact file. Its parent and the build that uses it cannot supply the registration. |
 
-### Native project registrations
+### Project registrations
 
 Use the [Orders and Checkout suites](#group-003). Look up each
 declaration in both directions, starting from the file and from its
 owner. All paths below are relative to the owner.
 
-| Owner | Native declaration | Supplies a Project ID? |
+| Owner | Project Path | Supplies a Component ID? |
 | --- | --- | --- |
-| Project `Orders` | `src/Orders.csproj` | Yes, `Orders` |
-| Project `Orders` | `Rules/Orders.Rules.csproj` | No |
-| Project `Orders` | `tests/Orders.UnitTests/Orders.UnitTests.csproj` | No |
-| Project `Orders` | `tests/Orders.IntegrationTests/Orders.IntegrationTests.csproj` | No |
-| Project `Orders` | `tests/Orders.TestUtilities/Orders.TestUtilities.csproj` | No |
+| Component `Orders` | `src/Orders.csproj` | Yes, `Orders` |
+| Component `Orders` | `Rules/Orders.Rules.csproj` | No |
+| Component `Orders` | `tests/Orders.UnitTests/Orders.UnitTests.csproj` | No |
+| Component `Orders` | `tests/Orders.IntegrationTests/Orders.IntegrationTests.csproj` | No |
+| Component `Orders` | `tests/Orders.TestUtilities/Orders.TestUtilities.csproj` | No |
 | Group `Checkout` | `tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj` | No |
 
 Both Orders suites reference `Orders.TestUtilities`, a library with no
 tests of its own. All three declarations appear in one list. Add a
 test to the library without moving it or changing its owner. The
-catalog and Project IDs stay the same.
+catalog and Component IDs stay the same.
 
 The final suite belongs to the group even though it exercises two members.
 Dropping any registration leaves an error at that file. Renaming only
-the helper and updating its registration leaves the Project ID unchanged.
+the helper and updating its registration leaves the Component ID unchanged.
 
 Use the [CLI acceptance cases](../../eng/docs/06-acceptance/first-version.md#eng-002)
 for the behavior of a single checkout.
@@ -133,9 +133,9 @@ Use the same valid base with a registered client for each variation.
 
 | Candidate revision | Expected observation |
 | --- | --- |
-| Move the client to another group, preserving its native ID | Membership changes. The client keeps its ID and tests. No removal is reported. |
+| Move the client to another group, preserving its Component ID | Membership changes. The client keeps its ID and tests. No removal is reported. |
 | Change only the library audience or a publication flag | No ID is added or removed. |
 | Drop the client's registration while keeping its files inside a registered parent | A comparison of complete owner inventories surfaces the missing ID. Discovery still has to account for the remaining manifest. |
-| Change only the native ID | The prior ID disappears and a new one appears. Establish rename intent separately. |
-| Fail to read one of the two catalogs or resolve a registered entry | The comparison is inconclusive. Do not report all prior projects as removed. |
+| Change only the Component ID | The prior ID disappears and a new one appears. Establish rename intent separately. |
+| Fail to read one of the two catalogs or resolve a primary project | The comparison is inconclusive. Do not report all prior components as removed. |
 | Successfully resolve an explicitly empty candidate inventory | All prior IDs are absent. The comparison says nothing about whether the removals were intentional. |

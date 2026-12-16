@@ -1,17 +1,17 @@
 amends "Catalog.pkl"
 
-projects {
+components {
     ["eng"] {
-        entry = "src/eng.csproj"
+        primaryProject = "src/eng.csproj"
         contracts { ["app"] = "private" }
     }
 }
 
 groups {
     ["Checkout"] {
-        projects {
+        components {
             ["Orders"] {
-                entry = "src/Orders.csproj"
+                primaryProject = "src/Orders.csproj"
                 additionalProjects {
                     "Rules/Orders.Rules.csproj"
                     "tests/Orders.UnitTests/Orders.UnitTests.csproj"
@@ -20,16 +20,16 @@ groups {
                 }
             }
             ["Client"] {
-                entry = "package.json"
+                primaryProject = "package.json"
                 contracts {
                     ["lib"] = "public"
                     ["app"] = "private"
                 }
             }
-            ["Parser"] { entry = "pyproject.toml" }
-            ["Worker"] { entry = "src/Checkout.csproj" }
+            ["Parser"] { primaryProject = "pyproject.toml" }
+            ["Worker"] { primaryProject = "src/Checkout.csproj" }
         }
-        additionalProjects {
+        projects {
             "tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj"
         }
     }
