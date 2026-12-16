@@ -50,6 +50,13 @@ failed with MSB4068. The [MSBuild root element](https://learn.microsoft.com/en-u
 distinguished the invalid document. Name resolution gave no indication
 that one file was a test input.
 
+In a test project, add an unconditional `EmbeddedResource` item with
+`Include="fixtures/Orders.csproj"`. Query
+`dotnet msbuild Tests.csproj -getItem:EmbeddedResource,ProjectReference`.
+Add a `ProjectReference` with the same `Include` and repeat. SDK 11.0.101
+listed the file first as a resource only, then in both item lists.
+Evidence that a test consumes data cannot rule out a build dependency.
+
 ## Python
 
 Run `uv version --offline --output-format json` in each directory using
@@ -69,6 +76,19 @@ The [root environment](../../pyproject.toml) also reports a name.
 Its [shared use](../../docs/01-governance/repository-checks.md#repository-scripts)
 explains its purpose. The version query alone cannot distinguish that
 use from an application run from source.
+
+Copy the root configuration to `Tools/pyproject.toml` in an empty
+checkout. Add `sample.py` with a callable `main` and a script entry
+`sample = "sample:main"` under `[project.scripts]`. Both version queries
+returned `repository-automation` and `0.0.0`. The sample ran from source
+and the [schema](../../verification/project-catalog/Catalog.pkl) accepted
+the registration at `Tools`.
+
+To check whether removing that metadata would preserve the constraints,
+copy the root configuration without `[project]` and `tool.uv.package`.
+Set `.python-version` to `3.15` and run `uv lock --offline` with the
+packages cached. Python 3.15.3 was selected, but the lock defaulted to
+`>=3.15`. The [repository lock](../../uv.lock) retains `==3.15.*`.
 
 ## Node.js
 
@@ -92,6 +112,19 @@ Use APM 0.40.3. The [workspace test](../../verification/test_apm.py)
 installs both local packages from the frozen lock. The deployed manifests
 match the authored files byte for byte. The [lock](../../apm.lock.yaml)
 links the deployments to their sources.
+
+Repeat in a disposable copy of that workspace with no Git remote.
+Run `apm audit --ci` after each change.
+
+| Change | Observation |
+| --- | --- |
+| Append a comment to `.agents/skills/review-adr/apm.yml` | Audit failed with hash drift at that path. |
+| Restore the file and copy the two bundle files into a new `copy/` below that deployment | Audit passed. No deployment record covered the new files. |
+| Force-add that nested copy to the disposable Git index | Audit still passed. `git ls-files --cached --others --exclude-standard` now included its manifest. |
+
+Lock integrity and [native discovery](../docs/03-requirements/first-version.md#discovery)
+answer different questions. The latter must inspect tracked additions
+even when their directory normally holds ignored deployments.
 
 For a dual-use case, put copies of the two [HYBRID bundles](https://microsoft.github.io/apm/reference/package-types/)
 in sibling directories named `review-adr` and `review-docs`. Add

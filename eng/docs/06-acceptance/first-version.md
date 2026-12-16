@@ -168,23 +168,38 @@ the checkout remains unchanged.
 | Candidate | Expected finding |
 | --- | --- |
 | A standalone `<Project />` in `Orders.csproj` with no solution or project reference | Native project. |
-| The same bytes used only as input to a parser test | Fixture. A sibling test project under the same `tests/` still needs registration. |
+| The same bytes with verifiable data-only provenance for a parser test | Fixture. A sibling test project under the same `tests/` still needs registration. |
+| Use the same `.csproj` as both an embedded resource and a project reference | The resource use grants no exemption. Check registration. A claim of exclusive fixture use conflicts with the build reference. |
 | A `.csproj` with an invalid root or unreadable contents | Unresolved. Distinguish invalid contents from a failed read. |
 | A `pyproject.toml` containing only `[tool.ruff]` | Configuration. |
 | A named Python application run from source with `tool.uv.package = false` | Native project. The installation setting alone cannot exempt the application. |
+| Copy the [shared environment](../../../pyproject.toml) into `Tools/` in an empty checkout. Add `sample.py` and a `[project.scripts]` entry for `sample:main`. | The unchanged name and development groups cannot exempt the application. Register `Tools` with `entry = "pyproject.toml"`. |
 | A Python build backend without project metadata or any evidence of a build target | Unresolved. A missing `[project]` table alone cannot establish tool-only use. |
 | A nested `package.json` with only `{"type":"module"}` | Configuration. |
 | A private workspace root that only lists members, then the same root with its own exported library | Configuration in the first case, native project in the second. Member registrations stay independent. |
 | A package with an exported entry point but no name | Native project. A primary registration fails the separate identity check. |
 | An APM dependency consumer that also defines an authored skill bundle | Native project. The consumer settings do not hide the package. |
 | A deployed APM manifest byte-identical to the source, then an additional authored copy outside the deployment | Only the recorded deployment is a copy. Check the authored bundle independently. |
-| An intentionally malformed manifest used solely as input, then the same file also used as a build target | Fixture in the first case, conflicting evidence in the second. |
+| An intentionally malformed manifest with verified input-only provenance, then the same file also used as a build target | Fixture in the first case, conflicting evidence in the second. |
 
 For an unresolved file, query the file itself and a known unrelated
 owner. The first lookup cannot return an owner. The second follows the
 [local lookup rules](#local-answer-and-checkout-verdict). A complete
 scan still reports any other unregistered project or missing registered
 file. An unresolved file must never appear as deleted.
+
+### Deployment records
+
+In a temporary checkout, install the [workspace](../../../docs/02-architecture/apm-packages.md#install-and-update).
+Compare each [origin claim](../03-requirements/first-version.md#copies-and-fixtures)
+with the actual file. Reset the checkout between cases.
+
+| Variation | Expected observation |
+| --- | --- |
+| Query an ignored, locked manifest, then edit its contents and query again | First identify the deployed copy. Then report the mismatch without returning a source owner. |
+| Put a byte-identical bundle at a second tracked path inside the deployment directory | Inspect the new manifest independently. Report the missing registration for an authored bundle even when [APM audit passes](../../verification/native-discovery.md#apm). |
+| For an in-scope file, remove the digest or active source, change the file or supply competing active sources | Identify disputed evidence at that path. Verification fails and a direct lookup withholds the owner. Adding a registration cannot resolve it. |
+| Leave the source registered and remove the ignored deployment | Project verification still passes. A checkout needs no local installation to establish its authored projects. |
 
 ## ENG-003
 

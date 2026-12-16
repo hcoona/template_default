@@ -1,23 +1,41 @@
 -------------------------- MODULE CheckEvidence -----------------------------
 EXTENDS ProjectOwnership
 
-\* Vary evidence independently of registration. The file is present.
-VARIABLES evidence, registered
+\* Vary evidence and provenance independently of registration.
+VARIABLES evidence, registered, example
+Examples == {"absent", "other", "match", "mixed", "changed",
+             "noDigest", "unknownSource", "competing"}
 Init ==
     /\ evidence = [usable |-> TRUE, declaration |-> TRUE, projectUse |-> FALSE,
-                   configuration |-> FALSE, copyOnly |-> FALSE]
+                   configuration |-> FALSE]
     /\ registered = TRUE
+    /\ example = "absent"
 Next ==
     \/ /\ \E field \in DOMAIN evidence :
               evidence' = [evidence EXCEPT ![field] = ~@]
-       /\ UNCHANGED registered
+       /\ UNCHANGED <<registered, example>>
     \/ /\ registered' = ~registered
-       /\ UNCHANGED evidence
+       /\ UNCHANGED <<evidence, example>>
+    \/ /\ example' \in Examples
+       /\ UNCHANGED <<evidence, registered>>
 
 File == "Orders/Rules/package.json"
+Record == [path |-> File, digest |-> "current", source |-> "producer"]
+Other == [Record EXCEPT !.path = "Orders/Other/package.json"]
+Records ==
+    CASE example = "absent" -> {}
+      [] example = "other" -> {Other}
+      [] example = "match" -> {Record}
+      [] example = "mixed" -> {Record, Other}
+      [] example = "changed" -> {[Record EXCEPT !.digest = "previous"]}
+      [] example = "noDigest" -> {[Record EXCEPT !.digest = ""]}
+      [] example = "unknownSource" -> {[Record EXCEPT !.source = ""]}
+      [] example = "competing" -> {Record, [Record EXCEPT !.source = "second"]}
+Attribution == Origin(File, "current", Records)
+
 Claim == [path |-> File, owner |-> "Orders", isEntry |-> FALSE]
 Claims == IF registered THEN {Claim} ELSE {}
-Kind == Classify(evidence)
+Kind == Classify(evidence, Attribution)
 Observe(claims) ==
     Discovery(TRUE, {File}, claims, [p \in {File} |-> Kind],
               [p \in PathsOf(claims) |-> "Orders"])
@@ -25,13 +43,19 @@ Scan(claims) == Observe(claims)
 Report == Scan(Claims)
 
 \* Independent conditions for a positive finding in either direction.
+NoRecord == example \in {"absent", "other"}
+Verified == example \in {"match", "mixed"}
+ExactOrigin ==
+    /\ (Attribution = "none") <=> NoRecord
+    /\ (Attribution = "verified") <=> Verified
+    /\ (Attribution = "disputed") <=> (~NoRecord /\ ~Verified)
 Native ==
-    /\ evidence.usable /\ ~evidence.copyOnly
+    /\ evidence.usable /\ NoRecord
     /\ evidence.declaration \/ evidence.projectUse
 Outside ==
     /\ ~evidence.projectUse
-    /\ evidence.copyOnly
-       \/ (evidence.usable /\ evidence.configuration /\ ~evidence.declaration)
+    /\ Verified
+       \/ (NoRecord /\ evidence.usable /\ evidence.configuration /\ ~evidence.declaration)
 
 FindingsMatchEvidence ==
     /\ (Kind = "project") <=> Native
@@ -52,11 +76,20 @@ SeparateAbsence ==
         /\ Scan(Claims \cup {absent}).missing = {absent.path}
 
 \* Deliberate mistakes in classification and direct lookup.
-TrustConfiguration == IF evidence.configuration THEN "outside" ELSE Classify(evidence)
+TrustSameContent ==
+    IF Record.digest \in {r.digest : r \in Records} THEN "verified"
+    ELSE Origin(File, "current", Records)
+IgnoreDrift ==
+    Origin(File, "current", {[r EXCEPT !.digest = "current"] : r \in Records})
+TrustOneSource ==
+    IF Record \in Records THEN "verified" ELSE Origin(File, "current", Records)
+TrustConfiguration ==
+    IF evidence.configuration THEN "outside" ELSE Classify(evidence, Attribution)
 TrustCopiedName ==
-    IF evidence.copyOnly /\ evidence.declaration THEN "project" ELSE Classify(evidence)
+    IF Verified /\ evidence.declaration THEN "project" ELSE Classify(evidence, Attribution)
 GuessFromCatalog ==
-    IF registered /\ Classify(evidence) = "unresolved" THEN "project" ELSE Classify(evidence)
+    LET finding == Classify(evidence, Attribution)
+    IN IF registered /\ finding = "unresolved" THEN "project" ELSE finding
 ReturnUnresolved(fs, cs, report, p) ==
     IF p \in fs \ (report.conflicting \cup report.misplaced) THEN ClaimsFor(cs, p) ELSE {}
 SuppressMissing(cs) ==

@@ -176,34 +176,59 @@ settle ownership.
 | `package.json` | A named package, including a private one, unless it only manages workspace members. An entry point such as `exports`, `main` or `bin` also identifies a package. | A `type` setting alone is configuration. A workspace root can also ship its own package. |
 | `apm.yml` | The manifest belongs to an authored bundle with a sibling `SKILL.md` or authored APM primitives. | A workspace that only selects dependencies and deployment targets is a consumer. A bundle can have dependencies too. |
 
-For example, the root [Python environment](../../../pyproject.toml)
-supplies development dependencies for [repository scripts](../../../docs/01-governance/repository-checks.md#repository-scripts).
-The [APM consumer](../../../docs/02-architecture/apm-packages.md#source-and-consumer)
-selects bundles authored elsewhere. Both files serve only as shared
-configuration. A root location alone grants no exemption.
-Evidence of a project takes precedence over configuration use. When the
-evidence is inconclusive, report the path for review. Discovery must
-leave the checkout unchanged and must not execute candidate project code.
-
 Check the owner against the local boundary, including a group's own
 tests. Reject a claim by a parent across a nested Project boundary.
 Only a primary entry must supply a [Project ID](../../../docs/01-governance/project-classification.md#project-identity).
 Verification requires no distinction between helpers and test projects
-and selects no tests to run.
+and selects no tests to run. Discovery must leave the checkout unchanged
+and must not execute candidate project code.
+
+### Shared configuration
+
+Treat tool settings alone as configuration. For a named environment,
+require positive evidence of shared use.
+
+| Shared use | Observable evidence |
+| --- | --- |
+| [Repository scripts](../../../docs/01-governance/repository-checks.md#repository-scripts) | The [environment](../../../pyproject.toml) supplies development groups and shared tool settings, disables packaging and limits project metadata to name, version and interpreter constraint. |
+| Node.js workspace | A private workspace explicitly selects members and supplies only workspace configuration and development tooling. |
+| [APM consumer](../../../docs/02-architecture/apm-packages.md#source-and-consumer) | The manifest selects dependencies and deployment targets. The authored bundles live elsewhere. |
+
+Check for independent project use first. A package export, application
+entry point or authored bundle keeps its registration obligation.
+Location, `private` and `package = false` alone grant no exemption.
+Report unresolved evidence when the role cannot be established.
+
+The maintainer reviews uses that the checkout cannot distinguish, such
+as running an application from a shared environment through an external
+command. An unchanged manifest can acquire a new purpose. Express that
+use in the native project and update its registration together. A
+successful scan cannot establish exclusive use outside its observations.
 
 ### Copies and fixtures
 
-Exclude a specific installed or generated copy when the installation
-record or generation inputs account for that path. A test fixture
-needs evidence that the suite uses it solely as data. A verified
-input can even contain intentionally malformed text. A directory name,
-matching bytes or a path under `tests/` supplies no such proof.
+Exclude one file when its origin accounts for that exact path, its
+current contents and a single active source or established input role.
+For instance, compare a deployed skill file with its project-relative
+path, active owner and digest in the [APM lock](../../../apm.lock.yaml).
+An unrelated record, a matching filename or identical bytes at another
+path leave the file subject to ordinary discovery.
 
-If an input or copy is also used as an authored project, report
-conflicting evidence. For a sample with no independent project use,
-a suite can materialize a template such as `Orders.csproj.in` in a
-temporary directory. This keeps the example out of native discovery
-without maintaining an exclusion list.
+If a record for that path is stale, incomplete or disputed, report the
+file as unresolved. Do the same when independent evidence shows an
+authored project at a claimed copy or input. Never extend an exclusion
+to an entire directory. An ignored deployment need not exist for
+verification. A direct lookup still needs current evidence to call it a
+copy. Check installation integrity separately with [APM](../../../docs/02-architecture/apm-packages.md#install-and-update).
+
+Test data can intentionally be malformed. Excluding a fixture requires
+reproducible evidence of its data-only role. A test reading the file or
+[embedding it as a resource](../../verification/native-discovery.md#msbuild)
+proves one use. Review other uses, including build references. A review
+comment cannot change what a fresh checkout establishes. Without a
+checkable record the ordinary discovery rules apply. A suite can keep a
+template such as `Orders.csproj.in` and materialize the native filename
+in a temporary test directory.
 
 Check the [discovery cases](../06-acceptance/first-version.md#discovery)
 independently of agreement between commands.
@@ -223,8 +248,6 @@ in a clean environment.
 
 - Which other shared paths and guidance sources should ENG-001 recognize
   beyond the [initial cases](#guidance)?
-- Which claims of exclusive use as configuration or test input can be
-  verified from the checkout alone, and which need maintainer review?
 - What diagnostic detail should distinguish unsupported or unreadable
   inputs from invalid declarations? What happens if the checkout changes
   during a command?

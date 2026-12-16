@@ -79,18 +79,20 @@ with the [placement cases](../docs/06-acceptance/first-version.md#test-locations
 ## Candidate evidence
 
 [CheckEvidence](CheckEvidence.tla) starts with a file that exists.
-The [configuration](CheckEvidence.cfg) varies registration and five
-observations for `2⁶ = 64` snapshots. The inputs describe whether the
-manifest is usable, whether it contains a project declaration, whether
-independent evidence shows project use, whether it configures tools or
-a workspace, and whether provenance identifies a copy or test input.
-Here `declaration` means the [native criteria](../docs/03-requirements/first-version.md#native-declarations)
-identify a project. A name for a shared environment alone leaves it
-false. A package with its own exports in a workspace root can have both
+The [configuration](CheckEvidence.cfg) varies registration and four
+observations. The manifest can be usable, meet the [native criteria](../docs/03-requirements/first-version.md#native-declarations)
+for a declaration, have independent evidence of project use and configure
+shared tools. A package with exports at a workspace root can have both
 `declaration` and `configuration` set.
+
+Eight examples vary the [origin evidence](../docs/03-requirements/first-version.md#copies-and-fixtures).
+There can be no record, another path only, an exact match or both paths.
+Records can also describe previous contents, lack a digest or source,
+or disagree about the source. This gives `2⁵ × 8 = 256` snapshots.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
+| `ExactOrigin` binds each exclusion to the file under inspection. | [TrustSameContent](TrustSameContent.cfg) accepts a record for a different path. [IgnoreDrift](IgnoreDrift.cfg) disregards changed contents. [TrustOneSource](TrustOneSource.cfg) ignores a competing source. |
 | `FindingsMatchEvidence` classifies the file independently of registration and checks the verdict in both directions. | [TrustConfiguration](TrustConfiguration.cfg) hides a project that also configures tools. [TrustCopiedName](TrustCopiedName.cfg) counts a declaration in a copy. [GuessFromCatalog](GuessFromCatalog.cfg) accepts uncertain evidence when a registration exists. |
 | `LookupNeedsEvidence` withholds the owner for an unresolved file. | [ReturnUnresolved](ReturnUnresolved.cfg) returns the registration despite uncertainty. |
 | `SeparateAbsence` distinguishes a present file from a second, missing one on a complete scan. | [SuppressMissing](SuppressMissing.cfg) hides the missing file when the first file is unresolved. |
@@ -98,8 +100,10 @@ false. A package with its own exports in a workspace root can have both
 These checks exercise the [proposed outcomes](../docs/03-requirements/first-version.md#discovery)
 given the observations. The [native probes](native-discovery.md) and
 [acceptance cases](../docs/06-acceptance/first-version.md#candidate-evidence)
-cover how real files can supply or contradict the evidence. TLC does
-not parse manifests or establish provenance.
+cover how real files can supply or contradict the evidence. The model
+assumes the records identify applicable producers or input roles. It
+compares abstract digest values. Parsing, hashing and establishing the
+exclusive purpose of an input remain outside the model.
 
 ## Declaration discovery
 

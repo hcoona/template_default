@@ -31,10 +31,21 @@ PathsOf(claims) == {c.path : c \in claims}
 PrimaryEntries(claims) == PathsOf({c \in claims : c.isEntry})
 ClaimsFor(claims, path) == {c \in claims : c.path = path}
 
-\* ENG-002. An identified copy can carry a valid declaration or be
-\* deliberately malformed. Independent project use disputes that origin.
-Classify(e) ==
-    IF e.copyOnly THEN IF e.projectUse THEN "unresolved" ELSE "outside"
+\* ENG-002. A record concerns one specific output or input. Its source
+\* denotes the established producer or data use. "" means unknown.
+Origin(path, digest, records) ==
+    LET exact == {r \in records : r.path = path}
+    IN IF exact = {} THEN "none"
+       ELSE IF Cardinality(exact) = 1 /\ digest # "" /\
+               \A r \in exact : r.source # "" /\ r.digest = digest
+            THEN "verified"
+            ELSE "disputed"
+
+\* An identified input can contain a valid declaration or deliberately
+\* malformed text. Independent project use disputes that origin.
+Classify(e, origin) ==
+    IF origin = "disputed" THEN "unresolved"
+    ELSE IF origin = "verified" THEN IF e.projectUse THEN "unresolved" ELSE "outside"
     ELSE IF ~e.usable THEN "unresolved"
     ELSE IF e.declaration \/ e.projectUse THEN "project"
     ELSE IF e.configuration THEN "outside"
