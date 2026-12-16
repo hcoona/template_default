@@ -35,6 +35,9 @@ resolution establishes whether that name identifies a unique component.
 Both commands need the complete set of registered identity claims.
 Reading the primary declarations needed for uniqueness can cross
 component boundaries. Discovering every unregistered file is separate work.
+Each command determines whether its own evidence suffices. The
+[result contract](../04-contracts/command-results.md) maps that decision
+to a response and process exit.
 
 ### ENG-001 · Context
 

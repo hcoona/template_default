@@ -17,6 +17,20 @@ and their [local suites](../../../docs/01-governance/component-classification.md
 [Policy selection and comparisons](../../../docs/03-requirements/groups.md#group-005)
 use these facts elsewhere. Neither requires another first-version command.
 
+## Command outcomes
+
+Both commands provide a [structured result](../04-contracts/command-results.md).
+Exit successfully only for a complete answer or a passing verification.
+Distinguish a definite rejection from an incomplete check. When evidence
+is incomplete, retain established findings without guessing the rest.
+
+A lookup can identify a configuration or deployment without a source
+owner. This is a complete answer when all applicable guidance is known.
+If guidance or the local test root cannot be supplied reliably, keep
+an independently confirmed owner and identify the gap. Withhold the
+owner when the missing evidence could change the ownership decision
+itself. Check the [result scenarios](../06-acceptance/first-version.md#command-results).
+
 ## ENG-001
 
 A contributor can use `eng context <path>` on source or a test to locate

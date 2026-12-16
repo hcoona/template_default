@@ -22,7 +22,10 @@ final assistant response `9a09e9e8-9c75-5ff8-b220-8851a753db17`, sections
 4.3 and 6.2, proposes finding applicable guidance by path.
 [Nested ownership](../../docs/03-requirements/groups.md#group-004)
 and [rule inheritance](../../docs/01-governance/document-governance.md#scope-and-inheritance)
-both apply. The treatment of links in ENG-001 remains a proposal.
+both apply. Sections 6.2 and 6.3 of the same assistant response suggest
+JSON examples and structured diagnostics for agents. The
+[result format](04-contracts/command-results.md) and the treatment of
+links in ENG-001 remain proposals.
 
 Agent summary of the 2026-12-16 ownership review. The maintainer
 accepted local context without a whole-checkout verification verdict.
@@ -59,8 +62,11 @@ maps the [draft requirements](03-requirements/first-version.md) and
 behavioral checks below to the responsibilities of each command.
 The L4 drafts cover [tool reuse](04-contracts/execution.md),
 [checkout access](04-contracts/checkout-access.md),
-[catalog evaluation](04-contracts/catalog-evaluation.md) and
-[project inspection](04-contracts/project-inspection.md).
+[catalog evaluation](04-contracts/catalog-evaluation.md),
+[project inspection](04-contracts/project-inspection.md) and
+[command results](04-contracts/command-results.md).
+Both commands share [outcome checks](../verification/README.md#command-results)
+and [process acceptance scenarios](06-acceptance/first-version.md#command-results).
 Implementation and CLI acceptance are pending.
 
 | L1 guarantee | L2 evidence | Remaining acceptance work |

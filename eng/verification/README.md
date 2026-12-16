@@ -251,6 +251,26 @@ The [revision comparison](../../verification/README.md#catalog-review)
 checks a separate review activity. [ENG-003](../docs/06-acceptance/first-version.md#eng-003)
 requires observations of the real installed tool outside this model.
 
+## Command results
+
+[CommandResults](../specs/CommandResults.tla) maps established answers
+and the [discovery report](#declaration-discovery) to [outcomes](../docs/04-contracts/command-results.md).
+[CheckResults](CheckResults.tla) varies four catalog states, five
+queries, availability of local guidance or tests, scan completeness
+and four combinations of unrelated findings. The [configuration](CheckResults.cfg)
+covers `4 × 5 × 2 × 2 × 4 = 320` cases.
+
+| Property | Deliberate error the check must catch |
+| --- | --- |
+| `LocalResult` preserves an established local answer and distinguishes an incomplete one. | [DropPartial](DropPartial.cfg) drops the known owner. [HideGap](HideGap.cfg) hides missing context. [DemandOwner](DemandOwner.cfg) rejects a valid non-owner role. [GateLookup](GateLookup.cfg) requires a clean scan for a local answer. |
+| `WholeResult` reports gaps even with known violations. | [PreferDefect](PreferDefect.cfg) reports a conclusive rejection while evidence is incomplete. |
+| `RetainFindings` carries the report through partial enumeration and withholds it after a failed export. | [DiscardPartial](DiscardPartial.cfg) loses known findings on a scan gap. |
+| `ProcessExit` permits exit zero only for complete, successful results. | [PassIncomplete](PassIncomplete.cfg) signals success on an incomplete result. |
+
+The cases assume local role and guidance observations. They check
+outcomes before serialization. Test JSON, diagnostic details, stream
+separation and actual exit codes with the [CLI cases](../docs/06-acceptance/first-version.md#command-results).
+
 ## Checkout execution
 
 [CheckoutExecution](../specs/CheckoutExecution.tla) separates the

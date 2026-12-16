@@ -9,6 +9,24 @@ Run the examples with a [matching executable](#eng-004). For an isolated
 fixture with no CLI project, such as an empty checkout, use the
 [installed tool](#eng-003) with its matching catalog schema and export.
 
+## Command results
+
+Capture the process exit status and both output streams separately.
+Check the [result contract](../04-contracts/command-results.md) for
+each command. Parse stdout even on a nonzero exit. Require exactly
+one document and use diagnostic codes and paths independently of
+message wording. Repeat from a subdirectory with spaces in its name.
+
+| Variation | Expected observation |
+| --- | --- |
+| Query the source manifest and its test file, then the group suite in the [Orders example](#project-ownership) | Each succeeds. Only project files have a Project Path. Only the primary supplies a Component ID. The suite project identifies a group. |
+| Query the workspace manifest and a verified deployed manifest | Both succeed with their distinct roles and no owner. An ordinary file outside any owner fails. |
+| Make one applicable instruction file unreadable, leaving the primary readable | Context is incomplete with a nonzero exit, the confirmed owner and a diagnostic at the instruction file. Verification still passes. |
+| Make a competing primary unreadable | An ordinary query is incomplete without an owner. Verification is incomplete too. |
+| Add a single unregistered client package, then also block enumeration elsewhere | Verification first fails, then becomes incomplete. Both runs identify the package. A valid unrelated lookup stays successful throughout. |
+| Make the evaluator print valid data and exit unsuccessfully | Both commands report incomplete evaluation. Neither emits child output as a result. |
+| Use a path containing non-ASCII characters, spaces and, where supported, a newline | The decoded path round-trips exactly. No new result or diagnostic is introduced by the filename. |
+
 ## ENG-001
 
 Compare `eng context review-adr/src/review-adr/apm.yml` with
