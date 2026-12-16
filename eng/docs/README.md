@@ -42,8 +42,11 @@ Deciding which projects to run as tests is outside both commands.
 ## Current work
 
 The [development workflow](../../docs/01-governance/traceability.md#from-intent-to-acceptance)
-starts with the intent and constraints above (L0). The [requirements](03-requirements/first-version.md)
-are a draft. Implementation and CLI acceptance are pending.
+starts with the intent and constraints above (L0). The
+[logical architecture proposal](02-architecture/ownership.md) (L3)
+maps the [draft requirements](03-requirements/first-version.md) and
+behavioral checks below to the responsibilities of each command.
+Implementation and CLI acceptance are pending.
 
 | L1 guarantee | L2 evidence | Remaining acceptance work |
 | --- | --- | --- |

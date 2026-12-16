@@ -46,7 +46,8 @@ Local == [p \in Paths \cup {Main} |->
       [] p = Client -> "Client"
       [] p = Child /\ Promoted \in Claims -> "Orders.Rules"
       [] OTHER -> "Orders"]
-Categories(excluded) == [p \in Files |-> IF p \in excluded THEN "outside" ELSE "project"]
+Category(p, excluded) == IF p \in excluded THEN "outside" ELSE "project"
+Categories(excluded) == [p \in Files |-> Category(p, excluded)]
 Report == Discovery(scanned, Files, Claims, Categories(nonProjects), Local)
 
 \* Derive the expected results from the individual examples.
@@ -80,6 +81,18 @@ ExactRegistration ==
             IF p \in Files \ nonProjects /\ ~Double(p) /\ Participant \notin At(p)
             THEN At(p) ELSE {}
 
+\* After resolving the catalog boundary, a direct lookup only observes
+\* this file and the claims at its path. It has no enumeration verdict.
+DirectRegistration(p) ==
+    LET claims == At(p)
+        report == Discovery(FALSE, {p}, claims,
+                            [f \in {p} |-> Category(f, nonProjects)],
+                            [f \in {p} |-> Local[f]])
+    IN Registration({p}, claims, report, p)
+
+LocalRegistration ==
+    \A p \in Files : DirectRegistration(p) = Registration(Files, Claims, Report, p)
+
 OnlyPrimaryEntries ==
     PrimaryEntries(Claims) = {c.path : c \in Claims \cap {Parent, Promoted, Standalone}}
 
@@ -99,6 +112,9 @@ AssumeMissing ==
 
 TrustParticipant(fs, cs, report, p) ==
     IF p \in fs \ report.conflicting THEN ClaimsFor(cs, p) ELSE {}
+
+RequireCleanInventory(p) ==
+    IF AccountedFor(Report) THEN Registration(Files, Claims, Report, p) ELSE {}
 
 AllFilesAsEntries(cs) == PathsOf(cs)
 =============================================================================

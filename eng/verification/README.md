@@ -148,6 +148,7 @@ be claimed by a participant.
 | [ENG-002](../docs/03-requirements/first-version.md#discovery) · `ExactFindings` identifies unregistered, conflicting, misplaced and missing files. | [AssumeMissing](AssumeMissing.cfg) treats unseen files as deleted after a partial scan. |
 | `AllDeclarationsAccountedFor` checks both directions. Each native project needs exactly one registration with the right owner. Every registration needs a native project. | [TrustParent](TrustParent.cfg) hides an unregistered child. [TreatTestsAsFixtures](TreatTestsAsFixtures.cfg) exempts test projects. [RequireRegistrationForAll](RequireRegistrationForAll.cfg) requires registration for configuration or installed copies. |
 | [ENG-001](../docs/06-acceptance/first-version.md#native-project-ownership) · `ExactRegistration` selects the file, its owner and whether it supplies a Project ID. | [TrustParticipant](TrustParticipant.cfg) accepts the group's suite under a member. |
+| [Local lookup](../docs/02-architecture/ownership.md#where-the-commands-diverge) · `LocalRegistration` checks that observing just one file and its claims gives the same registration as a wider scan with the same boundary. | [RequireCleanInventory](RequireCleanInventory.cfg) suppresses a valid registration when the wider scan is incomplete or finds an unrelated defect. |
 | `OnlyPrimaryEntries` selects candidates for Project ID resolution. | [AllFilesAsEntries](AllFilesAsEntries.cfg) gives every additional project an independent ID. |
 
 The [configuration](CheckDiscovery.cfg) varies four observed files,

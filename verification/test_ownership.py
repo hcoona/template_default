@@ -55,6 +55,7 @@ def tla_jar() -> Path:
         ),
         ("eng", "CheckDiscovery", "AssumeMissing", "ExactFindings"),
         ("eng", "CheckDiscovery", "TrustParticipant", "ExactRegistration"),
+        ("eng", "CheckDiscovery", "RequireCleanInventory", "LocalRegistration"),
         ("eng", "CheckDiscovery", "AllFilesAsEntries", "OnlyPrimaryEntries"),
         ("eng", "CheckOwnership", "CheckOwnership", 6400),
         ("eng", "CheckOwnership", "IgnoreDiscovery", "VerificationMatchesRules"),
