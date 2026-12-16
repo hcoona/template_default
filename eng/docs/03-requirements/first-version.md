@@ -162,6 +162,13 @@ files, including nested declarations, tracked files and non-ignored local
 additions. Check the whole snapshot so an omission stays visible after
 the introducing change.
 
+Use the current files even when staged contents differ. A tracked path
+can have been deleted. An ignore rule cannot hide a tracked file or
+excuse checking an explicit registration. Apply ordinary ignore rules
+to other local additions. Keep [direct queries](#lookup-outcomes)
+independent of this enumeration, including queries of ignored deployments.
+Check the [inventory cases](../06-acceptance/first-version.md#checkout-inventory).
+
 Establish what each file represents independently of its registration.
 Report the path and the evidence behind any failure.
 

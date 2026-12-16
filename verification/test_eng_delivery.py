@@ -33,15 +33,12 @@ def git(root: Path, *args: str) -> str:
 
 
 @pytest.fixture
-def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    for key in list(os.environ):
-        if key.startswith("GIT_"):
-            monkeypatch.delenv(key)
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+def workspace(
+    git_worktree: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Path:
     monkeypatch.setenv("NUGET_PACKAGES", str(tmp_path / "packages"))
     monkeypatch.setenv("DOTNET_NOLOGO", "1")
-    root = tmp_path / "working copy"
+    root = git_worktree
     (root / PROJECT).parent.mkdir(parents=True)
     shutil.copyfile(ROOT / "global.json", root / "global.json")
     (root / "NuGet.Config").write_text(
@@ -64,7 +61,6 @@ def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         encoding="utf-8",
     )
     write_rule(root, "A")
-    git(root, "init", "-q", "-b", "main")
     git(root, "config", "user.name", "Execution probe")
     git(root, "config", "user.email", "probe@example.invalid")
     git(root, "add", ".")

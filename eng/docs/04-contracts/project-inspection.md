@@ -4,24 +4,9 @@
 interpret a file the same way. They differ in which files they need to
 inspect. This contract assumes one stable checkout.
 
-## Observations at a path
-
-Establish the [path boundary](../03-requirements/first-version.md#path-boundaries)
-and retain the location of any failed segment. Distinguish these outcomes
-before interpreting the contents.
-
-| Observation | Evidence available to the caller |
-| --- | --- |
-| Confirmed absence | No file at the checked path. A complete parent lookup or an unambiguous missing-file result establishes the absence. |
-| Prohibited path | The path violates a placement or link rule. Identify the violation without following the link. |
-| Incomplete read | Access failed, the read stopped early or a required input was unavailable. Keep the failing path and cause. |
-| Complete read | Interpret the bytes and relevant supporting files. Preserve the difference between malformed content and an I/O failure. |
-
-An [existence flag](../../verification/catalog-inputs.md#file-observations)
-alone cannot establish absence. A direct observation lets ENG-001
-resolve claims even when a specific primary project is known to be
-missing. ENG-002 withholds its list of missing registered files until
-[enumeration finishes](../03-requirements/first-version.md#discovery).
+Start with the [path observation](checkout-access.md#observations-at-a-path).
+Keep absence, prohibited access and a failed read separate. Interpret
+only complete file contents.
 
 ## Classification and identity
 

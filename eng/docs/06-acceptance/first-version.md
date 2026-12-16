@@ -213,6 +213,23 @@ unless a row says otherwise.
 | Keep an installed copy after deleting its registered source manifest | Report the missing source. The copy cannot satisfy the registration. |
 | Fail to enumerate part of the checkout | Report the affected scope and fail. Do not infer that an unobserved file was deleted. |
 
+### Checkout inventory
+
+Run [discovery](../03-requirements/first-version.md#discovery) from the
+root and from a nested directory in a temporary Git worktree. Keep
+one valid component and vary one extra declaration. Check that neither
+the files nor the index change. Compare the [Git observations](../../verification/README.md#checkout-inventory).
+
+| Variation | Expected observation |
+| --- | --- |
+| Add a nested named package under a directory with spaces outside the caller's subtree | Both runs find the unregistered package before staging. |
+| Stage configuration, then add a package name and export without staging again | Inspect the working file and report the project. Reverse the edits and expect configuration. |
+| Delete a tracked, registered helper without staging | A complete scan reports the missing file even when Git still lists its name. |
+| Ignore an untracked helper, then register it explicitly | The implicit scan omits it. The registration requires a direct check. A present project can satisfy it. Removing the file now fails verification. |
+| Force-add a named package under an ignored directory | Inspect it independently of ignore rules, including on a later commit. |
+| Keep one confirmed omission, delete another registered file and deny enumeration of a third directory | Report the known omission and the scan gap. Withhold missing-file conclusions until enumeration succeeds. An unrelated context query still works. |
+| Replace the parent of a tracked project with a link to an outside directory containing the same filename | Reject the route. Never read the outside project or count the index entry as proof of presence. |
+
 ### Candidate evidence
 
 For each [project declaration](../03-requirements/first-version.md#project-declarations)

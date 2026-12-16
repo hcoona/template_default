@@ -20,7 +20,7 @@ responsibilities belong to the CLI in both [execution modes](#delivery).
 
 | Responsibility | Inputs and result | Failure boundary |
 | --- | --- | --- |
-| Checkout access | Resolve a requested path and read files within the [checkout boundary](../03-requirements/first-version.md#path-boundaries). When asked to enumerate, identify the paths in scope and whether enumeration finished. | Keep failed reads distinct from known absences. Preserve the failing path segment. |
+| Checkout access | Resolve [paths and file observations](../04-contracts/checkout-access.md). Supply candidate paths and scan completeness on request. | Keep failed reads distinct from known absences. Preserve the failing path segment. |
 | Catalog evaluation | Evaluate [the catalog](../../../repoCatalog.pkl) as a whole. Supply the declared roots, memberships and project registrations, including each component's primary project. | A partial result cannot establish unique claims. Retain declared boundaries when a project file on disk turns out to be invalid. |
 | Project inspection | Use [file observations](../04-contracts/project-inspection.md) to interpret project declarations, including identity evidence and explicit test declarations. Consult the [deployment lock](../03-requirements/first-version.md#copies-and-fixtures) for file matches. | Report unresolved evidence at the file. Catalog membership cannot resolve an uncertain declaration. |
 | Ownership resolution | Combine declarations and observations to resolve [unique identities](../../verification/README.md#case-collisions), [scope boundaries](../../verification/README.md#catalog-boundaries) and the exact registration for a project file. | A broken child still bounds its subtree. A read failure that could hide a competing ID prevents a positive ownership answer anywhere. |
@@ -55,9 +55,9 @@ still need to establish that no APM audit is required.
 
 ### ENG-002 · Catalog verification
 
-Enumerate candidates independently of the catalog. Apply project
-inspection and ownership resolution to the observed files. Reconcile
-the results with registrations in both directions. This catches the
+Apply project inspection and ownership resolution to the
+[observed files](../04-contracts/checkout-access.md#candidate-inventory).
+Reconcile the results with registrations in both directions. This catches the
 unregistered client in the opening example even when no registered
 project references it.
 

@@ -135,6 +135,34 @@ separately. Reading the lock and hashing files remain
 Reviewers check fixture use. The [MSBuild test](../../verification/component-layout.md#shared-properties-and-package-versions)
 exercises a template outside the candidate filename patterns.
 
+## Checkout inventory
+
+[CheckInventory](CheckInventory.tla) supplies the
+[discovery model](#declaration-discovery) with names and working file
+observations through [CheckoutInventory](../specs/CheckoutInventory.tla).
+The [configuration](CheckInventory.cfg) varies three sources of a name
+(tracked, new or ignored), five observations, registration and coverage.
+This gives `3 × 5 × 2 × 2 = 60` cases. A separate deleted helper tests
+when a known absence can be reported.
+
+| Property | Deliberate error the check must catch |
+| --- | --- |
+| `CurrentFile` checks findings at the candidate path. | [SkipAdditions](SkipAdditions.cfg) misses local projects. [SkipIgnoredClaims](SkipIgnoredClaims.cfg) loses an explicit registration. [TrustListing](TrustListing.cfg) counts an absent file as present. |
+| `ScanCoverage` gates missing-file findings on enumeration. | [TrustExitCode](TrustExitCode.cfg) ignores an uncovered directory. [SkipUnseen](SkipUnseen.cfg) overlooks a required path without an observation. |
+
+Run `mise exec -- uv run --locked pytest verification/test_checkout.py`.
+The [Git probes](../../verification/test_checkout.py) compare a listing
+from a subdirectory with one from the root and distinguish staged names
+and contents from working files. The permission and symlink controls
+use POSIX facilities.
+
+In WSL with Git 2.53.0, the [listing command](../docs/04-contracts/checkout-access.md#candidate-inventory)
+returned zero and warned on stderr when a mode-000 directory hid a
+new package. It also retained a tracked path after its parent became
+a symlink. The [acceptance checks](../docs/06-acceptance/first-version.md#checkout-inventory)
+require the CLI to detect incomplete enumeration and check the path
+before reading, independently of Git's exact diagnostics.
+
 ## Declaration discovery
 
 [CheckDiscovery](CheckDiscovery.tla) fixes the primary project for Orders.

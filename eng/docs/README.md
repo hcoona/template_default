@@ -58,6 +58,7 @@ starts with the intent and constraints above (L0). The
 maps the [draft requirements](03-requirements/first-version.md) and
 behavioral checks below to the responsibilities of each command.
 The L4 drafts cover [tool reuse](04-contracts/execution.md),
+[checkout access](04-contracts/checkout-access.md),
 [catalog evaluation](04-contracts/catalog-evaluation.md) and
 [project inspection](04-contracts/project-inspection.md).
 Implementation and CLI acceptance are pending.
@@ -65,6 +66,6 @@ Implementation and CLI acceptance are pending.
 | L1 guarantee | L2 evidence | Remaining acceptance work |
 | --- | --- | --- |
 | [ENG-001 · Context](03-requirements/first-version.md#eng-001) | [Path boundaries and guidance](../verification/README.md#path-queries), [case collisions](../verification/README.md#case-collisions), [catalog consistency](../verification/README.md#catalog-boundaries) and [local answers](../verification/README.md#ownership-and-verification) | [Filesystem observations](06-acceptance/first-version.md#path-boundaries), [installed copies and command output](06-acceptance/first-version.md#eng-001) |
-| [ENG-002 · Catalog verification](03-requirements/first-version.md#eng-002) | [Test locations](../verification/README.md#test-locations), [candidate evidence](../verification/README.md#candidate-evidence), [discovery](../verification/README.md#declaration-discovery) and [verification verdict](../verification/README.md#ownership-and-verification) | [Classify real files](06-acceptance/first-version.md#candidate-evidence), [resolve registrations and report problems](06-acceptance/first-version.md#eng-002) |
+| [ENG-002 · Catalog verification](03-requirements/first-version.md#eng-002) | [Test locations](../verification/README.md#test-locations), [candidate evidence](../verification/README.md#candidate-evidence), [inventory](../verification/README.md#checkout-inventory), [discovery](../verification/README.md#declaration-discovery) and [verification verdict](../verification/README.md#ownership-and-verification) | [Classify real files](06-acceptance/first-version.md#candidate-evidence), [resolve registrations and report problems](06-acceptance/first-version.md#eng-002) |
 | [ENG-003 · Installed tool](03-requirements/first-version.md#eng-003) | [Local installation probe](../verification/README.md#execution-probe) | [Exercise the packaged CLI](06-acceptance/first-version.md#eng-003) with two builds at the same version |
 | [ENG-004 · Repository execution](03-requirements/first-version.md#eng-004) | [Tool and checkout selection](../verification/README.md#checkout-execution) and [installed reader probe](../verification/README.md#execution-probe) | [Exercise the CLI](06-acceptance/first-version.md#eng-004) across registration and rule changes and verify how a match is established |
