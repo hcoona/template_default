@@ -126,9 +126,12 @@ owner, or disagree about the active owner. A ninth example puts a
 These checks exercise the [proposed outcomes](../docs/03-requirements/first-version.md#discovery)
 given the observations. The [native probes](native-discovery.md) and
 [acceptance cases](../docs/06-acceptance/first-version.md#candidate-evidence)
-cover how real files can supply or contradict the evidence. The model
-takes native deployment records as inputs and compares abstract digest
-values. Parsing the lock and hashing files remain outside the model.
+cover how real files can supply or contradict the evidence. In this
+model `activeOwner` represents a source established by the native tool.
+The [APM probe](native-discovery.md#apm) shows why a nonempty string
+from a raw lockfile cannot establish that fact. A rejected claim supplies
+no confirmed source. Native record validation and hashing remain outside
+the model.
 Reviewers check fixture use. The [MSBuild test](../../verification/project-layout.md#shared-properties-and-package-versions)
 exercises a template outside the candidate filename patterns.
 

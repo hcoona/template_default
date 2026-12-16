@@ -126,6 +126,17 @@ Lock integrity and [native discovery](../docs/03-requirements/first-version.md#d
 answer different questions. The latter must inspect tracked additions
 even when their directory normally holds ignored deployments.
 
+For a separate control, start with a fresh frozen install. In the
+[deployment record](https://microsoft.github.io/apm/reference/lockfile-spec/)
+for `.agents/skills/review-adr/apm.yml`, keep `active_owner` set to
+`./review-adr/src/review-adr`. Change only the list of claims on that
+path. Leave the installed file and its digest unchanged.
+
+| Change to `owners` | Result of `apm audit --ci` |
+| --- | --- |
+| Prepend `./review-docs/src/review-docs` to the existing list | All 15 checks passed. Two claims can coexist with one current source. |
+| Remove `./review-adr/src/review-adr` from that list | APM rejected the record as having invalid owners. |
+
 For a dual-use case, put copies of the two [HYBRID bundles](https://microsoft.github.io/apm/reference/package-types/)
 in sibling directories named `review-adr` and `review-docs`. Add
 `targets: [agent-skills]` and a local dependency on `../review-docs`
