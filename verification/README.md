@@ -48,7 +48,7 @@ three separate checks.
 
 | Question | Check | Counterexample or limit |
 | --- | --- | --- |
-| Which native declarations are governed? | [Checkout probes](project-catalog/README.md#probe-for-missed-registrations) and [declaration discovery](../eng/verification/README.md#declaration-discovery) | A parent registration can hide a missed child. The model assumes observed files and role evidence. |
+| Which native projects belong to each owner? | [Checkout probes](project-catalog/README.md#probe-for-missed-registrations) and [declaration discovery](../eng/verification/README.md#declaration-discovery) | Helpers and tests need registrations of their own. The model assumes file classification and local boundaries. |
 | Which audience applies to a use? | `PerUseAudience` compares each requested audience with its own declaration. | [DefaultPrivate](DefaultPrivate.cfg) silently fills an undeclared audience. |
 | Which IDs changed between revisions? | `RevisionComparison` compares ID sets or reports an inconclusive comparison. | [CompareByPath](CompareByPath.cfg) mistakes a move for a removal. [AssumeEmpty](AssumeEmpty.cfg) treats a failed read as a valid inventory. |
 

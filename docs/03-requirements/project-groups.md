@@ -21,6 +21,12 @@ agent's proposals for [owner-local tests](../02-architecture/adr/0005-keep-tests
 and a [Pkl catalog](../02-architecture/adr/0007-register-governed-projects-in-pkl.md)
 with native IDs and separate support commitments.
 
+Agent summary of the 2026-12-16 registration review. The maintainer
+asked why internal helpers were excluded and adopted the agent's proposal
+to register every actual native project. The example assigned a primary
+project, a helper and two test projects to one governed Project. Catalog
+fields and CLI diagnostics were left to refinement.
+
 ## GROUP-001
 
 A project may stand alone or have one direct group. A reviewer can find
@@ -75,21 +81,25 @@ by varying one boundary at a time.
 
 ### Discovery
 
-Use [project registration](../02-architecture/repository-layout.md#project-placement)
-to determine which source projects are independent. A group needs no product.
-A missing entry, competing root or duplicate ID prevents a clean result.
+Each authored native project has exactly one registration, owner and
+role. A governed Project has one primary entry, any number of helpers
+and any number of native test projects. A Project Group can own tests
+directly. Only primary entries supply [Project IDs](../01-governance/project-classification.md#project-identity).
+Adding a helper or test leaves membership and the set of Project IDs
+unchanged. A helper gaining an independent contract changes ownership
+even if its files stay in place.
 
-Look for native declarations independently of the catalog, including inside
-registered projects. Each declaration needs one ownership classification.
-It supplies a registered project's identity or serves only a supporting
-role, such as a workspace manifest, helper, test project or fixture.
-A registered entry can also configure a workspace. Installed copies add
-no owners. A candidate's location under an existing owner alone cannot
-explain it.
+Check native projects against [registrations](../02-architecture/repository-layout.md#project-placement)
+in both directions, including nested projects. Missing or competing
+registrations, a missing file, ownership inconsistent with the local
+scope, competing roots and duplicate Project IDs prevent verification.
+Neither a parent registration nor a reference from another build
+registers a helper or test.
 
-The maintainer decides whether an ambiguous candidate has an independent
-contract. The [CLI proposal](../../eng/docs/03-requirements/first-version.md#discovery)
-defines the result while that question is open.
+Configuration alone, test inputs and installed copies add no native
+projects. A project can also configure a workspace. Review ambiguous
+uses and changes to independent contracts with the maintainer. See the
+[CLI discovery cases](../../eng/docs/06-acceptance/first-version.md#discovery).
 
 ### Support commitments
 
@@ -102,14 +112,14 @@ Project selection alone cannot identify individual build inputs.
 ### Comparing revisions
 
 Compare two complete, valid inventories of registered owners by native
-Project ID. An unexplained file can require review even when both sets
-of registered IDs are known. Changing only the path, group or audience
+Project ID. A change to helper or test registrations can require review
+even when the IDs stay the same. Changing only the path, group or audience
 must not report a removal. Surface IDs that disappear, including those
 of children whose files remain under a parent. Report an inconclusive
 comparison if either inventory cannot be established. A single checkout
 cannot prove that a registration was removed.
 
-Check the [three sets of cases](../06-acceptance/project-groups.md#group-005).
+Check the [acceptance cases](../06-acceptance/project-groups.md#group-005).
 The [catalog model](../../verification/README.md#project-discovery)
 covers commitments and comparisons after discovery.
 

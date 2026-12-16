@@ -64,9 +64,24 @@ Run `eng verify projects` for [repository verification](../03-requirements/first
 | Remove the registered file, leaving a helper project | Report the missing entry. The helper cannot replace it. |
 | Add `Unowned/tests/test_example.py` outside registered scopes | Report the unowned suite. |
 
-Check that two native test projects under Orders create no new source
-IDs. Compare the [catalog cases](../../../docs/06-acceptance/project-groups.md#group-005)
+Compare the [catalog cases](../../../docs/06-acceptance/project-groups.md#group-005)
 including scoped names and Python normalization.
+
+### Native project roles
+
+Use the [five declarations](../../../docs/06-acceptance/project-groups.md#native-project-registrations)
+under `Checkout`. Run `eng context` on each file and `eng verify projects`
+on the same checkout. Reset the example between variations.
+
+| Variation | Expected observation |
+| --- | --- |
+| Register all five | Each lookup names the file, role and owner shown. Only the primary supplies a Project ID. Verification passes. |
+| Remove just the helper registration while keeping the build reference | Identify the unregistered helper. Its lookup fails and verification fails. The primary lookup still succeeds with a warning. |
+| Remove a test registration, retaining the suite under `tests/` | The directory alone cannot register the test project. Fail its lookup and verification for both project and group cases. |
+| Register the same file under two owners or in two roles | Report the competing claims. Withhold the affected owner and fail verification. |
+| Assign the group suite to one participant or a nested child's helper to its parent | Report the scope mismatch even if there is only one registration. Fail that lookup and verification. |
+| Delete only the helper file | Report its stale registration. The primary lookup retains its ID with a warning. |
+| Add another test file to an existing suite without introducing a native project | Its lookup returns the suite owner. No new registration is needed. |
 
 ### Discovery
 
@@ -76,13 +91,14 @@ unless a row says otherwise.
 
 | Variation | Expected observation |
 | --- | --- |
-| Check the [workspace manifest](../../../apm.yml), [automation environment](../../../pyproject.toml) and both skill manifests | Four authored declarations, two project IDs. Report the supporting role of each root manifest. |
+| Check the [workspace manifest](../../../apm.yml), [automation environment](../../../pyproject.toml) and both skill manifests | Four files to inspect, two native projects and two Project IDs. The workspace and environment need no registrations. |
+| Add a `pyproject.toml` containing only tool settings | No native project or missing registration is reported. |
 | Install both skills and repeat | The installed manifests introduce no new candidates or duplicate IDs. |
 | Add `Client/package.json` with a unique name and `"private": true`, then repeat inside a registered project | Both placements fail until the declaration is accounted for. Check before staging and again after committing. |
 | Give `Client/package.json` a unique name and register it as the entry for `Client` | Verification succeeds and the native name supplies the ID. |
 | Use the registered entry to configure a workspace too | The project keeps its ID. Configuring a workspace adds no owner. |
 | Use an identical manifest as a documented fixture in an owned test | The fixture contributes no ID. Its explanation does not cover a copy outside the fixture. |
-| Classify a registered entry as a helper with no independent contract | Fail and identify the conflicting classifications. |
+| Register a known configuration-only manifest as a helper | Verification fails. The file exists but declares no native project. |
 | Keep an installed copy after deleting its registered source manifest | Report the missing source. The copy cannot satisfy the registration. |
 | Fail to enumerate part of the checkout | Report the affected scope and fail. Do not infer that an unobserved file was deleted. |
 

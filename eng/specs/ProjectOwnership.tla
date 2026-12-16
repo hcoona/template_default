@@ -26,21 +26,37 @@ SourceTestRoots(scope, testRoots) == {scope.root} \cap testRoots
 \* ENG-002. A group owns tests without needing a source entry.
 Orphans(scopes, testRoots) == testRoots \ {s.root : s \in scopes}
 
-\* ENG-002. Compare exact authored paths with two independent sources
-\* of evidence. Supporting files have no independent contract. An entry
-\* that also configures a workspace is still a project entry.
-\* A partial scan cannot prove that an entry is missing.
-Discovery(scanned, files, entries, supporting) ==
-    [complete |-> scanned,
-     unexplained |-> files \ (entries \cup supporting),
-     conflicting |-> files \cap entries \cap supporting,
-     missing |-> IF scanned THEN entries \ files ELSE {}]
+\* One claim records a path, owner and role. Only primary entries
+\* participate in Project ID resolution.
+PathsOf(claims) == {c.path : c \in claims}
+PrimaryEntries(claims) == PathsOf({c \in claims : c.role = "primary"})
+ClaimsFor(claims, path) == {c \in claims : c.path = path}
+
+\* ENG-002. The observed files include configurations and fixtures.
+\* The local owner at each path is an independent boundary observation.
+Discovery(scanned, files, claims, nonProjects, localOwner) ==
+    LET registered == PathsOf(claims)
+    IN [complete |-> scanned,
+        unregistered |-> files \ (registered \cup nonProjects),
+        conflicting |-> {p \in registered :
+            \/ Cardinality(ClaimsFor(claims, p)) # 1
+            \/ p \in files \cap nonProjects},
+        misplaced |-> PathsOf({c \in claims : c.owner # localOwner[c.path]}),
+        missing |-> IF scanned THEN registered \ files ELSE {}]
 
 AccountedFor(report) ==
     /\ report.complete
-    /\ report.unexplained = {}
+    /\ report.unregistered = {}
     /\ report.conflicting = {}
+    /\ report.misplaced = {}
     /\ report.missing = {}
+
+\* ENG-001. This selects the registration for an observed file.
+\* Resolving its owner still requires a unique, usable identity.
+Registration(files, claims, report, path) ==
+    IF path \in files \ (report.conflicting \cup report.misplaced)
+    THEN ClaimsFor(claims, path)
+    ELSE {}
 
 \* covered is the discovery verdict. It can fail even when every
 \* registered identity is known and a local answer is unambiguous.

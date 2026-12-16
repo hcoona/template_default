@@ -6,20 +6,26 @@ inputs between calls.
 
 ## Declaration discovery
 
-[CheckDiscovery](CheckDiscovery.tla) keeps the parent project registered.
-The nested `Orders/Rules/Rules.csproj` and top-level `Client/package.json`
-can each be observed, registered or classified as supporting only.
-These facts vary independently. With complete and partial scans, the
-[configuration](CheckDiscovery.cfg) covers `2³ × 2³ × 2 = 128` snapshots.
+[CheckDiscovery](CheckDiscovery.tla) fixes the primary entry for Orders.
+It varies the presence of a nested declaration, a standalone package,
+a project test and a group test. The nested file can be a helper or
+the primary entry of an independent child. The group suite can also
+be claimed by a participant.
 
-| Property for [ENG-002](../docs/03-requirements/first-version.md#discovery) | Deliberate error the check must catch |
+| Property | Deliberate error the check must catch |
 | --- | --- |
-| `ExactFindings` identifies unexplained files, conflicting roles and missing entries by path. | [AssumeMissing](AssumeMissing.cfg) reports an unobserved entry as deleted after a partial scan. |
-| `AllDeclarationsAccountedFor` requires a complete scan, all registered entries present and one ownership classification per observed file. | [TrustParent](TrustParent.cfg) overlooks an unexplained child. [RequireRegistrationForAll](RequireRegistrationForAll.cfg) rejects a legitimate helper. |
+| [ENG-002](../docs/03-requirements/first-version.md#discovery) · `ExactFindings` identifies unregistered, conflicting, misplaced and missing files. | [AssumeMissing](AssumeMissing.cfg) treats unseen files as deleted after a partial scan. |
+| `AllDeclarationsAccountedFor` checks both directions. Each native project needs exactly one registration with the right owner. Every registration needs a native project. | [TrustParent](TrustParent.cfg) hides an unregistered child. [TreatTestsAsFixtures](TreatTestsAsFixtures.cfg) exempts tests. [RequireRegistrationForAll](RequireRegistrationForAll.cfg) requires registration for configuration or fixtures. |
+| [ENG-001](../docs/06-acceptance/first-version.md#native-project-roles) · `OwnerAndRole` selects the unique valid registration for a file. | [TrustParticipant](TrustParticipant.cfg) accepts the group's suite under a member. |
+| `OnlyPrimaryEntries` selects candidates for Project ID resolution. | [PromoteHelpers](PromoteHelpers.cfg) gives helpers independent IDs. |
 
-The model takes supporting evidence as input. The [checkout probes](../../verification/project-catalog/README.md#probe-for-missed-registrations)
-and [acceptance cases](../docs/06-acceptance/first-version.md#discovery)
-cover the separate questions of finding files and establishing their roles.
+The [configuration](CheckDiscovery.cfg) varies four observed files,
+six possible claims, two independent observations that a file serves
+only as a fixture or configuration, and scan completeness. TLC checks
+`2⁴ × 2⁶ × 2² × 2 = 8,192` snapshots. File classification and ownership
+boundaries are inputs. The [checkout probes](../../verification/project-catalog/README.md#probe-for-missed-registrations)
+and [CLI scenarios](../docs/06-acceptance/first-version.md#discovery)
+address the gap between these inputs and real files.
 
 ## Ownership and verification
 

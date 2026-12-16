@@ -76,13 +76,32 @@ contains an application with an internal build helper.
 
 | Variation | Expected observation |
 | --- | --- |
-| Give the workspace a package name and the helper its own build project | Only the client and application are independent projects. Each has one owning entry. |
+| Give the workspace a package name and the helper its own build project | Register two primary entries and one helper. Only the client and application have Project IDs. The workspace only consumes them. |
 | Place a scoped Node.js package in a directory named `Client` | The native ID retains its scope. It contributes no extra group. |
 | Remove the application's native entry but leave the helper | Report the missing entry. The helper cannot supply a replacement identity. |
 | Give two projects the Python names `order.parser` and `Order_Parser` | Reject the collision after normalization even across different groups. |
 | Add an independent project at the top level or inside the application | Register its entry in the same change. The nested project retains its own ID and tests. |
-| Give the helper an independent support commitment without adding a file | Register the existing entry. A filename comparison alone cannot reveal the change in responsibility. |
-| Add a native declaration whose role is unknown | Report the exact declaration for classification. A manifest alone establishes no support commitment. |
+| Give the helper an independent support commitment without adding a file | Replace the helper registration with a primary entry under its own Project. Its native name now supplies a Project ID. Retaining both registrations fails. |
+| Add an internal build project without registering it | Report the exact file. Its parent and the build that uses it cannot supply the registration. |
+
+### Native project registrations
+
+Use the [Orders and Checkout suites](#group-003). Look up each
+declaration in both directions, starting from the file and from its
+owner. All paths below are relative to the owner.
+
+| Owner | Native declaration | Role |
+| --- | --- | --- |
+| Project `Orders` | `src/Orders.csproj` | Primary |
+| Project `Orders` | `Rules/Orders.Rules.csproj` | Helper |
+| Project `Orders` | `tests/Orders.UnitTests/Orders.UnitTests.csproj` | Test |
+| Project `Orders` | `tests/Orders.IntegrationTests/Orders.IntegrationTests.csproj` | Test |
+| Group `Checkout` | `tests/Checkout.EndToEndTests/Checkout.EndToEndTests.csproj` | Test |
+
+The first four files yield one Project ID, `Orders`. The final test
+has a group owner even though it exercises two members. Dropping any
+one registration leaves an error at that file. Renaming only the helper
+and updating its registration leaves the Project ID unchanged.
 
 Use the [CLI acceptance cases](../../eng/docs/06-acceptance/first-version.md#eng-002)
 for the behavior of a single checkout.

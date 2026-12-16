@@ -25,6 +25,12 @@ remains discoverable. The entry determines the native ID even when the
 directory name differs. A test lookup identifies the same owner as its
 owning source or group.
 
+For a native declaration, identify the exact registered file, its role
+and its owner. A helper or test lookup returns the owner's identity.
+A group test returns the group, even if it exercises several members.
+A suite without a separate native project still resolves through its
+local test root.
+
 ### Lookup outcomes
 
 For an ownership query, distinguish the answer for the path from the
@@ -40,9 +46,10 @@ An unresolved child cannot pass its tests to a parent. Exercising another
 project does not change test ownership. A workspace manifest and a known
 [deployed copy](../../../docs/02-architecture/apm-packages.md#source-and-consumer)
 have identifiable roles without a project or group owner. Report that
-role for a direct query. An orphaned test is a lookup failure. A direct
-query for an [unexplained declaration](#discovery) must identify the
-gap without assigning it to the enclosing project.
+role for a direct query. An orphaned test is a lookup failure. Withhold
+the owner for a missing, unregistered, multiply claimed or misplaced
+native project. A lookup of its declaration must identify the error
+even when the enclosing directory has an unambiguous owner.
 
 ### Guidance
 
@@ -67,27 +74,32 @@ suite must resolve through ENG-001 to its unique owner.
 
 ### Discovery
 
-Compare registered entries with an independent inventory of authored
-`*.csproj`, `pyproject.toml`, `package.json` and `apm.yml` files. Include
-nested declarations, tracked files and non-ignored local additions.
-Check the whole snapshot so a missed registration remains visible after
+Compare the [registered native projects](../../../docs/03-requirements/project-groups.md#discovery)
+with native projects observed independently in the checkout. Inspect
+authored `*.csproj`, `pyproject.toml`, `package.json` and `apm.yml`
+files, including nested declarations, tracked files and non-ignored local
+additions. Check the whole snapshot so an omission stays visible after
 the introducing change.
 
-For each candidate, identify the exact registered entry or the evidence
-that it has [only a supporting role](../../../docs/03-requirements/project-groups.md#discovery).
-A workspace, build helper, test or fixture can share a manifest format
-with a source project. Require evidence specific to that file or its
-verified use. A parent registration, a directory name or a private flag
-alone cannot explain it. Exclude known installed and generated copies
-from authored inputs.
+- Require one registration for every primary, helper and test project.
+  Verify each registration against the file and its owner. A valid
+  primary entry cannot cover another project in the same directory.
+  A project's private flag or use as a dependency changes none of these
+  checks.
+- A tool configuration, workspace consumer, fixture used only as input
+  or installed or generated copy needs no registration. A project that
+  also configures a workspace still needs one. A directory name alone
+  cannot establish that a file is a fixture.
+- Report omitted, missing or conflicting registrations by path. Check
+  the declared role against the local boundary, including a group's own
+  tests. Reject a claim by a parent across a nested Project boundary.
+  Only a primary entry supplies a Project ID.
+- If a candidate cannot be classified or a scan cannot finish, report
+  the file or unreadable scope and fail verification as incomplete.
+  An incomplete scan cannot establish that an unseen file was deleted.
 
-Fail verification for an unexplained declaration, a registered entry
-also classified as supporting only, or an incomplete scan.
-Identify the path or unreadable scope. Report an
-incomplete scan separately from a complete scan that found no candidates.
-Only registered projects contribute Project IDs. A gap elsewhere in
-discovery leaves an established local answer available with a warning,
-unless it could hide a competing registered claim.
+A discovery defect elsewhere leaves an established local answer
+available with a warning, unless it could hide a competing claim.
 
 Check the [verification cases](../06-acceptance/first-version.md#eng-002)
 independently of agreement between commands.
@@ -107,9 +119,9 @@ in a clean environment.
 
 - Which other shared paths and guidance sources should ENG-001 recognize
   beyond the [initial cases](#guidance)?
-- Which native facts suffice to establish a supporting role? How should
-  a reviewed classification be recorded when those facts are ambiguous?
-  How should orphan test roots outside known scopes be recognized?
+- Which observations distinguish a native project from a configuration
+  or fixture in each ecosystem? How should orphan test roots outside
+  known scopes be recognized?
 - What diagnostic detail should distinguish unsupported or unreadable
   inputs from invalid declarations? What happens if the checkout changes
   during a command?

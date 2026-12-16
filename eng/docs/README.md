@@ -26,10 +26,9 @@ For example, a contributor repairing one project can still use
 checking the whole checkout would use `eng verify projects`. The
 maintainer decides which project should take responsibility for that test.
 
-Agent summary of the 2026-12-15 registration discussion. The maintainer
-asked whether [mandatory registration](../../docs/02-architecture/repository-layout.md#project-placement)
-would settle the status of new projects. The proposed [discovery check](03-requirements/first-version.md#discovery)
-also requires an explanation for each remaining native declaration.
+The [registration requirement](../../docs/03-requirements/project-groups.md#group-005)
+applies to primary, helper and test projects. The [Orders example](../../docs/06-acceptance/project-groups.md#native-project-registrations)
+gives the commands four native declarations with a single Project ID.
 
 ## Current work
 
