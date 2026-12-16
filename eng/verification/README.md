@@ -73,14 +73,14 @@ remains an acceptance check.
 
 [CheckBoundaries](CheckBoundaries.tla) varies the declared group
 independently of the physical directory. The [configuration](CheckBoundaries.cfg)
-combines six placements, four paths and both discovery verdicts for 48
+combines six placements, seven paths and both discovery verdicts for 84
 states. The [CLI cases](../docs/06-acceptance/first-version.md#catalog-boundaries)
 check the same rules starting from catalog files.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
-| `CatalogAgreement` checks membership, conflicting roots and the affected lookups. | [IgnoreMembership](IgnoreMembership.cfg) lets a child escape its group. [AllowSuiteRoots](AllowSuiteRoots.cfg) allows a second owner at the test root. |
-| `SuiteRoundTrip` checks the parent's answer, the directory and its README. | [AdvertiseClash](AdvertiseClash.cfg) advertises a conflicting test directory. |
+| `CatalogAgreement` checks membership, conflicting roots and the affected lookups. | [IgnoreMembership](IgnoreMembership.cfg) lets a child escape its group. [AllowSuiteRoots](AllowSuiteRoots.cfg) allows a second owner at the test root. [AllowSuiteChildren](AllowSuiteChildren.cfg) allows one deeper in the suite. |
+| `SuiteRoundTrip` checks the parent's answer, the directory and its README, including guidance outside a conflicting child. | [AdvertiseClash](AdvertiseClash.cfg) advertises a conflicting test directory. |
 
 ## Test locations
 

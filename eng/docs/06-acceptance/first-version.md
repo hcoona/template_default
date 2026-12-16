@@ -121,8 +121,10 @@ the parent's source, then query its test directory and the README.
 
 | Variation | Expected observation |
 | --- | --- |
-| Register `Orders/Rules`, `Orders/tests-old` or `Orders/tests/Nested` | These roots do not collide. Both test lookups return the parent. A query at the new root returns the child. |
+| Register `Orders/Rules`, `Orders/tests-old` or `Orders/src/tests/Nested` | These roots do not collide. Both test lookups return the parent. A query at the new root returns the child. |
 | Register `Orders/tests` itself as a Project, then as a group instead | Reject either claim. Parent source retains its owner but reports the conflict without advertising a test root. The directory and README yield no owner. |
+| Register a Project or group at `Orders/tests/Nested`, `Orders/tests/Unit/Nested` or `Orders/Tests/Nested` | Reject the registration and withhold the child's owner for a query at or below it. The parent reports the conflict and omits its test root. The existing `Orders/tests/` and its README still belong to the parent and keep their guidance. |
+| Give `Orders` a native test project and a helper under `Orders/tests/Unit/` via `additionalProjects` | Verification passes. The directory and both declarations belong to `Orders`. |
 | Put `Orders` in `Checkout` and register a member at `Checkout/tests` | Reject the same conflict at the group's local test root. |
 | Register `Orders` and `Orders/Rules` as members of `Checkout`. Move only the child registration to standalone `Checkout/Orders/Rules`. | The first catalog passes. The second fails with a membership mismatch. No lookup in the child can fall back to the parent. Restoring membership preserves both IDs. |
 

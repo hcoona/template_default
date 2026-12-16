@@ -21,9 +21,13 @@ GroupMismatches(scopes) ==
             /\ a.root \in Prefixes(p.root) \ {p.root}
             /\ p.group # (IF a.kind = "group" THEN a.root ELSE a.group)}
 
-\* An owner's immediate tests directory cannot itself become an owner.
+\* Only independent owners have roots. Native helpers and test projects
+\* registered under an existing owner do not participate in this check.
+InsideSuite(parent, child) ==
+    Append(parent.rootKey, "tests") \in Prefixes(child.rootKey)
+
 TestRootClashes(scopes) ==
-    {s \in scopes : \E a \in scopes : s.root = Append(a.root, "tests")}
+    {s \in scopes : \E a \in scopes : InsideSuite(a, s)}
 
 SameRoot(a, b) == a.rootKey = b.rootKey
 SameIdentity(a, b) == a.kind = b.kind /\ a.id # "" /\ a.idKey = b.idKey
@@ -40,7 +44,7 @@ PossibleOwners(complete, scopes, root) ==
     ELSE {}
 
 SourceTestRoots(scopes, root, present) ==
-    IF present /\ Append(root, "tests") \notin RegisteredRoots(scopes)
+    IF present /\ ~(\E a, s \in scopes : a.root = root /\ InsideSuite(a, s))
     THEN {root} ELSE {}
 
 \* ENG-002. A group owns tests without needing a source entry.

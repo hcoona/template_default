@@ -91,6 +91,12 @@ In a clean environment, selecting only
 `--package orders` omitted the workspace's pytest dependency. Passing
 `Orders` to pytest collected both parent and child cases.
 
+The [nested suite check](test_project_layout.py) moves the independent
+`Rules` project from `Orders/Rules/` to `Orders/tests/Rules/`. The same
+explicit selection of `Orders/tests/` now collects both cases, even with
+distinct package manifests. Keep independent projects outside the
+[owner's local test tree](../docs/03-requirements/project-groups.md#group-004).
+
 The [collection test](test_project_layout.py) removes the parent's
 `tests/`. With only `testpaths` configured, pytest warned and searched
 recursively, collecting the child's case. An explicit missing path

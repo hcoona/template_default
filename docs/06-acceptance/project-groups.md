@@ -67,7 +67,7 @@ child source in the parent product. Start each case from this example.
 | Select the tests owned by `Orders`, `Orders/Rules` and `Checkout` separately | Each run collects only its own suites. Compare the collected cases, including cases with identical filenames in different scopes. |
 | Remove only `Orders/tests/` | `Orders` has no local suite. A request for its tests must never count the child's tests as the parent's. |
 | Move the registration of `Orders/Rules` from the group map to the standalone map without moving the files | Reject the membership mismatch even though each entry is unique. |
-| Claim the immediate `tests/` of an owner as a Project or group root | Reject the conflicting boundary. Check the [directory and file lookups](../../eng/docs/06-acceptance/first-version.md#catalog-boundaries) separately. |
+| Register a Project or group at or below an owner's direct `tests/` | Reject the conflicting boundary. Check the [directory and file lookups](../../eng/docs/06-acceptance/first-version.md#catalog-boundaries) separately. The [native test and helper registrations](#native-project-registrations) remain valid. |
 
 Use the [native tool probes](../../verification/project-layout.md) to
 check what each tool actually selects. When moving a suite, compare

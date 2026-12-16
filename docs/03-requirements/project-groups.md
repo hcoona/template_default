@@ -27,8 +27,8 @@ owners and to separate registration from test selection. One entry
 supplies the Project ID. The remaining declarations share one list.
 
 Agent summary of the 2026-12-16 ownership review. The maintainer
-accepted the agent's proposals to reserve each owner's direct test root
-and check a nested project's declared membership against its placement.
+accepted the agent's proposals to reserve each owner's entire local test
+tree and check a nested project's declared membership against its placement.
 
 ## GROUP-001
 
@@ -73,7 +73,9 @@ model, verification input or test at any supported depth. Asking for a
 scope's own artifacts excludes those of its children. An invalid child
 declaration must never cause its tests to be attributed to an ancestor.
 The test root returned for an owner must resolve back to that owner.
-No Project or group may take that directory as its own root.
+No Project or group may start at or below another owner's direct
+`tests/` directory. Native test projects and helpers can still belong
+to that owner through [their registrations](#discovery).
 
 A nested project keeps its own identity and support commitments. It shares its
 parent's direct group, if any. Changing a support commitment leaves

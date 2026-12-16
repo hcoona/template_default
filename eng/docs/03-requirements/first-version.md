@@ -110,11 +110,13 @@ Project may share a name at distinct roots. See the
 [collision cases](../06-acceptance/first-version.md#case-collisions).
 
 Check [nested boundaries](../../../docs/03-requirements/project-groups.md#group-004)
-across the complete catalog. Reject a root at another owner's immediate
-`tests/` and a Project whose declared direct group disagrees with its
-enclosing group or parent Project. Keep the offending boundary visible
-but withhold its owner. Omit a conflicting test root from the enclosing
-owner's answer and identify the conflict. Check the
+across the complete catalog. Reject a Project or group root at or below
+another owner's direct `tests/`, using the same case-insensitive component
+comparison. Reject a Project whose declared direct group disagrees with
+its enclosing group or parent Project. Keep the offending boundary visible
+but withhold its owner. Report a test tree conflict to the enclosing
+owner and omit that test root from its answer. Paths elsewhere in the
+suite keep their owner and applicable guidance. Check the
 [catalog boundary cases](../06-acceptance/first-version.md#catalog-boundaries).
 
 Apply the [path boundary check](#path-boundaries) to registered roots,
@@ -128,9 +130,8 @@ during discovery or treat an unrelated link as a project defect.
 Apply [owner-local placement](../../../docs/02-architecture/adr/0005-keep-tests-with-their-owner.md#decision)
 before interpreting test names. An owner's direct `tests/` counts even
 when it contains only manual cases. A second `tests/` within that suite
-adds no test root. A separately registered child starts its own boundary,
-even if its entry is invalid. Inspect native files independently in all
-of these locations.
+adds no test root. Even an invalid child registration marks a boundary
+for lookups. Inspect native files independently in all of these locations.
 
 Verify placement when a native project explicitly declares itself a
 test project, for example through `MSTest.Sdk` or an unconditional

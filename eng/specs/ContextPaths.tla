@@ -49,5 +49,7 @@ Lookup(snapshot, query) ==
          IN IF reply.owners = {} THEN NoLookup
             ELSE [owners |-> reply.owners, tests |-> reply.tests,
                   instructions |-> Instructions(dir, snapshot.authored),
-                  readmes |-> SuiteGuidance(dir, reply.tests, snapshot.readmes)]
+                  \* A conflicting descendant can make a suite unsafe for
+                  \* collection while its README still applies to siblings.
+                  readmes |-> SuiteGuidance(dir, {root} \cap snapshot.tests, snapshot.readmes)]
 =============================================================================

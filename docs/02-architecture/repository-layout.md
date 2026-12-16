@@ -91,11 +91,13 @@ under the same direct group, if any. For example, register `Orders` and
 `Orders/Rules` in the same group's `projects` map. A standalone entry
 for `Checkout/Orders/Rules` would lose that membership.
 
-Keep each owner's [direct test root](../03-requirements/project-groups.md#group-004)
-available to that owner. Neither a Project nor a group can start at
-`Orders/tests` when `Orders` is an owner. The restriction is on that
-exact directory. A group needs no native source entry.
-The current catalog supports one level of groups.
+Reserve the [entire local test tree](../03-requirements/project-groups.md#group-004)
+for its owner. Put an independent child beside `Orders/tests/`. Placing
+it inside that directory can make [pytest collect both suites](../../verification/project-layout.md#python)
+even when selecting the parent's test directory explicitly. Register
+native test projects and helpers there in the owner's `additionalProjects`.
+A group needs no native source entry. The current catalog supports one
+level of groups.
 
 Nested projects [inherit enclosing rules](../01-governance/document-governance.md#scope-and-inheritance).
 An invalid child entry leaves its ownership unresolved. Do not assign its

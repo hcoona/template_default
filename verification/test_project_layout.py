@@ -152,31 +152,50 @@ build-backend = "uv_build"''',
         assert not any(name.startswith(("tests/", "Rules/", "docs/")) for name in files)
 
 
+def collect_tests(orders: Path, *paths: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", *paths],
+        cwd=orders,
+        env={
+            **os.environ,
+            "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+            "PYTEST_ADDOPTS": "",
+        },
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_nested_owner_inside_suite_expands_pytest_collection(tmp_path: Path) -> None:
+    orders = tmp_path / "Orders"
+    rules = orders / "Rules"
+    put(orders / "pyproject.toml", '[project]\nname = "orders"\nversion = "1.0"')
+    put(rules / "pyproject.toml", '[project]\nname = "rules"\nversion = "1.0"')
+    put(orders / "tests/test_local.py", "def test_order(): pass")
+    put(rules / "tests/test_local.py", "def test_rule(): pass")
+    args = ("--import-mode=importlib", "tests")
+    separate = collect_tests(orders, *args)
+    assert separate.returncode == 0
+    assert "::test_order" in separate.stdout and "::test_rule" not in separate.stdout
+
+    rules.rename(orders / "tests/Rules")
+    nested = collect_tests(orders, *args)
+    assert nested.returncode == 0
+    assert "::test_order" in nested.stdout and "::test_rule" in nested.stdout
+
+
 def test_pytest_scope_does_not_expand_when_a_suite_is_missing(tmp_path: Path) -> None:
     orders = tmp_path / "Orders"
     put(orders / "pyproject.toml", '[tool.pytest]\ntestpaths = ["tests"]')
     put(orders / "tests/test_order.py", "def test_order(): pass")
     put(orders / "Rules/tests/test_rule.py", "def test_rule(): pass")
 
-    def collect(*paths: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            [sys.executable, "-m", "pytest", "--collect-only", "-q", *paths],
-            cwd=orders,
-            env={
-                **os.environ,
-                "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
-                "PYTEST_ADDOPTS": "",
-            },
-            capture_output=True,
-            text=True,
-        )
-
-    local = collect("tests")
+    local = collect_tests(orders, "tests")
     assert local.returncode == 0
     assert "::test_order" in local.stdout and "::test_rule" not in local.stdout
     shutil.rmtree(orders / "tests")
-    fallback = collect()
+    fallback = collect_tests(orders)
     assert fallback.returncode == 0 and "::test_rule" in fallback.stdout
-    absent = collect("tests")
+    absent = collect_tests(orders, "tests")
     assert absent.returncode == pytest.ExitCode.USAGE_ERROR
     assert "::test_rule" not in absent.stdout
