@@ -146,3 +146,37 @@ def test_value(number):
     assert not verdict.failures
     assert verdict.gaps == {"repository test_sample.py::test_value[2] call"}
     assert "Failures: simulated" not in capfd.readouterr().out
+
+
+def test_incomplete_discovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PYTHONPATH", str(ROOT))
+    (tmp_path / "pytest.ini").write_text(
+        '[pytest]\nmarkers = tlc\naddopts = -k "not omitted"\n', encoding="utf-8"
+    )
+    (tmp_path / "test_skipped.py").write_text(
+        'import pytest\npytest.skip("unavailable", allow_module_level=True)\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "test_selected.py").write_text(
+        """import pytest
+
+def test_regular():
+    pass
+
+@pytest.mark.tlc
+def test_model():
+    pass
+
+def test_omitted():
+    pass
+""",
+        encoding="utf-8",
+    )
+    verdict = ci.Verdict()
+    ci.pytest_suites(tmp_path, tmp_path, verdict)
+    assert not verdict.failures
+    assert verdict.gaps == {
+        "pytest selection test_skipped.py",
+        "pytest selection test_selected.py::test_omitted",
+    }
+    assert verdict.finish() == 1

@@ -39,6 +39,7 @@ that the reported observations are accurate.
 | --- | --- |
 | Every required result passes, including the expected counterexamples | Automated verification passes. Review and any additional Windows checks retain their own status. |
 | A required test is skipped, cancelled or inconclusive | Report its gap in each case. A successful surrounding process cannot fill it. |
+| Skip a module during pytest collection or filter out a case during full discovery | Identify the [missing module or case](../../verification/test_ci.py) even when both remaining suites pass. Splitting the discovered cases by marker for execution leaves no gap. |
 | Deliver every passing case before the runner exits | Wait for completion. A missing exit leaves a gap when collection ends. A failed exit establishes a failure. |
 | A suite fails and another never reports | Show both the failure and the missing result. |
 | One case fails while its sibling passes, then remove the sibling's result | The complete run has a failure only. The partial run has both a failure and a gap. |

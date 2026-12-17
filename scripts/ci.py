@@ -116,10 +116,11 @@ def pytest_suites(root: Path, work: Path, verdict: Verdict) -> None:
         check=True,
         env={**env, "CI_PYTEST_REPORT": str(selection)},
     )
-    cases = json.loads(selection.read_bytes())
+    discovery = json.loads(selection.read_bytes())
+    verdict.gaps.update(f"pytest selection {node}" for node in discovery["gaps"])
     for name, marker in (("repository", "not tlc"), ("models", "tlc")):
         with verdict.checking(name):
-            expected = [node for node, suite in cases if suite == name]
+            expected = [node for node, suite in discovery["cases"] if suite == name]
             print(f"{name}: {len(expected)} tests selected", flush=True)
             report = work / f"{name}.jsonl"
             tests = subprocess.run(

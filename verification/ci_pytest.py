@@ -7,14 +7,31 @@ from pathlib import Path
 import pytest
 
 
-def pytest_collection_finish(session: pytest.Session) -> None:
-    if session.config.option.collectonly:
+def pytest_configure(config: pytest.Config) -> None:
+    # Only the unfiltered discovery pass must account for deselected items.
+    # The two execution passes deliberately filter by the tlc marker.
+    if config.option.collectonly:
+        config.pluginmanager.register(Discovery())
+
+
+class Discovery:
+    def __init__(self) -> None:
+        self.gaps: set[str] = set()
+
+    def pytest_collectreport(self, report: pytest.CollectReport) -> None:
+        if report.skipped:
+            self.gaps.add(report.nodeid)
+
+    def pytest_deselected(self, items: list[pytest.Item]) -> None:
+        self.gaps.update(item.nodeid for item in items)
+
+    def pytest_collection_finish(self, session: pytest.Session) -> None:
         cases = [
             (item.nodeid, "models" if item.get_closest_marker("tlc") else "repository")
             for item in session.items
         ]
         Path(os.environ["CI_PYTEST_REPORT"]).write_text(
-            json.dumps(cases), encoding="utf-8"
+            json.dumps({"cases": cases, "gaps": sorted(self.gaps)}), encoding="utf-8"
         )
 
 
