@@ -344,14 +344,21 @@ def test_installed_eng(
         (artifact,) = (directory / "feed").glob("*.nupkg")
         with ZipFile(artifact) as archive:
             libraries = {
-                Path(path).name: archive.read(path)
+                path: archive.read(path)
                 for path in archive.namelist()
                 if path.startswith("tools/") and path.endswith(".dll")
             }
-        assert {"eng.dll", "Tomlyn.dll", "YamlDotNet.dll"} <= libraries.keys()
-        assert "Eng.Tests.dll" not in libraries
-        for filename, data in libraries.items():
-            (installed,) = (app.parent / ".store").rglob(filename)
+        names = {Path(path).name for path in libraries}
+        assert {
+            "eng.dll",
+            "Microsoft.Build.dll",
+            "Tomlyn.dll",
+            "YamlDotNet.dll",
+        } <= names
+        assert "Eng.Tests.dll" not in names
+        # The portable and Windows-specific DLLs can share a filename.
+        for path, data in libraries.items():
+            (installed,) = (app.parent / ".store").rglob(path)
             assert installed.read_bytes() == data
         return app
 
@@ -380,6 +387,17 @@ def test_installed_eng(
         "primary": True,
     }
     assert not git(root, "status", "--porcelain")
+
+    malformed = orders / "Malformed.csproj"
+    malformed.write_text("<Project><NotAProject /></Project>")
+    for args in (("context", "../../Malformed.csproj"), verify):
+        failed = run(first, *args, status="incomplete")
+        assert any(
+            d["code"] == "invalid-declaration"
+            and d["path"] == "Orders/Malformed.csproj"
+            for d in failed["diagnostics"]
+        )
+    malformed.unlink()
 
     git(root, "switch", "-qc", "remove-registration")
     catalog.write_text(

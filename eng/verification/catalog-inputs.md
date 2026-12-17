@@ -72,10 +72,9 @@ on each supported host independently of its exact exception types.
 ## File format parsers
 
 To exercise the [project split](../docs/05-design/first-version.md#projects-and-dependencies),
-create an isolated `net11.0` tool and a referencing MSTest executable.
-Use `RestorePackagesWithLockFile=true` in both. In WSL with SDK 11.0.101
-the three package ranges resolved to Tomlyn 2.11.2, YamlDotNet 18.1.1
-and MSTest 4.5.3. Restore the test project again with `--locked-mode`.
+use an isolated copy of the tool and its MSTest project.
+Restore the test project with `--locked-mode` using the committed
+[application](../src/packages.lock.json) and [test](../tests/Eng.Tests/packages.lock.json) locks.
 Changing only the Tomlyn reference from `2.*` to `1.*` failed with
 NU1004 for both projects. Restore the reference before building.
 
@@ -87,10 +86,10 @@ NU1004 for both projects. Restore the reference before building.
 | Two top-level `name` values in a YAML mapping | Loading a `YamlStream` rejected the duplicate. |
 | [Deployment records](../../apm.lock.yaml) after frozen installation | The four `project-relative` file hashes matched the installed bytes. The directory records had no digest. |
 
-Pack the tool and install into an empty directory from a local feed.
-The installed and direct builds gave the same name and four matches.
-The package contained both parser assemblies. The
-[installation checks](README.md#execution-probe) address artifact identity.
+Repeat the [MSBuild controls](native-discovery.md#msbuild) with a
+direct build and a local package installation. The [delivery test](../../verification/test_eng_delivery.py)
+compares each library at its full path inside the package with its
+installed bytes. Platform-specific libraries can share a filename.
 
 ## Process completion
 

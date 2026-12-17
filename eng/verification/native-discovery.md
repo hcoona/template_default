@@ -50,6 +50,14 @@ failed with MSB4068. The [MSBuild root element](https://learn.microsoft.com/en-u
 distinguished the invalid document. Name resolution gave no indication
 that one file was a test input.
 
+For [read-only inspection](../docs/05-design/first-version.md#reading-the-checkout),
+pass an XML reader over each document to `ProjectRootElement.Create`.
+Microsoft.Build 18.13.1 retained a missing import as a declaration and
+exposed the literal condition on a property group. It rejected
+`<Project><NotAProject /></Project>` with MSB4067 and a property with
+`xmlns="other"` with MSB4066. Both inputs are well-formed XML. The
+[reader tests](../tests/Eng.Tests/ReaderTests.cs) cover both rejections.
+
 In a test project, add an unconditional `EmbeddedResource` item with
 `Include="fixtures/Orders.csproj"`. Query
 `dotnet msbuild Tests.csproj -getItem:EmbeddedResource,ProjectReference`.

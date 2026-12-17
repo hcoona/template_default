@@ -2,7 +2,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
-using System.Xml.Linq;
+using Microsoft.Build.Construction;
+using Microsoft.Build.Exceptions;
+using Microsoft.Build.Framework;
 using Tomlyn;
 using Tomlyn.Model;
 using Tomlyn.Parsing;
@@ -51,7 +53,8 @@ internal static partial class ProjectInspector
                 _ => Inspection.Failed(new("unsupported-format", $"No inspector for '{path.Value}'.", path.Value)),
             };
         }
-        catch (Exception ex) when (ex is JsonException or XmlException or TomlException or YamlException
+        catch (Exception ex) when (ex is JsonException or XmlException or InvalidProjectFileException
+            or TomlException or YamlException
             or InvalidDataException or DecoderFallbackException
             // System.Text.Json also decodes property names and string values
             // lazily. Unpaired surrogate escapes can fail at that point.
@@ -75,24 +78,17 @@ internal static partial class ProjectInspector
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
         });
-        var root = XDocument.Load(reader).Root!;
-        if (root.Name.LocalName != "Project" ||
-            root.Name.NamespaceName is not ("" or "http://schemas.microsoft.com/developer/msbuild/2003"))
-        {
-            throw new InvalidDataException("Expected an MSBuild Project root.");
-        }
+        // Read declarations without evaluating properties, resolving SDKs or loading imports.
+        var root = ProjectRootElement.Create(reader);
+        static bool TestSdk(string name) => name.Equals("MSTest.Sdk", StringComparison.OrdinalIgnoreCase);
+        static bool Unconditional(ProjectElement element) => string.IsNullOrWhiteSpace(element.Condition);
 
-        static bool TestSdk(string? sdk) => sdk?.Split(';').Any(name =>
-            name.Split('/')[0].Trim().Equals("MSTest.Sdk", StringComparison.OrdinalIgnoreCase)) == true;
-        static bool Unconditional(XElement element) =>
-            string.IsNullOrWhiteSpace((string?)element.Attribute("Condition"));
-
-        XNamespace ns = root.Name.Namespace;
-        var test = TestSdk((string?)root.Attribute("Sdk"))
-            || root.Elements(ns + "Sdk").Any(s => Unconditional(s) && TestSdk((string?)s.Attribute("Name")))
-            || root.Elements(ns + "PropertyGroup").Where(Unconditional)
-                .SelectMany(g => g.Elements())
-                .Any(p => p.Name.Namespace == ns && p.Name.LocalName.Equals("IsTestProject", StringComparison.OrdinalIgnoreCase)
+        var test = root.Sdk?.Split(';', StringSplitOptions.TrimEntries)
+                .Any(value => SdkReference.TryParse(value, out var sdk) && TestSdk(sdk.Name)) == true
+            || root.Children.OfType<ProjectSdkElement>().Any(s => Unconditional(s) && TestSdk(s.Name))
+            || root.PropertyGroups.Where(Unconditional)
+                .SelectMany(g => g.Properties)
+                .Any(p => p.Name.Equals("IsTestProject", StringComparison.OrdinalIgnoreCase)
                     && Unconditional(p) && p.Value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase));
         return Project(Path.GetFileNameWithoutExtension(path.Name), test);
     }

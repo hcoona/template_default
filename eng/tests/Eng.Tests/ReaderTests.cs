@@ -68,10 +68,14 @@ public class ReaderTests
     [TestMethod]
     [DataRow("Orders.Core.csproj", "<Project />", "Orders.Core", false)]
     [DataRow("T.csproj", "<Project Sdk='MSTest.Sdk/4.5.3' />", "T", true)]
+    [DataRow("T.csproj", "<Project Sdk='Microsoft.NET.Sdk; MSTest.Sdk/4.5.3' />", "T", true)]
+    [DataRow("T.csproj", "<Project><Sdk Name='MSTest.Sdk' Version='4.5.3' /></Project>", "T", true)]
+    [DataRow("T.csproj", "<Project><Sdk Name='MSTest.Sdk' Condition='false' /></Project>", "T", false)]
+    [DataRow("T.csproj", "<Project><Import Project='missing.props' /></Project>", "T", false)]
+    [DataRow("T.csproj", "<Project><PropertyGroup><IsTestProject>$(Flag)</IsTestProject></PropertyGroup></Project>", "T", false)]
     [DataRow("T.csproj", "<Project><PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup></Project>", "T", true)]
     [DataRow("T.csproj", "<Project><PropertyGroup><IsTestproject>true</IsTestproject></PropertyGroup></Project>", "T", true)]
     [DataRow("T.csproj", "<Project><PropertyGroup><istestproject Condition='false'>true</istestproject></PropertyGroup></Project>", "T", false)]
-    [DataRow("T.csproj", "<Project><PropertyGroup><IsTestProject xmlns='other'>true</IsTestProject></PropertyGroup></Project>", "T", false)]
     [DataRow("T.csproj", "<Project><PropertyGroup Condition='x'><IsTestProject>true</IsTestProject></PropertyGroup></Project>", "T", false)]
     [DataRow("pyproject.toml", "[project]\nname='Order_._Parser'\n[tool.uv]\npackage=false", "order-parser", false)]
     [DataRow("package.json", """{"name":"@team/app","private":true}""", "@team/app", false)]
@@ -90,6 +94,18 @@ public class ReaderTests
         Assert.AreEqual(FileRole.Project, result.Role);
         Assert.AreEqual(expected, result.Name);
         Assert.AreEqual(test, result.IsTest);
+    }
+
+    [TestMethod]
+    [DataRow("<Project><NotAProject /></Project>")]
+    [DataRow("<Project><PropertyGroup><IsTestProject xmlns='other'>true</IsTestProject></PropertyGroup></Project>")]
+    public void RejectInvalidMsBuildStructure(string xml)
+    {
+        var result = ProjectInspector.Inspect(new("T.csproj"), Encoding.UTF8.GetBytes(xml));
+        Assert.AreEqual(FileRole.Unresolved, result.Role);
+        Assert.AreEqual("invalid-declaration", result.Error?.Code);
+        Assert.IsNull(result.Name);
+        Assert.IsFalse(result.IsTest);
     }
 
     [TestMethod]

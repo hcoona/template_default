@@ -292,6 +292,8 @@ runs and that the checkout remains unchanged.
 | A standalone `<Project />` in `Orders.csproj` with no solution or project reference | Project. |
 | Put the same bytes at `Orders/tests/fixtures/Orders.csproj`. Embed the file as a resource, then add a project reference to it. | Project in all three cases. Check registration independently of the sibling test project. |
 | A `.csproj` with an invalid root or unreadable contents | Unresolved. Distinguish invalid contents from a failed read. |
+| A well-formed XML document with an invalid MSBuild child or an `IsTestProject` property in a foreign namespace | Report `invalid-declaration`. The document supplies neither an ID nor a test declaration. |
+| An otherwise valid project importing a missing file or referencing an unavailable SDK | Inspect the local declarations without loading the import or resolving the SDK. A conditional declaration alone supplies no positive test evidence. |
 | A `pyproject.toml` containing only `[tool.ruff]` | Configuration. |
 | A named Python application run from source with `tool.uv.package = false` | Project. The installation setting alone cannot exempt the application. |
 | Copy the [shared environment](../../../pyproject.toml) into `Tools/` in an empty checkout. Add `sample.py` and a `[project.scripts]` entry for `sample:main`. | The unchanged name and development groups cannot exempt the application. Register `Tools` with `primaryProject = "pyproject.toml"`. |

@@ -18,7 +18,8 @@ are relative to `eng/`.
 | [`src/eng.csproj`](../../src/eng.csproj) | Primary project of component `eng`. Build a `net11.0` executable with `Microsoft.NET.Sdk`. Set `PackAsTool` to true and `ToolCommandName` to `eng`. |
 | [`tests/Eng.Tests/Eng.Tests.csproj`](../../tests/Eng.Tests/Eng.Tests.csproj) | Additional project. Reference the application, grant the test assembly access to internals and set `IsTestProject` to true. Use the [MSTest](../../../docs/02-architecture/adr/0006-select-the-initial-ecosystem-toolchains.md#decision) package with `OutputType=Exe` and `EnableMSTestRunner=true`. Exclude the suite from packing. |
 
-The application needs two parser packages. Use [Tomlyn](https://www.nuget.org/packages/Tomlyn)
+Read C# project declarations with [Microsoft.Build](https://www.nuget.org/packages/Microsoft.Build)
+`18.*`. For TOML and YAML use [Tomlyn](https://www.nuget.org/packages/Tomlyn)
 `2.*` and [YamlDotNet](https://www.nuget.org/packages/YamlDotNet) `18.*`.
 Keep [MSTest](https://www.nuget.org/packages/MSTest) `4.*` in the test project.
 Commit each project's `packages.lock.json` and use
@@ -107,9 +108,15 @@ YAML mappings and sequences. Check for a single document and validate
 the fields consumed. A recorded directory supplies no file digest.
 
 Apply the [project criteria](../03-requirements/first-version.md#project-declarations)
-to candidate files. Read MSBuild XML with DTD processing prohibited and
-external resolution disabled. Inspect literal declarations without invoking
-MSBuild. Read Node.js metadata with `System.Text.Json`. Validate TOML with
+to candidate files. Pass an in-memory XML reader with DTD processing
+prohibited and external resolution disabled to
+[`ProjectRootElement.Create`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.build.construction.projectrootelement.create).
+Read direct SDK declarations and unconditional properties from the
+construction model. Parse SDK references with
+[`SdkReference.TryParse`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.build.framework.sdkreference.tryparse).
+Do not evaluate the project, load imports or resolve SDKs.
+
+Read Node.js metadata with `System.Text.Json`. Validate TOML with
 `SyntaxParser.ParseStrict(text, validate: true)` before reading the same
 text into a `TomlTable`. Keep invalid, unsupported and unreadable inputs
 distinct for diagnostics.

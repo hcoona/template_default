@@ -12,6 +12,7 @@
         <Description>Resolve ownership and verify the repository catalog.</Description>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="Microsoft.Build" Version="18.*" />
         <PackageReference Include="Tomlyn" Version="2.*" />
         <PackageReference Include="YamlDotNet" Version="18.*" />
         <InternalsVisibleTo Include="Eng.Tests" />
