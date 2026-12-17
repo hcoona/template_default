@@ -63,12 +63,13 @@ def copy_destination(args: list[str]) -> str:
     for arg in options:
         if arg == "--":
             break
-        if arg in {"-t", "--target-directory"}:
+        if arg == "--target-directory":
             return required(next(options, None))
         if arg.startswith("--target-directory="):
             return required(arg.partition("=")[2])
-        if arg.startswith("-t"):
-            return required(arg[2:])
+        # Short flags without values can precede -t, as in cp -at or install -Dt.
+        if target := re.fullmatch(r"-[abCcDdFfHiLlNnPpRrsTuvx]*t(.*)", arg):
+            return required(target[1] or next(options, None))
     return required(args[-1] if args else None)
 
 
@@ -127,12 +128,15 @@ class ShellInput(io.StringIO):
 
 def shell_violation(root: Path, cwd: Path, command: str) -> bool:
     """Recognize literal operands only. Never evaluate or run a command."""
-    lexer = shlex.shlex(ShellInput(command), posix=True, punctuation_chars=";&|>\n")
+    lexer = shlex.shlex(ShellInput(command), posix=True, punctuation_chars=";&|<>\n")
     lexer.whitespace_split = True
     lexer.whitespace = " \t\r"
     words: list[str] = []
     for word in lexer:
-        if word in {">", ">>", ">|", "&>", "&>>"}:
+        if word in {"<", "<<", "<<<"}:
+            # Input redirection supplies data, not another output operand.
+            required(next(lexer, None))
+        elif word in {">", ">>", ">|", "&>", "&>>", "<>"}:
             if protected(root, cwd / required(next(lexer, None))):
                 return True
         elif word and all(c in ";&|\n" for c in word):
