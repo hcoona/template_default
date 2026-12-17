@@ -102,6 +102,18 @@ def test_aliases(tmp_path: Path) -> None:
     [
         f"echo text >>'{NOTE}'",
         f"printf x > 工程/{NOTE}",
+        f'printf "%s" "$value" > {NOTE}',
+        f"cat <<'END' > {NOTE}\nexample\nEND\n",
+        f"echo ok >& {NOTE}",
+        f"mode=fast touch {NOTE}",
+        f'if test -d dirs; then printf "%s" example > {NOTE}; fi',
+        f"for i in a b; do touch {NOTE}; done",
+        f'echo "$(printf ok > {NOTE})"',
+        f'cp "$source" {NOTE}',
+        "printf ok > 'Team docs'/docs/00-\"human\"-input/input.md",
+        r"touch My\ Project/docs/00-hum\an-input/note.md",
+        "(cd docs && echo ok > 00-human-input/input.md)",
+        "cd docs && { echo ok; } | tee 00-human-input/input.md",
         f"printf '# heading' > {NOTE}",
         "cd docs/00-human-input # enter docs\necho x > input.md",
         "cd docs && echo text > 00-human-input/note.md",
@@ -152,6 +164,13 @@ def test_shell_writes(tmp_path: Path, command: str) -> None:
     "command",
     [
         f"cat {NOTE}",
+        f"cat <<'END' > guide.md\nrm {NOTE}\nEND\n",
+        f"printf '%s' 'rm {NOTE}' > guide.md",
+        f"test value \\> {NOTE}",
+        f'cp {NOTE} "$destination"',
+        'touch "$destination"',
+        "(cd docs/00-human-input && cat note.md)\ntouch guide.md",
+        "cd docs/00-human-input | tee guide.md",
         f"cp {NOTE} copy.md",
         f"cp -t archive {NOTE}",
         f"tee<{NOTE} archive.md",
@@ -201,6 +220,37 @@ def test_quoted_punctuation_is_data(tmp_path: Path) -> None:
                     ), command
 
 
+def test_shell_syntax_is_never_executed(tmp_path: Path) -> None:
+    marker = tmp_path / "executed"
+    command = f"""printf "%s" "$(touch '{marker}')" > {NOTE}"""
+    assert protect_inputs.shell_violation(tmp_path, tmp_path, command)
+    assert not marker.exists()
+
+
+def test_missing_shell_parser(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+    event = {"cwd": str(tmp_path), "toolName": "bash", "toolArgs": {"command": "pwd"}}
+    result = protect_inputs.check(tmp_path, event)
+    assert result and result["permissionDecision"] == "deny"
+    assert "mise install --locked" in result["permissionDecisionReason"]
+    event.update(toolName="edit", toolArgs={"path": "guide.md"})
+    assert protect_inputs.check(tmp_path, event) is None
+    event.update(toolArgs={"path": NOTE})
+    result = protect_inputs.check(tmp_path, event)
+    assert result and result["permissionDecision"] == "deny"
+
+
+def test_invalid_shell_syntax(tmp_path: Path) -> None:
+    event = {
+        "cwd": str(tmp_path),
+        "toolName": "bash",
+        "toolArgs": {"command": "echo >"},
+    }
+    result = protect_inputs.check(tmp_path, event)
+    assert result and result["permissionDecision"] == "deny"
+    assert "Cannot determine write targets" in result["permissionDecisionReason"]
+
+
 def test_preserve_selection_and_reject_overwrite(git_worktree: Path) -> None:
     source = git_worktree / NOTE
     source.parent.mkdir(parents=True)
@@ -226,11 +276,16 @@ def test_preserve_selection_and_reject_overwrite(git_worktree: Path) -> None:
 
 def test_hook_from_subdirectory() -> None:
     cwd = ROOT / "docs"
-    for tool in ("edit", "view"):
+    for tool, args, denied in (
+        ("edit", {"path": "00-human-input/note.md"}, True),
+        ("view", {"path": "00-human-input/note.md"}, False),
+        ("bash", {"command": "echo note > 00-human-input/note.md"}, True),
+        ("bash", {"command": 'cp 00-human-input/note.md "$destination"'}, False),
+    ):
         event = {
             "cwd": str(cwd),
             "toolName": tool,
-            "toolArgs": {"path": "00-human-input/note.md"},
+            "toolArgs": args,
         }
         result = subprocess.run(
             ["mise", "run", "--quiet", "--raw", "protect-inputs"],
@@ -240,7 +295,7 @@ def test_hook_from_subdirectory() -> None:
             text=True,
             check=True,
         )
-        if tool == "edit":
+        if denied:
             assert json.loads(result.stdout)["permissionDecision"] == "deny"
         else:
             assert result.stdout == ""

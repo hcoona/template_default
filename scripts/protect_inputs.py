@@ -3,7 +3,7 @@
 import json
 import os
 import re
-import shlex
+import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -57,22 +57,24 @@ def unsafe_rename(root: Path, source: Path, target: Path) -> bool:
     )
 
 
-def copy_destination(args: list[str]) -> str:
+def copy_destination(args: list[str | None]) -> str | None:
     options = iter(args)
     for arg in options:
+        if arg is None:
+            continue
         if arg == "--":
             break
         if arg == "--target-directory":
-            return required(next(options, None))
+            return next(options, None)
         if arg.startswith("--target-directory="):
             return required(arg.partition("=")[2])
         # Short flags without values can precede -t, as in cp -at or install -Dt.
         if target := re.fullmatch(r"-[abCcDdFfHiLlNnPpRrsTuvx]*t(.*)", arg):
-            return required(target[1] or next(options, None))
-    return required(args[-1] if args else None)
+            return target[1] or next(options, None)
+    return args[-1] if args else None
 
 
-def sed_targets(args: list[str]) -> list[str]:
+def sed_targets(args: list[str | None]) -> list[str | None]:
     """An expression or a script file can replace the first positional script."""
     options = iter(args)
     positional = []
@@ -81,8 +83,10 @@ def sed_targets(args: list[str]) -> list[str]:
         if arg == "--":
             positional.extend(options)
             break
-        if arg in {"-e", "--expression", "-f", "--file"}:
-            required(next(options, None))
+        if arg is None:
+            positional.append(None)
+        elif arg in {"-e", "--expression", "-f", "--file"}:
+            next(options, None)
             explicit_script = True
         elif arg.startswith(("-e", "-f", "--expression=", "--file=")):
             explicit_script = True
@@ -91,18 +95,19 @@ def sed_targets(args: list[str]) -> list[str]:
     return positional if explicit_script else positional[1:]
 
 
-def writes_input(root: Path, cwd: Path, words: list[str]) -> bool:
+def writes_input(root: Path, cwd: Path, words: list[str | None]) -> bool:
     if not words:
         return False
     git_move = words[:2] == ["git", "mv"]
     if git_move or words[:2] == ["git", "rm"]:
         words = words[1:]
-    tool = Path(words[0]).name
+    tool = Path(words[0] or "").name
     args = words[1:]
     if tool in {"cp", "install"}:
-        return protected(root, cwd / copy_destination(args))
-    if tool == "sed" and any(w.startswith(("-i", "--in-place")) for w in args):
-        return any(protected(root, cwd / target) for target in sed_targets(args))
+        target = copy_destination(args)
+        return target is not None and protected(root, cwd / target)
+    if tool == "sed" and any(w and w.startswith(("-i", "--in-place")) for w in args):
+        return any(protected(root, cwd / path) for path in sed_targets(args) if path)
     paths = [cwd / w for w in args if w and not w.startswith("-")]
     if git_move and len(paths) == 2:
         return unsafe_rename(root, *paths)
@@ -115,52 +120,86 @@ def writes_input(root: Path, cwd: Path, words: list[str]) -> bool:
     return any(protected(root, path) for path in paths)
 
 
-# Keep quotes until operators and operands have distinct roles. In
-# tee <<< '|' file the quoted pipe is input data, not a command separator.
-SHELL_TOKEN = re.compile(
-    r"""(?P<skip>[ \t\r]+|#[^\n]*)"""
-    r"""|[;&|<>\n]+"""
-    r"""|(?:[^ \t\r\n;&|<>'"\\]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")+""",
-    re.DOTALL,
-)
-
-
-def shell_tokens(command: str) -> Iterator[str]:
-    start = 0
-    while start < len(command):
-        token = SHELL_TOKEN.match(command, start)
-        if token is None:
-            raise ValueError("Incomplete shell token")
-        if token.lastgroup != "skip":
-            yield token[0]
-        start = token.end()
-
-
-def literal(token: str) -> str:
-    (value,) = shlex.split(token)
-    return value
+def literal(word: dict[str, Any]) -> str | None:
+    """Read one shfmt word. Keep an unknown argument in its original position."""
+    chunks = []
+    for part in word.get("Parts", []):
+        if part.get("Dollar"):
+            return None
+        match part["Type"]:
+            case "Lit":
+                # shfmt retains backslashes in literal fragments.
+                escapes = (
+                    r'\\([$`"\\])' if word.get("Type") == "DblQuoted" else r"\\(.)"
+                )
+                chunks.append(re.sub(escapes, r"\1", part["Value"]))
+            case "SglQuoted":
+                chunks.append(part["Value"])
+            case "DblQuoted":
+                value = literal(part)
+                if value is None:
+                    return None
+                chunks.append(value)
+            case _:
+                return None
+    return "".join(chunks)
 
 
 def shell_violation(root: Path, cwd: Path, command: str) -> bool:
-    """Recognize literal operands only. Never evaluate or run a command."""
-    lexer = shell_tokens(command)
-    words: list[str] = []
-    for word in lexer:
-        if word in {"<", "<<", "<<<", ">", ">>", ">|", "&>", "&>>", "<>"}:
-            target = literal(required(next(lexer, None)))
-            if word not in {"<", "<<", "<<<"} and protected(
-                root, cwd / required(target)
-            ):
-                return True
-        elif word and all(c in ";&|\n" for c in word):
+    """Parse command text as data. Never run the command or evaluate expansions."""
+    parsed = subprocess.run(
+        ["shfmt", "--language-dialect", "bash", "--to-json"],
+        input=command.encode(),
+        capture_output=True,
+        timeout=2,
+        check=True,
+    )
+    tree = json.loads(parsed.stdout)
+    if tree.get("Type") != "File":
+        raise ValueError("Expected a shfmt syntax tree")
+    return checked_directory(root, cwd, tree) is None
+
+
+def checked_directory(root: Path, cwd: Path, node: Any) -> Path | None:
+    """Return the directory after literal cd, or None for a blocked write."""
+    if isinstance(node, list):
+        for child in node:
+            location = checked_directory(root, cwd, child)
+            if location is None:
+                return None
+            cwd = location
+        return cwd
+    if not isinstance(node, dict):
+        return cwd
+
+    for redirect in node.get("Redirs", []):
+        if redirect["Op"] in {">", ">>", ">|", ">&", "&>", "&>>", "<>"}:
+            target = literal(redirect["Word"])
+            if target and protected(root, cwd / target):
+                return None
+
+    match node.get("Type"):
+        case "File" | "Block":
+            return checked_directory(root, cwd, node.get("Stmts", []))
+        case "BinaryCmd" if node["Op"] == "&&":
+            return checked_directory(root, cwd, [node["X"], node["Y"]])
+        case "CallExpr":
+            words = [literal(arg) for arg in node.get("Args", [])]
             if writes_input(root, cwd, words):
-                return True
-            if len(words) == 2 and words[0] == "cd":
-                cwd /= words[1]
-            words = []
-        else:
-            words.append(literal(word))
-    return writes_input(root, cwd, words)
+                return None
+            if len(words) == 2 and words[0] == "cd" and words[1]:
+                return cwd / words[1]
+
+    # Inspect nested statements without propagating directory changes out
+    # of pipelines, subshells, substitutions or conditional branches.
+    result = cwd
+    for key, child in node.items():
+        location = checked_directory(root, cwd, child)
+        if location is None:
+            return None
+        if key == "Cmd" and not node.get("Background"):
+            result = location
+    return result
 
 
 def required(value: object) -> str:
@@ -202,7 +241,10 @@ def check(root: Path, event: dict[str, Any]) -> dict[str, Any] | None:
             if not cwd.is_absolute() or not isinstance(args, dict):
                 raise ValueError("Missing tool arguments or working directory")
             blocked = violation(root, cwd, name, args)
-        except OSError, ValueError:
+        except FileNotFoundError:
+            blocked = True
+            reason = "Install the repository tools with mise install --locked."
+        except OSError, ValueError, subprocess.SubprocessError, RecursionError:
             blocked = True
             reason = (
                 "Cannot determine write targets. Use a direct tool with explicit paths."

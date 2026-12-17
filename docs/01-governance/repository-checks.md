@@ -51,12 +51,18 @@ blocks the whole patch. Put suggested wording in a derived document.
 For a [pure move](../03-requirements/original-inputs.md#input-005),
 use `git mv -- old-path new-path` with an unoccupied protected destination.
 
-For shell calls, the hook recognizes common literal writes such as
-`>`, `>>`, `tee`, `sed -i` and `rm`. It cannot reliably predict
-variable expansion, arbitrary programs, PowerShell, hard links or
-temporary writes inside another tool. The [read-only rule](document-governance.md#original-input)
-also applies when no hook runs. Reviewers assess the submitted change.
-They do not investigate which tool wrote a file.
+For shell calls, the hook passes the command to [shfmt](https://github.com/mvdan/sh/blob/v3.15.0/README.md#shfmt)
+as data and reads its Bash syntax tree. It checks literal redirection
+targets and common write operands such as those of `tee`, `sed -i` and
+`rm`. For example, `tee <<< '|' file` writes to `file`. The quoted pipe
+is input. If the parser fails, use a direct tool with explicit paths.
+Run `mise install --locked` if the parser is missing.
+
+The hook cannot reliably predict expansions, control flow, arbitrary
+programs, PowerShell, hard links or temporary writes inside another tool.
+The [read-only rule](document-governance.md#original-input) also applies
+to dynamic paths and when no hook runs. Reviewers assess the submitted
+change. They do not investigate which tool wrote a file.
 
 ## Reviewing changes to checks
 
