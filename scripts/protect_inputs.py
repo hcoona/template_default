@@ -1,6 +1,5 @@
 """Best-effort checks for writes exposed by local agent tools (INPUT-001)."""
 
-import io
 import json
 import os
 import re
@@ -116,31 +115,42 @@ def writes_input(root: Path, cwd: Path, words: list[str]) -> bool:
     return any(protected(root, path) for path in paths)
 
 
-class ShellInput(io.StringIO):
-    def readline(self, size: int = -1, /) -> str:
-        # shlex skips a comment with readline(). Keep the newline for its
-        # character reader so the next command starts with fresh operands.
-        line = super().readline(size)
-        if line.endswith("\n"):
-            self.seek(self.tell() - 1)
-        return line
+# Keep quotes until operators and operands have distinct roles. In
+# tee <<< '|' file the quoted pipe is input data, not a command separator.
+SHELL_TOKEN = re.compile(
+    r"""(?P<skip>[ \t\r]+|#[^\n]*)"""
+    r"""|[;&|<>\n]+"""
+    r"""|(?:[^ \t\r\n;&|<>'"\\]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")+""",
+    re.DOTALL,
+)
+
+
+def shell_tokens(command: str) -> Iterator[str]:
+    start = 0
+    while start < len(command):
+        token = SHELL_TOKEN.match(command, start)
+        if token is None:
+            raise ValueError("Incomplete shell token")
+        if token.lastgroup != "skip":
+            yield token[0]
+        start = token.end()
+
+
+def literal(token: str) -> str:
+    (value,) = shlex.split(token)
+    return value
 
 
 def shell_violation(root: Path, cwd: Path, command: str) -> bool:
     """Recognize literal operands only. Never evaluate or run a command."""
-    lexer = shlex.shlex(ShellInput(command), posix=True, punctuation_chars=";&|<>\n")
-    lexer.whitespace_split = True
-    lexer.whitespace = " \t\r"
+    lexer = shell_tokens(command)
     words: list[str] = []
     for word in lexer:
         if word in {"<", "<<", "<<<", ">", ">>", ">|", "&>", "&>>", "<>"}:
-            target = required(next(lexer, None))
-            if all(c in lexer.punctuation_chars for c in target):
-                # shlex drops quotes. In grep '<' > file the first token
-                # is a literal argument. Keep the following operator visible.
-                words.append(word)
-                lexer.push_token(target)
-            elif word not in {"<", "<<", "<<<"} and protected(root, cwd / target):
+            target = literal(required(next(lexer, None)))
+            if word not in {"<", "<<", "<<<"} and protected(
+                root, cwd / required(target)
+            ):
                 return True
         elif word and all(c in ";&|\n" for c in word):
             if writes_input(root, cwd, words):
@@ -149,7 +159,7 @@ def shell_violation(root: Path, cwd: Path, command: str) -> bool:
                 cwd /= words[1]
             words = []
         else:
-            words.append(word)
+            words.append(literal(word))
     return writes_input(root, cwd, words)
 
 

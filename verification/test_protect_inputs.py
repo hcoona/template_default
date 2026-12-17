@@ -108,6 +108,10 @@ def test_aliases(tmp_path: Path) -> None:
         f"printf text | tee -a '{NOTE}'",
         f"tee<README.md {NOTE}",
         f"tee<<<hello {NOTE}",
+        f"tee <<< '|' {NOTE}",
+        f"tee <<< '<' {NOTE}",
+        f"tee '<' {NOTE}",
+        f"printf x > Team#1/{NOTE}",
         f"cat README.md<index.txt >{NOTE}",
         f"cat README.md | grep '<' > {NOTE}",
         f"printf '<<' | tee {NOTE}",
@@ -153,6 +157,9 @@ def test_shell_writes(tmp_path: Path, command: str) -> None:
         f"tee<{NOTE} archive.md",
         "grep '<' README.md > derived.md",
         "printf '<<' | tee derived.md",
+        "tee -a docs/derived.md <<< '<'",
+        "echo '>'",
+        "echo '|'",
         f"cp -at archive {NOTE}",
         f"sed -i -f {NOTE} derived.md",
         f"sed -i 's|{NOTE}|derived.md|' guide.md",
@@ -173,6 +180,25 @@ def test_shell_controls(tmp_path: Path, command: str) -> None:
     (tmp_path / "Shop/Orders" / NOTE).parent.mkdir(parents=True)
     event = {"cwd": str(tmp_path), "toolName": "bash", "toolArgs": {"command": command}}
     assert protect_inputs.check(tmp_path, event) is None
+
+
+def test_quoted_punctuation_is_data(tmp_path: Path) -> None:
+    for literal in ("|", "&&", ";", "<", "<<", "<<<", ">", ">>", "#"):
+        for operand in (
+            f"'{literal}'",
+            f'"{literal}"',
+            "".join("\\" + c for c in literal),
+        ):
+            for path, blocked in [(NOTE, True), ("docs/guide.md", False)]:
+                for command in (
+                    f"tee <<< {operand} {path}",
+                    f"printf {operand} | tee {path}",
+                    f"echo {operand} > {path}",
+                ):
+                    assert (
+                        protect_inputs.shell_violation(tmp_path, tmp_path, command)
+                        is blocked
+                    ), command
 
 
 def test_preserve_selection_and_reject_overwrite(git_worktree: Path) -> None:
