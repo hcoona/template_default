@@ -45,3 +45,20 @@ that the reported observations are accurate.
 | The same attempt reports both success and failure | Preserve the failure and flag the conflict. Delivery order cannot resolve it. |
 | Keep the pass but lose the reference to the conflicting failure | Report a gap. The failure can no longer be verified. |
 | A faulty model passes or violates a different invariant | The counterexample test fails. A successful ordinary model check cannot compensate. |
+
+## GitHub integration
+
+Use the [single-job design](../05-design/ci.md) on a disposable PR.
+These cases require observations on the host in addition to local tests.
+
+1. Start with A and B. Confirm the log identifies both commits, the
+   event's merge revision and the run attempt. Make A invalid. Check
+   that B and all independent suites still run and the job fails.
+2. Rerun the job. Confirm the run ID stays fixed, the attempt changes
+   and all checks start again. Cancel during a suite. Check that the
+   previous attempt cannot establish a current pass.
+3. Advance the base without updating B. Compare the old run and a rerun
+   with the current merge. Trigger a new PR event and verify the new
+   run uses the current parents and merge. A missing run leaves a gap.
+4. Repeat with an unprivileged fork. Verify the job uses the merge
+   revision, read-only permissions and no retained checkout credential.

@@ -50,3 +50,5 @@ these steps with a single assessment at the time of use. It assumes an
 authoritative end to collection and a way to bind a result to its
 request. The host integration must demonstrate both. The model makes
 no claim about when a remote worker will respond or who may merge.
+The [GitHub implementation design](../05-design/ci.md) maps one
+assessment to a pull request run and describes what to check at review.
