@@ -1,5 +1,6 @@
 """Best-effort checks for writes exposed by local agent tools (INPUT-001)."""
 
+import io
 import json
 import os
 import re
@@ -57,6 +58,39 @@ def unsafe_rename(root: Path, source: Path, target: Path) -> bool:
     )
 
 
+def copy_destination(args: list[str]) -> str:
+    options = iter(args)
+    for arg in options:
+        if arg == "--":
+            break
+        if arg in {"-t", "--target-directory"}:
+            return required(next(options, None))
+        if arg.startswith("--target-directory="):
+            return required(arg.partition("=")[2])
+        if arg.startswith("-t"):
+            return required(arg[2:])
+    return required(args[-1] if args else None)
+
+
+def sed_targets(args: list[str]) -> list[str]:
+    """An expression or a script file can replace the first positional script."""
+    options = iter(args)
+    positional = []
+    explicit_script = False
+    for arg in options:
+        if arg == "--":
+            positional.extend(options)
+            break
+        if arg in {"-e", "--expression", "-f", "--file"}:
+            required(next(options, None))
+            explicit_script = True
+        elif arg.startswith(("-e", "-f", "--expression=", "--file=")):
+            explicit_script = True
+        elif not arg.startswith("-"):
+            positional.append(arg)
+    return positional if explicit_script else positional[1:]
+
+
 def writes_input(root: Path, cwd: Path, words: list[str]) -> bool:
     if not words:
         return False
@@ -64,25 +98,37 @@ def writes_input(root: Path, cwd: Path, words: list[str]) -> bool:
     if git_move or words[:2] == ["git", "rm"]:
         words = words[1:]
     tool = Path(words[0]).name
-    paths = [cwd / w for w in words[1:] if w and not w.startswith("-")]
+    args = words[1:]
+    if tool in {"cp", "install"}:
+        return protected(root, cwd / copy_destination(args))
+    if tool == "sed" and any(w.startswith(("-i", "--in-place")) for w in args):
+        return any(protected(root, cwd / target) for target in sed_targets(args))
+    paths = [cwd / w for w in args if w and not w.startswith("-")]
     if git_move and len(paths) == 2:
         return unsafe_rename(root, *paths)
     if tool in {"rm", "mv"}:
         return any(
             protected(root, path) or any(originals_below(root, path)) for path in paths
         )
-    if tool == "sed" and any(w.startswith(("-i", "--in-place")) for w in words[1:]):
-        paths = paths[1:]
-    elif tool in {"cp", "install"}:
-        paths = paths[-1:]
-    elif tool not in {"tee", "unlink", "touch", "rmdir"}:
+    if tool not in {"tee", "unlink", "touch", "rmdir"}:
         return False
     return any(protected(root, path) for path in paths)
 
 
+class ShellInput(io.StringIO):
+    def readline(self, size: int = -1, /) -> str:
+        # shlex skips a comment with readline(). Keep the newline for its
+        # character reader so the next command starts with fresh operands.
+        line = super().readline(size)
+        if line.endswith("\n"):
+            self.seek(self.tell() - 1)
+        return line
+
+
 def shell_violation(root: Path, cwd: Path, command: str) -> bool:
     """Recognize literal operands only. Never evaluate or run a command."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|>\n")
+    lexer = shlex.shlex(ShellInput(command), posix=True, punctuation_chars=";&|>\n")
+    lexer.whitespace_split = True
     lexer.whitespace = " \t\r"
     words: list[str] = []
     for word in lexer:
