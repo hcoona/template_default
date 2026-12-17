@@ -246,6 +246,35 @@ public class ProtocolTests
     }
 
     [TestMethod]
+    public async Task WorkspaceSelectionRequiresMatchingDeploymentEvidence()
+    {
+        const string settings = "Tools/pnpm-workspace.yaml";
+        const string package = "Tools/package.json";
+        var ws = new Workspace();
+        ws.Add(package, """{"name":"lab","private":true}""");
+        ws.Add(settings, "packages: ['members/*']");
+        foreach (var digest in new[] { null, "packages: []" })
+        {
+            ws.Add("apm.lock.yaml", "deployments:\n" + Record(settings, digest));
+            Assert.AreEqual("unresolved-evidence", (await ws.Run(settings)).Diagnostics.Single().Code);
+            foreach (var query in new string?[] { package, null })
+            {
+                var result = await ws.Run(query);
+                var error = result.Diagnostics.Single();
+                Assert.AreEqual("incomplete", result.Status);
+                Assert.AreEqual("unresolved-evidence", error.Code);
+                Assert.AreEqual(package, error.Path);
+                Assert.AreEqual(settings, error.RelatedPaths?.Single());
+                Assert.IsNull(result.Context);
+            }
+        }
+
+        ws.Add("apm.lock.yaml", "deployments:\n" + Record(settings, "packages: ['members/*']"));
+        Assert.AreEqual("configuration", (await ws.Run(package)).Context?.Role);
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+    }
+
+    [TestMethod]
     [DataRow("hooks/check.json")]
     [DataRow(".apm/hooks/check.json")]
     [DataRow("check.agent.md")]

@@ -120,7 +120,13 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
             throw new IOException(file.Error?.Message ?? "Expected a file.");
         }
 
-        return paths.Read(file);
+        var bytes = paths.Read(file);
+        if (Lock.Match(file.Path, bytes)?.Error is { } mismatch)
+        {
+            throw new InvalidDataException(mismatch.Message);
+        }
+
+        return bytes;
     }
 
     // An incorrectly cased registration can still refer to the queried

@@ -336,6 +336,7 @@ and reset the checkout between cases.
 | Repeat with a deployment under a registered component. Add a byte-identical `SKILL.md` beside the deployed directory at an unrecorded path. | The matched file has no source owner. The unrecorded file follows its enclosing component. |
 | Put a byte-identical bundle at a second tracked path inside the deployment directory | Inspect the new manifest independently. Report the missing registration for an authored bundle even when [APM audit passes](../../verification/native-discovery.md#apm). |
 | Track a deployed manifest and change its contents without updating the lock | Both commands report `incomplete` with `unresolved-evidence` at that path. The lookup withholds the owner. Adding a registration cannot resolve it. |
+| Change a deployed `pnpm-workspace.yaml` to select members beside a private package | Verify the package and query both files. Report the digest mismatch in each case. The changed settings cannot exempt the package from registration. |
 | For an in-scope file with a deployment record, try an unavailable lock digest, a failed file read and both together | Each case is unresolved. Neither command can identify a copy, even when both digests are unavailable. |
 | Leave the source registered and remove the ignored deployment | Catalog verification still passes. A checkout needs no local installation to establish its authored projects. |
 
