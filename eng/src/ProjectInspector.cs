@@ -90,8 +90,9 @@ internal static partial class ProjectInspector
         var test = TestSdk((string?)root.Attribute("Sdk"))
             || root.Elements(ns + "Sdk").Any(s => Unconditional(s) && TestSdk((string?)s.Attribute("Name")))
             || root.Elements(ns + "PropertyGroup").Where(Unconditional)
-                .SelectMany(g => g.Elements(ns + "IsTestProject"))
-                .Any(p => Unconditional(p) && p.Value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase));
+                .SelectMany(g => g.Elements())
+                .Any(p => p.Name.Namespace == ns && p.Name.LocalName.Equals("IsTestProject", StringComparison.OrdinalIgnoreCase)
+                    && Unconditional(p) && p.Value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase));
         return Project(Path.GetFileNameWithoutExtension(path.Name), test);
     }
 

@@ -215,6 +215,7 @@ checkout unchanged, including any files a runner would create.
 | Put a copy of `test_example.py` under `Orders/tests/fixtures/tests/` | No second root. The outer suite keeps its owner. A project file alongside the copy still needs independent discovery. |
 | Put `data.json` under `Orders/Extra/tests/`. Add `test_headers.py` containing only constants, then `price.spec.ts` and a pytest search path. | All three files belong to `Orders`. The extra directory never becomes its local test root. No change to verification. |
 | Register `Orders/Extra/tests/Support.csproj` as an additional project. Switch from a helper to an explicit `MSTest.Sdk` project. | The helper passes. The explicit test project fails placement and its direct lookup fails. Sibling data keeps its owner. Move the project to `Orders/tests/Support/` and update its registration to pass. |
+| Set an unconditional `IsTestproject` property to `true` in the same misplaced helper | Both commands report the same placement error as for `IsTestProject`. A conditional property alone does not establish placement. |
 | Remove the `Rules` primary file while keeping its registration and tests | Report the invalid child. Its suite is still at a recognized boundary. Do not report a second orphan or fall back to the parent. |
 | Give a test module an observable import side effect | Discovery causes no side effect. Compare the [collection experiment](../../verification/native-discovery.md#test-collection) in a separate checkout. |
 
