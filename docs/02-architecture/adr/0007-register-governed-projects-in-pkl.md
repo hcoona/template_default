@@ -2,10 +2,13 @@
 
 ## Status
 
-Accepted
+Superseded
+
+[ADR-0009](0009-distinguish-groups-components-and-projects.md) replaced the catalog
+vocabulary and fields on 2026-12-16. The original decision follows.
 
 The maintainer approved the catalog, owner-local tests and native
-identities in the [2026-12-15 layout review](../../03-requirements/project-groups.md#intent-and-constraints).
+identities in the [2026-12-15 layout review](../../03-requirements/groups.md#intent-and-constraints).
 The CLI and generated policy checks are separate implementation work.
 
 ## Scope
@@ -27,13 +30,13 @@ raises the option of maintaining metadata independently of paths.
 
 ### Prior decisions and constraints
 
-[GROUP-005](../../03-requirements/project-groups.md#group-005) requires
+[GROUP-005](../../03-requirements/groups.md#group-005) requires
 a reviewer to distinguish independent projects from helpers and to select
 policy per supported use.
 
 ### Agent proposals and research
 
-The agent proposed a typed catalog for the [sample projects](../../../verification/project-catalog/README.md).
+The agent proposed a typed catalog for the [sample projects](../../../verification/catalog/README.md).
 [Pkl type constraints](https://pkl-lang.org/main/current/language-reference/index.html#type-constraints)
 support checking the input shape during evaluation.
 
@@ -74,10 +77,10 @@ needs no native entry. Do not maintain a second list of members or repeat Projec
 | Fact | Source |
 | --- | --- |
 | Independent owner and direct membership | Position in the catalog. A project outside a group is standalone. |
-| Project ID | [Native declaration](../../01-governance/project-classification.md#project-identity) selected by `entry`. A directory can have a different name. |
+| Project ID | [Native declaration](../../01-governance/component-classification.md#component-identity) selected by `entry`. A directory can have a different name. |
 | Supported use and audience | An explicit commitment when policy depends on it. The sample maps each use to its own audience. |
 | Test owner and participants | [Local test decision](0005-keep-tests-with-their-owner.md#decision) and the requirement or suite references. |
-| Release contents and publication | [Separate release and publishing decisions](../../01-governance/project-classification.md#releases-and-publishing). |
+| Release contents and publication | [Separate release and publishing decisions](../../01-governance/component-classification.md#releases-and-publishing). |
 
 Evaluate the complete catalog. Have `eng` validate roots and resolve native
 names once. Pkl can consume that result to select targets for generated
@@ -105,9 +108,9 @@ which contract exists.
 ## Confirmation
 
 Check the [catalog](../../../repoCatalog.pkl) against the
-[layout rules](../repository-layout.md#project-placement). Run the
-[catalog probes](../../../verification/project-catalog/README.md),
-[acceptance cases](../../06-acceptance/project-groups.md#group-005) and
+[layout rules](../repository-layout.md#registration). Run the
+[catalog probes](../../../verification/catalog/README.md),
+[acceptance cases](../../06-acceptance/groups.md#group-005) and
 [APM installation checks](../apm-packages.md#install-and-update). The schema
 checks the declaration shape. Native lookup, reconciliation and generated
 policy coverage still need end-to-end checks.
@@ -121,3 +124,5 @@ policy coverage still need end-to-end checks.
 
 This supersedes [ADR-0002](0002-group-source-by-visibility-and-kind.md)
 and [ADR-0003](0003-use-native-project-identities.md).
+
+[ADR-0009](0009-distinguish-groups-components-and-projects.md) supersedes this decision.

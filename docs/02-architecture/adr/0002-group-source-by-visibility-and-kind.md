@@ -73,15 +73,15 @@ existing tests stays the same when the Project ID is stable.
 
 ## Confirmation
 
-Review the [placement examples](../repository-layout.md#project-placement).
+Review the [placement examples](../repository-layout.md#registration).
 A repository-only CLI belongs under `src/private/app/` even if distributed
 as a package. A skill supported for external consumers belongs under
 `src/public/apm/` even if it is also installed locally.
 
 ## Related artifacts
 
-- [Audience and delivery contract](../../01-governance/project-classification.md#audience)
-- [Source and test paths](../repository-layout.md#project-paths)
+- [Audience and delivery contract](../../01-governance/component-classification.md#audience)
+- [Source and test paths](../repository-layout.md#component-paths)
 
 ## Supersession
 

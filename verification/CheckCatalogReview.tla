@@ -19,7 +19,7 @@ Client(case, lib, app, published) ==
 
 Snapshot(case, client) ==
     [valid |-> case # "invalid",
-     projects |-> CASE case \in {"empty", "invalid"} -> {}
+     components |-> CASE case \in {"empty", "invalid"} -> {}
                     [] case = "parentOnly" -> {Parent}
                     [] OTHER -> {Parent, client}]
 
@@ -64,8 +64,8 @@ LostRoots(old, new) ==
 CompareByPath(b, c) ==
     IF b.valid /\ c.valid
     THEN [known |-> TRUE,
-          removed |-> LostRoots(b.projects, c.projects),
-          added |-> LostRoots(c.projects, b.projects)]
+          removed |-> LostRoots(b.components, c.components),
+          added |-> LostRoots(c.components, b.components)]
     ELSE [known |-> FALSE, removed |-> {}, added |-> {}]
 
 AssumeEmpty(b, c) ==

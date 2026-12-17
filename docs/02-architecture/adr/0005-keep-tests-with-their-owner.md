@@ -4,7 +4,10 @@
 
 Accepted
 
-The maintainer adopted option B in the [2026-12-15 layout review](../../03-requirements/project-groups.md#intent-and-constraints).
+The maintainer adopted option B in the [2026-12-15 layout review](../../03-requirements/groups.md#intent-and-constraints).
+
+For the current names of the owners in this decision, see
+[ADR-0009](0009-distinguish-groups-components-and-projects.md#decision).
 
 ## Scope
 
@@ -27,8 +30,8 @@ to a group or contains other projects.
 
 ### Agent proposals and research
 
-The agent proposed A and B below. The [group model](../../../specs/ProjectGroups.tla)
-describes ownership independently of paths. The [native tool probes](../../../verification/project-layout.md)
+The agent proposed A and B below. The [group model](../../../specs/GroupOwnership.tla)
+describes ownership independently of paths. The [native tool probes](../../../verification/component-layout.md)
 check the effects of placing tests alongside a native project.
 
 ## Context
@@ -90,7 +93,7 @@ this error.
 
 Check native build and package inputs after moving tests. For example,
 a .NET project file can live in `src/` beside a separate `tests/` tree.
-The [probes](../../../verification/project-layout.md) show why the
+The [probes](../../../verification/component-layout.md) show why the
 appropriate boundary depends on the ecosystem.
 
 Nested groups and placement of one native test project containing suites
@@ -98,19 +101,20 @@ with different owners remain open.
 
 ## Confirmation
 
-Check the [two suites with identical participants](../../06-acceptance/project-groups.md#group-003)
-against the example. For the [nested scenario](../../06-acceptance/project-groups.md#group-004),
+Check the [two suites with identical participants](../../06-acceptance/groups.md#group-003)
+against the example. For the [nested scenario](../../06-acceptance/groups.md#group-004),
 add `Rules` under `Orders`. Verify that `Rules.Tests` belongs to `Rules`
 and that copying its project tree into a test fixture adds no owner.
 
 The [model checks](../../../verification/README.md) cover ownership
 assuming the boundaries have been identified. The native probes cover
-selected build and package inputs. Automated discovery is pending.
+selected build and package inputs. The [CLI tests](../../../eng/tests/README.md)
+exercise project discovery and ownership in a checkout.
 
 ## Related artifacts
 
-- [Group requirements](../../03-requirements/project-groups.md)
-- [Documentation layout](../documentation-layout.md#projects-and-tests)
+- [Group requirements](../../03-requirements/groups.md)
+- [Documentation layout](../documentation-layout.md#components-and-tests)
 - [Engineering CLI scope](../../../eng/docs/03-requirements/first-version.md)
 
 ## Supersession

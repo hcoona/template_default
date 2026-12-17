@@ -1,6 +1,6 @@
 # template_default
 
-A template for repositories with multiple projects and nested subprojects.
+A template for repositories with independent components and shared requirements.
 
 ## Overview
 
@@ -16,10 +16,11 @@ For any rule, a reviewer should be able to find [who proposed it](docs/01-govern
 
 ## Repository design
 
-Register each governed source project in [repoCatalog.pkl](repoCatalog.pkl).
-Use the [layout guide](docs/02-architecture/repository-layout.md) for
-project groups and tests, and [project classification](docs/01-governance/project-classification.md)
-for native identities and support commitments.
+A [component](docs/01-governance/component-classification.md) owns its
+requirements and support commitments. It can use several projects to
+build and test them. A group can own tests shared by several components.
+[Register each project](docs/02-architecture/repository-layout.md#registration)
+with its owner in [repoCatalog.pkl](repoCatalog.pkl).
 Use the [documentation guide](docs/README.md) to find the original inputs,
 current rules and decisions behind the design.
 
@@ -30,7 +31,7 @@ with [mise](https://mise.jdx.dev/) installed.
 
 ```sh
 mise trust mise.toml
-mise install --locked apm dotnet hk pkl python uv
+mise install --locked apm dotnet hk pkl python shfmt uv
 mise exec -- uv sync --locked
 mise exec -- hk install --mise
 mise exec -- hk check --all
@@ -43,18 +44,25 @@ and the parts that still need review.
 
 Use `mise exec -- uv run --locked -m scripts --help` for
 [repository commands](docs/01-governance/repository-checks.md#repository-scripts).
-Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script
-and APM tests. Install the [TLC tools](verification/README.md) to run
-the full suite with `mise exec -- uv run --locked pytest`.
+Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script,
+[catalog and CLI](verification/catalog/README.md#checking-the-current-repository),
+[component layout](verification/component-layout.md) and APM tests.
+Install the [TLC tools](verification/README.md) to include the model checks
+with `mise exec -- uv run --locked pytest`. Run the [native .NET tests](eng/tests/README.md)
+separately. The [PR workflow](.github/workflows/ci.yml) runs the
+[combined checks](docs/05-design/ci.md) on a Linux merge checkout.
 
-## Agent skills
+## Agent setup
 
-Run `mise exec -- apm install --frozen` to install the [review skills](docs/02-architecture/apm-packages.md).
+After [local setup](#local-checks), run `mise exec -- apm install --frozen`
+from the repository root. [Review and enable the hooks](docs/02-architecture/apm-packages.md#agent-setup)
+for your CLI before relying on [original input protection](docs/01-governance/repository-checks.md#agent-write-checks).
 Use `$review-docs` to check whether readers can follow the current guidance
 and `$review-adr` to examine an architectural decision and its tradeoffs.
 
-## Status
+## Engineering CLI
 
-The template provides the directory structure, document conventions and
-decision records. The engineering CLI (`eng`) and CI integration are
-[planned work](docs/02-architecture/repository-layout.md#planned-automation).
+Use [eng](eng/docs/README.md) to look up a path's owner and guidance or
+[verify the catalog](docs/02-architecture/repository-layout.md#checking-the-catalog).
+Both commands run locally. See [building and installation](eng/docs/04-contracts/execution.md)
+and [tests](eng/tests/README.md).

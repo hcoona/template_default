@@ -32,7 +32,7 @@ locally. The local installation tests below address that question.
 
 ### Prior decisions and constraints
 
-`eng` is a [private application](../../01-governance/project-classification.md#delivery-contract).
+`eng` is a [private application](../../01-governance/component-classification.md#delivery-contract).
 Apply the [dependency version policy](../../00-human-input/2026-12-14_03_dependency-version-management.md)
 to its SDK and package dependencies.
 
@@ -88,7 +88,9 @@ NuGet.org. It leaves the package version and update policy open.
 
 Check that the C# project targets .NET 11 and run the
 [installation scenario](../../../eng/docs/06-acceptance/first-version.md#eng-003)
-against its packaged executable. This check awaits an implementation.
+against its packaged executable. The [installation test](../../../verification/test_eng_delivery.py)
+runs two builds of the CLI with the same version from separate local
+installations.
 
 **Prototype observations**
 

@@ -1,13 +1,13 @@
 # Documentation layout
 
 Choose the scope that owns the behavior. Put shared policy and system-wide
-decisions at the repository root. Keep project requirements, models and
-implementation design near the source project. Put a shared protocol at the
-common scope of its participants and link to it from each project.
+decisions at the repository root. Keep component requirements, models and
+implementation design beside the source. Put a shared protocol at the
+common scope of its participants and link to it from each component.
 
 ## Directories by purpose
 
-The following paths are relative to the repository, project group or project.
+The following paths are relative to the repository, group or component.
 Create a directory when it has content. The numbers group documents for
 browsing and allow a change to touch several layers together.
 
@@ -32,10 +32,10 @@ For example, a cancellation contract can name the operation, a model can
 describe which concurrent results are allowed, and the implementation
 design can identify the transaction that makes the outcome final.
 
-## Projects and tests
+## Components and tests
 
 Keep acceptance criteria in the owner's `docs/06-acceptance/`. A local
-[test suite](repository-layout.md#project-placement) references a criterion
+[test suite](repository-layout.md#registration) references a criterion
 by [stable ID](../01-governance/traceability.md#identifiers-and-references).
 When a group promises a shared behavior, keep the criteria and combined
 model with the group and link to them from each participant.

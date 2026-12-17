@@ -101,7 +101,8 @@ def test_script_scope(tmp_path: Path) -> None:
     for name in (
         "scripts/adr_index.py",
         "verification/test_checks.py",
-        "verification/project-catalog/Catalog.pkl",
+        "verification/catalog/Catalog.pkl",
+        "verification/catalog/Export.pkl",
         "repoCatalog.pkl",
         "hk.pkl",
         "vitest.config.ts",

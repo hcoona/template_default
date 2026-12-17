@@ -2,12 +2,19 @@
 
 ## Current design
 
-- [Repository layout](repository-layout.md) covers catalog entries, native project
-  identities, nested projects and owner-local tests.
+- [Repository layout](repository-layout.md) covers registration, component
+  identity, nested components and owner-local tests.
 - [Documentation layout](documentation-layout.md) maps documents, executable
   models, verification inputs and templates to their owning scope.
-- [APM packages](apm-packages.md) shows how a workspace consumes authored
-  skills and keeps its installed copies in sync.
+- [APM packages](apm-packages.md) shows how to install and update the
+  shared skills and agent hooks.
+- [Original input protection](input-protection.md) separates local
+  submission checks from review of a candidate revision.
+
+## Proposals
+
+- [CI verification](ci.md) describes how to combine existing checks
+  and when a result still applies to the selected candidate.
 
 ## Decision rationale
 

@@ -33,7 +33,7 @@ requires an unambiguous owner for each project's tests.
 ### Agent proposals and research
 
 The agent proposed using a directory name as the ID or declaring a separate
-identifier in repository metadata. The [native identity mappings](../../01-governance/project-classification.md#project-identity)
+identifier in repository metadata. The [native identity mappings](../../01-governance/component-classification.md#component-identity)
 document the conventions chosen for the initial ecosystems and link to the
 native specifications.
 
@@ -76,9 +76,9 @@ must preserve the `Clock.Core` Project ID.
 
 ## Related artifacts
 
-- [Project identity rules](../../01-governance/project-classification.md#project-identity)
-- [Releases and publishing](../../01-governance/project-classification.md#releases-and-publishing)
-- [Project placement](../repository-layout.md#project-placement)
+- [Project identity rules](../../01-governance/component-classification.md#component-identity)
+- [Releases and publishing](../../01-governance/component-classification.md#releases-and-publishing)
+- [Project placement](../repository-layout.md#registration)
 
 ## Supersession
 

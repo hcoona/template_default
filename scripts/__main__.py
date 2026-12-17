@@ -1,9 +1,10 @@
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
 
-from scripts import adr_index, commit_title, policy
+from scripts import adr_index, ci, commit_title, policy, protect_inputs
 
 
 def main() -> int:
@@ -11,8 +12,16 @@ def main() -> int:
     checks = parser.add_subparsers(dest="command", required=True)
     checks.add_parser("adr-index", help="Compare the ADR index to the records.")
     checks.add_parser("script-policy", help="Check repository script formats.")
+    checks.add_parser("protect-inputs", help="Inspect a pre-tool event from stdin.")
     title = checks.add_parser("commit-title", help="Check APA title case.")
     title.add_argument("message_file", type=Path, help="Git commit message file")
+    run = checks.add_parser("ci", help="Verify a clean pull request merge checkout.")
+    run.add_argument("--base", required=True, help="Full target commit ID")
+    run.add_argument("--head", required=True, help="Full source commit ID")
+    run.add_argument("--candidate", required=True, help="Full merge commit ID")
+    run.add_argument(
+        "--attempt", required=True, help="Unique run and attempt reference"
+    )
 
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
@@ -22,8 +31,16 @@ def main() -> int:
                 adr_index.check(root / "docs/02-architecture/adr")
             case "script-policy":
                 policy.check(root)
+            case "protect-inputs":
+                decision = protect_inputs.check(root, json.load(sys.stdin.buffer))
+                if decision:
+                    print(json.dumps(decision))
             case "commit-title":
                 commit_title.check(args.message_file.read_text(encoding="utf-8"))
+            case "ci":
+                return ci.check(
+                    root, args.base, args.head, args.candidate, args.attempt
+                )
             case _:
                 parser.error("Unknown repository command")
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
