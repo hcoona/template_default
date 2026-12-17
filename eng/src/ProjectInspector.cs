@@ -37,7 +37,8 @@ internal static partial class ProjectInspector
     public static bool Candidate(RepoPath path) => path.Name is "pyproject.toml" or "package.json" or "apm.yml"
         || path.Name.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
 
-    public static Inspection Inspect(RepoPath path, byte[] bytes, bool bundle = false)
+    public static Inspection Inspect(RepoPath path, byte[] bytes, bool bundle = false,
+        Func<RepoPath, byte[]?>? readSupportingFile = null)
     {
         try
         {
@@ -45,7 +46,7 @@ internal static partial class ProjectInspector
             {
                 "apm.yml" => Apm(path, Yaml(bytes), bundle),
                 "pyproject.toml" => Python(path, Decode(bytes)),
-                "package.json" => Node(path, bytes),
+                "package.json" => Node(path, bytes, readSupportingFile),
                 _ when Candidate(path) => CSharp(path, bytes),
                 _ => Inspection.Failed(new("unsupported-format", $"No inspector for '{path.Value}'.", path.Value)),
             };
@@ -143,7 +144,7 @@ internal static partial class ProjectInspector
         return Project(PythonSeparators().Replace(id, "-").ToLowerInvariant());
     }
 
-    private static Inspection Node(RepoPath path, byte[] bytes)
+    private static Inspection Node(RepoPath path, byte[] bytes, Func<RepoPath, byte[]?>? readSupportingFile)
     {
         using var json = JsonDocument.Parse(Decode(bytes), new JsonDocumentOptions { AllowDuplicateProperties = false });
         var root = json.RootElement;
@@ -170,12 +171,39 @@ internal static partial class ProjectInspector
         }
 
         if (root.TryGetProperty("private", out var privacy) && privacy.ValueKind == JsonValueKind.True
-            && root.TryGetProperty("workspaces", out var workspaces)
-            && workspaces.ValueKind is JsonValueKind.Array or JsonValueKind.Object
             && fields.IsSubsetOf(["name", "version", "private", "workspaces", "devDependencies",
                 "packageManager", "engines", "scripts", "type"]))
         {
-            return Configuration;
+            if (root.TryGetProperty("workspaces", out var workspaces))
+            {
+                var members = workspaces.ValueKind == JsonValueKind.Object && workspaces.TryGetProperty("packages", out var packages)
+                    ? packages : workspaces;
+                if (members.ValueKind != JsonValueKind.Array || members.EnumerateArray().Any(item =>
+                        item.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(item.GetString())))
+                {
+                    return Uncertain(path);
+                }
+
+                if (members.GetArrayLength() > 0)
+                {
+                    return Configuration;
+                }
+            }
+
+            // pnpm can select members without duplicating them in package.json.
+            var settings = path.Parent.Join("pnpm-workspace.yaml");
+            try
+            {
+                if (readSupportingFile?.Invoke(settings) is { } data && SelectsMembers(data))
+                {
+                    return Configuration;
+                }
+            }
+            catch (Exception ex) when (Paths.IsAccessError(ex) || ex is InvalidDataException or YamlException)
+            {
+                return Inspection.Failed(new("unresolved-evidence",
+                    $"Cannot establish workspace membership from '{settings.Value}'. {ex.Message}", path.Value, [settings.Value]));
+            }
         }
 
         if (name != null)
@@ -185,6 +213,22 @@ internal static partial class ProjectInspector
 
         return fields.Count > 0 && fields.IsSubsetOf(["type", "devDependencies", "packageManager", "engines"])
             ? Configuration : Uncertain(path);
+    }
+
+    private static bool SelectsMembers(byte[] bytes)
+    {
+        if (!Yaml(bytes).Children.TryGetValue("packages", out var node))
+        {
+            return false;
+        }
+
+        if (node is not YamlSequenceNode members || members.Children.Any(item =>
+                item is not YamlScalarNode pattern || !IsString(pattern) || string.IsNullOrWhiteSpace(pattern.Value)))
+        {
+            throw new InvalidDataException("Expected a list of workspace member patterns.");
+        }
+
+        return members.Children.Count > 0;
     }
 
     internal static YamlMappingNode Yaml(byte[] bytes) => Yaml(Decode(bytes));

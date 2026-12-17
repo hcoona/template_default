@@ -75,6 +75,7 @@ public class ReaderTests
     [DataRow("T.csproj", "<Project><PropertyGroup Condition='x'><IsTestProject>true</IsTestProject></PropertyGroup></Project>", "T", false)]
     [DataRow("pyproject.toml", "[project]\nname='Order_._Parser'\n[tool.uv]\npackage=false", "order-parser", false)]
     [DataRow("package.json", """{"name":"@team/app","private":true}""", "@team/app", false)]
+    [DataRow("package.json", """{"name":"app","private":true,"workspaces":[]}""", "app", false)]
     [DataRow("package.json", """{"name":"client","private":true,"workspaces":["*"],"exports":"."}""", "client", false)]
     [DataRow("apm.yml", "name: mixed\ndependencies: {}\ntargets: [agent-skills]", "mixed", false)]
     [DataRow("apm.yml", "name: 'null'", "null", false)]
@@ -100,6 +101,7 @@ public class ReaderTests
     [DataRow("A.csproj", "<Other />")]
     [DataRow("A.csproj", "<!DOCTYPE Project><Project/>")]
     [DataRow("package.json", """{"name":"A","name":"B"}""")]
+    [DataRow("package.json", """{"name":"app","private":true,"workspaces":[false]}""")]
     [DataRow("package.json", """{"\udfff":"A"}""")]
     [DataRow("package.json", """{"name":"\ud800"}""")]
     [DataRow("pyproject.toml", "[project]\nname='Bad Name'")]
@@ -127,6 +129,7 @@ public class ReaderTests
     [TestMethod]
     [DataRow("pyproject.toml", "[tool.ruff]\nline-length=88")]
     [DataRow("package.json", """{"name":"app","private":true,"workspaces":["src/*"]}""")]
+    [DataRow("package.json", """{"name":"app","private":true,"workspaces":{"packages":["src/*"]}}""")]
     [DataRow("apm.yml", "name: local\ndependencies: {}\ntargets: [agent-skills]")]
     public void ConfigurationNeedsNoRegistration(string path, string input)
     {

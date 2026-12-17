@@ -99,12 +99,28 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
                 }
             }
 
-            return observations[path] = copy ?? ProjectInspector.Inspect(path, bytes, bundle);
+            return observations[path] = copy ?? ProjectInspector.Inspect(path, bytes, bundle, ReadSupportingFile);
         }
         catch (Exception ex) when (Paths.IsAccessError(ex))
         {
             return Inspection.Failed(Paths.ReadFailure(path, ex));
         }
+    }
+
+    private byte[]? ReadSupportingFile(RepoPath path)
+    {
+        var file = paths.Resolve(path);
+        if (file.Missing)
+        {
+            return null;
+        }
+
+        if (file.Error != null || file.Directory)
+        {
+            throw new IOException(file.Error?.Message ?? "Expected a file.");
+        }
+
+        return paths.Read(file);
     }
 
     // An incorrectly cased registration can still refer to the queried

@@ -64,6 +64,47 @@ public class InventoryTests
     }
 
     [TestMethod]
+    public async Task PrivateWorkspaceCanSelectMembersOutsidePackageJson()
+    {
+        var ws = new Workspace();
+        ws.Catalog.Components["members/client"] = new("package.json", [], []);
+        ws.Add("members/client/package.json", """{"name":"@example/client","private":true}""");
+        ws.Add("package.json", """{"name":"lab","version":"1.0.0","private":true}""");
+        ws.Add("pnpm-workspace.yaml", "packages: ['members/*']");
+
+        Assert.AreEqual("configuration", (await ws.Run("package.json")).Context?.Role);
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+        Assert.AreEqual("@example/client", (await ws.Run("members/client/package.json")).Context?.Owner?.Id);
+
+        ws.Add("package.json", """{"name":"lab","private":true,"exports":"./index.js"}""");
+        ws.Denied.Add("pnpm-workspace.yaml");
+        ws.Visits.Clear();
+        Assert.AreEqual("unregistered-project", (await ws.Run(null)).Diagnostics.Single().Code);
+        Assert.IsFalse(ws.Visits.Contains("pnpm-workspace.yaml"));
+    }
+
+    [TestMethod]
+    [DataRow("packages: []", "unregistered-project")]
+    [DataRow("catalog: {}", "unregistered-project")]
+    [DataRow("packages: [false]", "unresolved-evidence")]
+    [DataRow("packages: [", "unresolved-evidence")]
+    [DataRow(null, "unresolved-evidence")]
+    public async Task WorkspaceExemptionRequiresMemberEvidence(string? settings, string code)
+    {
+        var ws = new Workspace();
+        ws.Add("package.json", """{"name":"lab","private":true}""");
+        ws.Add("pnpm-workspace.yaml", settings ?? "packages: ['members/*']");
+        if (settings == null)
+        {
+            ws.Links.Add("pnpm-workspace.yaml");
+        }
+
+        var result = await ws.Run(null);
+        Assert.AreEqual(code, result.Diagnostics.Single().Code);
+        Assert.IsNull((await ws.Run("package.json")).Context);
+    }
+
+    [TestMethod]
     public async Task EachMissingRegistrationIdentifiesItsFirstMissingSegment()
     {
         var ws = new Workspace();

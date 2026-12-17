@@ -33,6 +33,12 @@ verification. If the format is unsupported or evidence conflicts and
 a possible ID cannot be ruled out, record uncertainty. Never borrow a
 name from the directory, an additional project or a parent component.
 
+For a private Node.js manifest limited to workspace settings, look for
+nonempty member patterns in `workspaces` or `workspaces.packages`. If
+absent, check `packages` in the adjacent [pnpm workspace file](https://pnpm.io/workspaces).
+Inspect the declaration without expanding globs or loading the members.
+An independent package entry point takes precedence.
+
 For APM bundles, check the sibling `SKILL.md`, [skill collections](https://microsoft.github.io/apm/reference/package-types/)
 and authored [primitives](https://microsoft.github.io/apm/producer/write-primitives/).
 Check the package root for `*.agent.md`, `*.instructions.md` and `*.prompt.md`,
