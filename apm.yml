@@ -6,3 +6,4 @@ dependencies:
         - path: ./protect-inputs/src/protect-inputs
         - path: ./review-adr/src/review-adr
         - path: ./review-docs/src/review-docs
+        - path: ./review-verification/src/review-verification

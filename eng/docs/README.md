@@ -13,6 +13,8 @@ The second checks registrations against the whole checkout. Both return
 one [JSON result](04-contracts/command-results.md). A nonzero exit can
 still carry useful findings.
 
+- app: [ENG-003](06-acceptance/first-version.md#eng-003) — [installed tool](../tests/test_eng_delivery.py)
+
 ## Intent and constraints
 
 Items 1–2 of [Initial idea, Wave 1](../../docs/00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1)

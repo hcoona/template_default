@@ -14,6 +14,7 @@ apm_modules/
 /.github/hooks/protect-inputs-originals.json
 /.agents/skills/review-adr/
 /.agents/skills/review-docs/
+/.agents/skills/review-verification/
 /eng/src/bin/
 /eng/src/obj/
 /eng/tests/*/bin/
