@@ -5,6 +5,8 @@ SKILL.md text eol=lf
 *.csproj text eol=auto
 *.in text eol=auto
 *.json text eol=auto
+# Unified diff context prefixes a tab-indented line with a space.
+**/patches/*.patch text eol=lf whitespace=-space-before-tab
 *.pkl text eol=lf
 *.py text eol=lf
 *.tla text eol=lf
