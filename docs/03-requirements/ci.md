@@ -49,6 +49,10 @@ and absent from the target history. A temporary merge created for testing
 supplies the candidate revision. Its generated message adds no obligation.
 Distinguish an empty range from incomplete history.
 
+Establish the full selection for each suite before using its results.
+A successful subset cannot speak for the whole suite. When checking in
+parts, account for each expected case. Duplicates cannot fill omissions.
+
 Check changes to the criteria in [independent review](../01-governance/repository-checks.md#reviewing-changes-to-checks).
 A passing run can still have weaker assertions.
 
@@ -67,9 +71,10 @@ of a check invalidates that check's evidence. Include configuration,
 toolchain, dependencies and model assumptions where applicable. An
 unknown match cannot establish coverage.
 
-Retrying one check replaces the attempt that counts for it. A late
-report from the previous attempt cannot reverse that choice. Other
-checks with unchanged subjects and inputs retain their results.
+Retrying one [required check](#ci-001) replaces the attempt that counts
+for the entire check. Even the first attempts of two separate runs
+must be distinguishable. A late report cannot reverse that choice.
+Other checks with unchanged subjects and inputs retain their results.
 
 ## CI-003
 
@@ -77,6 +82,9 @@ Report [success](../06-acceptance/ci.md#ci-003) exactly when the required
 scope is known and every required check has a conclusive current pass.
 Identify failures and gaps separately, even when both occur. A missing,
 skipped, cancelled, inconclusive or conflicting result leaves a gap.
+This also applies within a suite. Keep verified failures when coverage
+is partial. An untraceable report for the current attempt leaves a gap
+even alongside a pass.
 An expected counterexample counts as a pass only when its test observes
 the specified violation.
 

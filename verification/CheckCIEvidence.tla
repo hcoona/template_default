@@ -22,7 +22,8 @@ Scope ==
 
 Examples == {"passed", "failed", "missing", "skipped", "cancelled", "inconclusive",
              "head", "oldInputs", "unknownInputs", "unlinked", "otherCheck",
-             "pendingRetry", "retryPassed", "retryFailed", "conflict", "priorFailure"}
+             "pendingRetry", "retryPassed", "retryFailed", "conflict", "priorFailure",
+             "partialPass", "partialFailure", "unlinkedConflict"}
 Companions == {"passed", "failed", "missing"}
 Other == IF focus = <<"files">> THEN <<"models">> ELSE <<"files">>
 
@@ -30,7 +31,7 @@ Report(c, status) ==
     [subject |-> [candidate |-> "merge", check |-> c, inputs |-> "current",
                   attempt |-> IF c = focus THEN 2 ELSE 1,
                   known |-> ~(c = focus /\ example = "unknownInputs")],
-     outcome |-> status, located |-> TRUE]
+     outcome |-> status, located |-> TRUE, complete |-> TRUE]
 Observed(c, status) == IF status = "missing" THEN {} ELSE {Report(c, status)}
 Sample ==
     LET pass == Report(focus, "passed")
@@ -40,6 +41,9 @@ Sample ==
          [] example = "oldInputs" -> {[pass EXCEPT !.subject.inputs = "old"]}
          [] example = "unknownInputs" -> {pass}
          [] example = "unlinked" -> {[pass EXCEPT !.located = FALSE]}
+         [] example = "unlinkedConflict" -> {pass, [fail EXCEPT !.located = FALSE]}
+         [] example = "partialPass" -> {[pass EXCEPT !.complete = FALSE]}
+         [] example = "partialFailure" -> {[fail EXCEPT !.complete = FALSE]}
          [] example = "otherCheck" -> {[pass EXCEPT !.subject.check = <<"extra">>]}
          [] example = "pendingRetry" -> {previous}
          [] example = "retryPassed" -> {pass, [previous EXCEPT !.outcome = "failed"]}
@@ -59,6 +63,9 @@ CurrentEvidence ==
         CASE example \in {"passed", "retryPassed"} -> {"passed"}
           [] example \in {"failed", "retryFailed"} -> {"failed"}
           [] example = "conflict" -> {"passed", "failed"}
+          [] example \in {"partialPass", "unlinked"} -> {"inconclusive"}
+          [] example = "partialFailure" -> {"failed", "inconclusive"}
+          [] example = "unlinkedConflict" -> {"passed", "inconclusive"}
           [] example \in {"skipped", "cancelled", "inconclusive"} -> {example}
           [] OTHER -> {}
 
@@ -69,7 +76,8 @@ Verdict ==
         known == history \in {"pair", "empty"}
     IN Answer =
         [passed |-> known /\ ok /\ companion = "passed", scopeKnown |-> known,
-         failures |-> Listed(focus, bad \/ example = "conflict") \cup Listed(Other, companion = "failed"),
+         failures |-> Listed(focus, bad \/ example \in {"conflict", "partialFailure"})
+                      \cup Listed(Other, companion = "failed"),
          gaps |-> Listed(focus, ~ok /\ ~bad) \cup Listed(Other, companion = "missing")]
 
 Init ==
@@ -83,12 +91,13 @@ Next ==
 
 \* Deliberate faults, each selected by a separate TLC configuration.
 OmitMessages(commits) == Fixed
-UseHead(t, r) == t.known /\ r.located /\ t = [r.subject EXCEPT !.candidate = t.candidate]
-IgnoreCheck(t, r) == t.known /\ r.located /\ t = [r.subject EXCEPT !.check = t.check]
-IgnoreInputs(t, r) == t.known /\ r.located /\ t = [r.subject EXCEPT !.inputs = t.inputs]
-ReuseAttempt(t, r) == t.known /\ r.located /\ t = [r.subject EXCEPT !.attempt = t.attempt]
-UseUnknown(t, r) == r.located /\ t = r.subject
-TrustSummary(t, r) == t.known /\ t = r.subject
+UseHead(t, r) == t.known /\ t = [r.subject EXCEPT !.candidate = t.candidate]
+IgnoreCheck(t, r) == t.known /\ t = [r.subject EXCEPT !.check = t.check]
+IgnoreInputs(t, r) == t.known /\ t = [r.subject EXCEPT !.inputs = t.inputs]
+ReuseAttempt(t, r) == t.known /\ t = [r.subject EXCEPT !.attempt = t.attempt]
+UseUnknown(t, r) == t = r.subject
+TrustSummary(r) == Verified(r)
+TrustSubset(r) == {r.outcome}
 AcceptPartial(complete, failures, gaps) == failures = {} /\ gaps = {}
 SkipIsPass(results) == results \in {{"passed"}, {"failed"}, {"skipped"}}
 HideConflict(results) == "passed" \in results \/ results = {"failed"}

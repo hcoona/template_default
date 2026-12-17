@@ -9,12 +9,18 @@ Subject(request, c) ==
     [candidate |-> request.candidate, check |-> c, inputs |-> request.inputs[c],
      attempt |-> request.attempts[c], known |-> c \in request.identified]
 
-Matches(wanted, report) ==
-    /\ wanted.known /\ report.located
-    /\ wanted = report.subject
+Matches(wanted, report) == wanted.known /\ wanted = report.subject
+
+\* A partial check can establish a failure but cannot establish a pass.
+Verified(report) ==
+    IF report.complete THEN {report.outcome}
+    ELSE {"inconclusive"} \cup ({report.outcome} \cap {"failed"})
+
+Findings(report) ==
+    IF report.located THEN Verified(report) ELSE {"inconclusive"}
 
 Outcomes(wanted, reports) ==
-    {r.outcome : r \in {p \in reports : Matches(wanted, p)}}
+    UNION {Findings(r) : r \in {p \in reports : Matches(wanted, p)}}
 
 \* CI-003. A conflicting failure is both a finding and a gap.
 Conclusive(results) == results \in {{"passed"}, {"failed"}}

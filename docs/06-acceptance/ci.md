@@ -16,6 +16,8 @@ that the reported observations are accurate.
 | Reorder or repeat the same reports | Preserve the verdict and the identity of each missing check. |
 | Establish that no commits need message checks, then make the history unavailable | Only the known empty set can satisfy message coverage without reports. The file and test checks still apply in both cases. |
 | Omit the native suite while the packaged CLI tests pass | Report the missing suite even if all reported tests passed. |
+| Run just the ordinary CI model with passing results | The other required TLC cases remain uncovered. Verify against the candidate's full selection. |
+| Split a suite into two parts. Run the first part twice and lose the second | Report the omitted cases even if the total count matches. With both parts present the order and repeated report have no effect. |
 | Remove an expected counterexample from the suite and change the criteria in the same PR | Run the candidate's suite. Independent review must examine the lost coverage even if CI reports success. |
 
 ## CI-002
@@ -27,6 +29,7 @@ that the reported observations are accurate.
 | Change the effective model checker at the same revision, keeping other inputs fixed | Repeat the model checks. The independent message results still apply. |
 | Lose the identity of a tool input or the reference to a result | Report the affected gap even if the remaining metadata agrees. |
 | Start a retry of a failing suite. Deliver the earlier failure after the retry passes | The retry determines the outcome. Reverse the two outcomes and require failure. While the retry is pending neither old result suffices. |
+| Two runs each label the model suite as attempt 1. Only the old run covered the last part | The new run still lacks that part. Keep the independent file check if it was never retried and its inputs still match. |
 
 ## CI-003
 
@@ -35,5 +38,7 @@ that the reported observations are accurate.
 | Every required result passes, including the expected counterexamples | Automated verification passes. Review and any additional Windows checks retain their own status. |
 | A required test is skipped, cancelled or inconclusive | Report its gap in each case. A successful surrounding process cannot fill it. |
 | A suite fails and another never reports | Show both the failure and the missing result. |
+| One case fails while its sibling passes, then remove the sibling's result | The complete run has a failure only. The partial run has both a failure and a gap. |
 | The same attempt reports both success and failure | Preserve the failure and flag the conflict. Delivery order cannot resolve it. |
+| Keep the pass but lose the reference to the conflicting failure | Report a gap. The failure can no longer be verified. |
 | A faulty model passes or violates a different invariant | The counterexample test fails. A successful ordinary model check cannot compensate. |

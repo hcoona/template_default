@@ -23,18 +23,18 @@ check. It can leave a gap while an older pass is still visible.
 
 | Requirement | Property | Deliberate errors |
 | --- | --- | --- |
-| [CI-001](../docs/03-requirements/ci.md#ci-001) | `FullScope` expects the four suite or file checks and a separate check for each incoming message. | [OmitMessages](OmitMessages.cfg) runs only the fixed checks. |
+| [CI-001](../docs/03-requirements/ci.md#ci-001) | `FullScope` expects the four suite or file checks and a separate check for each incoming message. `CurrentEvidence` distinguishes partial results. | [OmitMessages](OmitMessages.cfg) runs only the fixed checks. [TrustSubset](TrustSubset.cfg) accepts a partial suite as complete. |
 | [CI-002](../docs/03-requirements/ci.md#ci-002) | `CurrentEvidence` compares the outcomes for one check with the expected observations in that case. | [UseHead](UseHead.cfg) accepts a different revision. [IgnoreCheck](IgnoreCheck.cfg) substitutes another check. [IgnoreInputs](IgnoreInputs.cfg) and [ReuseAttempt](ReuseAttempt.cfg) count stale reports. [UseUnknown](UseUnknown.cfg) matches two unknown inputs. [TrustSummary](TrustSummary.cfg) accepts a result with no reference. |
 | [CI-003](../docs/03-requirements/ci.md#ci-003) | `Verdict` checks success, scope completeness and the exact sets of failures and gaps. | [AcceptPartial](AcceptPartial.cfg) trusts incomplete history. [SkipIsPass](SkipIsPass.cfg) clears a skipped check. [HideConflict](HideConflict.cfg) hides a gap when an attempt reports both pass and failure. |
 
 [CheckCIEvidence](CheckCIEvidence.tla) varies the check under observation
 across four histories. A complete pair of commits gives six checks, a
 partial history gives five, and an empty range and unavailable history
-each give four. Sixteen report cases and three outcomes for a second
-check give `(6 + 5 + 4 + 4) × 16 × 3 = 912` snapshots.
+each give four. Nineteen report cases and three outcomes for a second
+check give `(6 + 5 + 4 + 4) × 19 × 3 = 1,083` snapshots.
 
-The model takes history completeness, input identity and the current
-attempt as given. It cannot establish which commits a host exposes or
+The model takes history and suite completeness, input identity and the
+current attempt as given. It cannot establish which commits a host exposes or
 whether a test actually ran. Check these observations against the
 [acceptance cases](../docs/06-acceptance/ci.md) when integrating CI.
 
