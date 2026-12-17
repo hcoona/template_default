@@ -1,8 +1,10 @@
 # Working in this repository
 
 Use the [documentation guide](docs/README.md) to find the owning rules.
-For any [development change](docs/02-architecture/repository-layout.md#developing-a-component),
-use `eng context` to find guidance and read the owner's `docs/README.md`.
+For [component changes](docs/02-architecture/repository-layout.md#developing-a-component),
+use `eng context` and read the owner's `docs/README.md`. For repository
+paths outside a registered owner, check ancestor instructions directly,
+including [the script guidance](scripts/AGENTS.md).
 Identify the consumer and the failure a check must catch before coding.
 When adding, moving or removing a project or changing its component or group owner,
 update its [registration](docs/02-architecture/repository-layout.md#registration)

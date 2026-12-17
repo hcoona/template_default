@@ -42,8 +42,9 @@ The [Git hooks](#before-a-commit) run at commit time. The
 ## Feedback during development
 
 Follow the [same steps](../02-architecture/repository-layout.md#developing-a-component)
-for every change. At the start and after a handoff use `eng context` on
-the affected paths. Read its guidance and the owner's `docs/README.md`;
+for every change. At the start and after a handoff use `eng context` for
+registered scopes. For repository automation, inspect the root and
+ancestor instructions directly. Read the relevant `docs/README.md`;
 clients need not load nested instructions automatically. If the owner or
 impact is unclear, resolve it or widen the checks. Do not silently narrow
 the suite.
