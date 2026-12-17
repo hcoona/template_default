@@ -31,7 +31,7 @@ with [mise](https://mise.jdx.dev/) installed.
 
 ```sh
 mise trust mise.toml
-mise install --locked apm dotnet hk pkl python uv
+mise install --locked apm dotnet hk pkl python shfmt uv
 mise exec -- uv sync --locked
 mise exec -- hk install --mise
 mise exec -- hk check --all
