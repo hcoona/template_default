@@ -122,7 +122,9 @@ def test_exit_and_required_work_are_separate() -> None:
     assert verdict.failures == {"failed"}
 
 
-def test_pytest_reports(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_pytest_reports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setenv("PYTHONPATH", str(ROOT))
     monkeypatch.setenv("PYTEST_ADDOPTS", "-k example")
     (tmp_path / "test_sample.py").write_text(
@@ -130,7 +132,7 @@ def test_pytest_reports(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
 
 @pytest.mark.tlc
 def test_example():
-    pass
+    print("Failures: simulated")
 
 @pytest.mark.parametrize("number", [1, 2])
 def test_value(number):
@@ -143,3 +145,4 @@ def test_value(number):
     ci.pytest_suites(tmp_path, tmp_path, verdict)
     assert not verdict.failures
     assert verdict.gaps == {"repository test_sample.py::test_value[2] call"}
+    assert "Failures: simulated" not in capfd.readouterr().out

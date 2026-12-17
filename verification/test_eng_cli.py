@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.ci import record_build
+from scripts.ci import build_info
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = """amends "verification/catalog/Catalog.pkl"
@@ -44,7 +44,9 @@ def assembly(tmp_path_factory: pytest.TempPathFactory) -> Path:
         check=True,
     )
     entry = output / "eng.dll"
-    record_build(entry)
+    if log := os.environ.get("CI_ENG_LOG"):
+        with Path(log).open("x", encoding="utf-8") as stream:
+            print(build_info(entry), file=stream)
     return entry
 
 

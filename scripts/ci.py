@@ -108,7 +108,7 @@ def messages(root: Path, path: Path, commits: list[str], verdict: Verdict) -> No
 def pytest_suites(root: Path, work: Path, verdict: Verdict) -> None:
     # Collect once without a marker filter. Neither worker defines its own scope.
     command = [sys.executable, "-m", "pytest", "-p", "verification.ci_pytest", "-q"]
-    env = {**os.environ, "PYTEST_ADDOPTS": ""}
+    env = {**os.environ, "PYTEST_ADDOPTS": "", "CI_ENG_LOG": str(work / "eng.log")}
     selection = work / "selection.json"
     subprocess.run(
         [*command, "--collect-only"],
@@ -123,7 +123,7 @@ def pytest_suites(root: Path, work: Path, verdict: Verdict) -> None:
             print(f"{name}: {len(expected)} tests selected", flush=True)
             report = work / f"{name}.jsonl"
             tests = subprocess.run(
-                [*command, "-m", marker, "-rP"],
+                [*command, "-m", marker],
                 cwd=root,
                 env={**env, "CI_PYTEST_REPORT": str(report)},
             )
@@ -143,12 +143,14 @@ def pytest_suites(root: Path, work: Path, verdict: Verdict) -> None:
                 )
 
 
-def record_build(assembly: Path) -> None:
-    print(f"Running dotnet {assembly}")
+def build_info(assembly: Path) -> str:
+    lines = [f"Running dotnet {assembly}"]
     for path in sorted(assembly.parent.iterdir()):
         if path.suffix in {".dll", ".json"}:
             with path.open("rb") as stream:
-                print(hashlib.file_digest(stream, "sha256").hexdigest(), path.name)
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            lines.append(f"{digest}  {path.name}")
+    return "\n".join(lines)
 
 
 def native(root: Path, work: Path, verdict: Verdict) -> None:
@@ -167,7 +169,7 @@ def native(root: Path, work: Path, verdict: Verdict) -> None:
         check=True,
     )
     assembly = work / "bin/Eng.Tests/release/Eng.Tests.dll"
-    record_build(assembly)
+    print(build_info(assembly), flush=True)
     command = ["dotnet", assembly]
     discovery = json.loads(
         subprocess.check_output([*command, "--list-tests", "json"], cwd=root)
@@ -227,6 +229,11 @@ def check(root: Path, base: str, head: str, candidate: str, attempt: str) -> int
             messages(root, work / "message", incoming(root, base, head), verdict)
         with verdict.checking("pytest selection"):
             pytest_suites(root, work, verdict)
+        with verdict.checking("eng build"):
+            build = (work / "eng.log").read_text(encoding="utf-8").strip()
+            if not build:
+                raise ValueError("Missing CLI build details.")
+            print(build, flush=True)
         with verdict.checking("native"):
             native(root, work / "native", verdict)
         with verdict.checking("final checkout"):
