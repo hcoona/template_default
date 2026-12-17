@@ -133,11 +133,14 @@ def shell_violation(root: Path, cwd: Path, command: str) -> bool:
     lexer.whitespace = " \t\r"
     words: list[str] = []
     for word in lexer:
-        if word in {"<", "<<", "<<<"}:
-            # Input redirection supplies data, not another output operand.
-            required(next(lexer, None))
-        elif word in {">", ">>", ">|", "&>", "&>>", "<>"}:
-            if protected(root, cwd / required(next(lexer, None))):
+        if word in {"<", "<<", "<<<", ">", ">>", ">|", "&>", "&>>", "<>"}:
+            target = required(next(lexer, None))
+            if all(c in lexer.punctuation_chars for c in target):
+                # shlex drops quotes. In grep '<' > file the first token
+                # is a literal argument. Keep the following operator visible.
+                words.append(word)
+                lexer.push_token(target)
+            elif word not in {"<", "<<", "<<<"} and protected(root, cwd / target):
                 return True
         elif word and all(c in ";&|\n" for c in word):
             if writes_input(root, cwd, words):
