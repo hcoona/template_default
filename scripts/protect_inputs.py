@@ -132,9 +132,10 @@ def literal(word: dict[str, Any]) -> str | None:
                 escapes = (
                     r'\\([$`"\\])' if word.get("Type") == "DblQuoted" else r"\\(.)"
                 )
-                chunks.append(re.sub(escapes, r"\1", part["Value"]))
+                chunks.append(re.sub(escapes, r"\1", part.get("Value", "")))
             case "SglQuoted":
-                chunks.append(part["Value"])
+                # shfmt omits Value for an empty quoted argument.
+                chunks.append(part.get("Value", ""))
             case "DblQuoted":
                 value = literal(part)
                 if value is None:
@@ -160,6 +161,20 @@ def shell_violation(root: Path, cwd: Path, command: str) -> bool:
     return checked_directory(root, cwd, tree) is None
 
 
+def command_words(args: list[dict[str, Any]]) -> list[str | None]:
+    words = [literal(arg) for arg in args]
+    if words and Path(words[0] or "").name == "sed":
+        # In sed -i"$suffix" only the backup suffix is dynamic.
+        for index, arg in enumerate(args[1:], 1):
+            if words[index] is None:
+                match arg["Parts"][0]:
+                    case {"Type": "Lit", "Value": prefix} if prefix.startswith(
+                        ("-i", "--in-place=")
+                    ):
+                        words[index] = "-i"
+    return words
+
+
 def checked_directory(root: Path, cwd: Path, node: Any) -> Path | None:
     """Return the directory after literal cd, or None for a blocked write."""
     if isinstance(node, list):
@@ -181,10 +196,17 @@ def checked_directory(root: Path, cwd: Path, node: Any) -> Path | None:
     match node.get("Type"):
         case "File" | "Block":
             return checked_directory(root, cwd, node.get("Stmts", []))
-        case "BinaryCmd" if node["Op"] == "&&":
-            return checked_directory(root, cwd, [node["X"], node["Y"]])
+        case "BinaryCmd" if node["Op"] in {"&&", "||"}:
+            left = checked_directory(root, cwd, node["X"])
+            if left is None:
+                return None
+            if node["Op"] == "&&":
+                return checked_directory(root, left, node["Y"])
+            # In 'cd dir || exit', inspect the fallback from the original
+            # directory and follow the successful cd for the next statement.
+            return left if checked_directory(root, cwd, node["Y"]) else None
         case "CallExpr":
-            words = [literal(arg) for arg in node.get("Args", [])]
+            words = command_words(node.get("Args", []))
             if writes_input(root, cwd, words):
                 return None
             if len(words) == 2 and words[0] == "cd" and words[1]:
