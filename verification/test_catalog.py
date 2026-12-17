@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from verification.worktrees import copy_catalog_modules
+
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "verification/catalog"
 
@@ -40,10 +42,7 @@ def export_catalog(root: Path) -> subprocess.CompletedProcess[str]:
 @pytest.fixture
 def checkout(tmp_path: Path) -> Path:
     root = tmp_path / "sample checkout"
-    directory = root / "verification/catalog"
-    directory.mkdir(parents=True)
-    for name in ("Catalog.pkl", "Export.pkl"):
-        shutil.copyfile(CATALOG / name, directory / name)
+    copy_catalog_modules(root)
     (root / "repoCatalog.pkl").write_text(
         'amends "verification/catalog/Catalog.pkl"\n', encoding="utf-8"
     )

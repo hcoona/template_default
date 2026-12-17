@@ -25,7 +25,7 @@ Claims == {[path |-> Main, isPrimary |-> TRUE],
 State(p) ==
     CASE p = Main -> "named"
       [] p = Helper -> helper
-      [] primary \in {"distinct", "collision"} -> "named"
+      [] p = Other /\ primary \in {"distinct", "collision"} -> "named"
       [] OTHER -> primary
 Observed == {p \in PathsOf(Claims) : State(p) # "unobserved"}
 Evidence == [p \in Observed |-> State(p)]

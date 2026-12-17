@@ -11,8 +11,7 @@ from scripts import ci
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def commit(root: Path, message: bytes, *parents: str) -> str:
-    tree = ci.git(root, "write-tree").decode().strip()
+def commit(root: Path, tree: str, message: bytes, *parents: str) -> str:
     return (
         subprocess.check_output(
             [
@@ -45,13 +44,14 @@ def test_merge_messages(git_worktree: Path, tmp_path: Path, format_name: str) ->
         ROOT / "scripts", root / "scripts", ignore=shutil.ignore_patterns("__pycache__")
     )
     ci.git(root, "add", ".")
-    shared = commit(root, b"excluded shared ancestor")
-    base = commit(root, b"excluded target commit", shared)
-    bad = commit(root, b"missing prefix", shared)
-    wrong_title = commit(root, b"fix: correct the Title", bad)
+    tree = ci.git(root, "write-tree").decode().strip()
+    shared = commit(root, tree, b"excluded shared ancestor")
+    base = commit(root, tree, b"excluded target commit", shared)
+    bad = commit(root, tree, b"missing prefix", shared)
+    wrong_title = commit(root, tree, b"fix: correct the Title", bad)
     valid = "fix: Check the Entire Message\n\n原文\r\nLast line".encode()
-    head = commit(root, valid, wrong_title)
-    merge = commit(root, b"excluded merge message", base, head)
+    head = commit(root, tree, valid, wrong_title)
+    merge = commit(root, tree, b"excluded merge message", base, head)
     ci.git(root, "switch", "-q", "--detach", merge)
     ci.check_checkout(root, merge)
     # All commits share a tree. Only the requested merge supplies the candidate.
@@ -59,7 +59,8 @@ def test_merge_messages(git_worktree: Path, tmp_path: Path, format_name: str) ->
         ci.check_checkout(root, head)
     with pytest.raises(ValueError, match="parents"):
         ci.incoming(root, head, base)
-    commits = ci.incoming(root, base, head)
+    commits, complete = ci.incoming(root, base, head)
+    assert complete
     assert sorted(commits) == sorted([bad, wrong_title, head])
     verdict = ci.Verdict()
     path = tmp_path / "saved message"
@@ -75,17 +76,50 @@ def test_merge_messages(git_worktree: Path, tmp_path: Path, format_name: str) ->
 
 
 def test_empty_and_shallow_history(git_worktree: Path, tmp_path: Path) -> None:
-    head = commit(git_worktree, b"base already contains this commit")
-    base = commit(git_worktree, b"target", head)
-    merge = commit(git_worktree, b"merge", base, head)
+    tree = ci.git(git_worktree, "write-tree").decode().strip()
+    head = commit(git_worktree, tree, b"base already contains this commit")
+    base = commit(git_worktree, tree, b"target", head)
+    merge = commit(git_worktree, tree, b"merge", base, head)
     ci.git(git_worktree, "update-ref", "HEAD", merge)
-    assert ci.incoming(git_worktree, base, head) == []
+    assert ci.incoming(git_worktree, base, head) == ([], True)
     shallow = tmp_path / "shallow"
     subprocess.run(
         ["git", "clone", "-q", "--depth=1", git_worktree.as_uri(), shallow], check=True
     )
-    with pytest.raises(ValueError, match="Full history"):
-        ci.incoming(shallow, base, head)
+    assert ci.incoming(shallow, base, head) == ([], False)
+
+
+@pytest.mark.parametrize("truncate_base", [False, True])
+def test_partial_message_scope(
+    git_worktree: Path, tmp_path: Path, truncate_base: bool
+) -> None:
+    tree = ci.git(git_worktree, "write-tree").decode().strip()
+    root = commit(git_worktree, tree, b"root")
+    base = commit(git_worktree, tree, b"base", root) if truncate_base else root
+    first = commit(git_worktree, tree, b"first", root)
+    head = commit(git_worktree, tree, b"head", first)
+    merge = commit(git_worktree, tree, b"merge", base, head)
+    ci.git(git_worktree, "update-ref", "HEAD", merge)
+    shallow = tmp_path / "shallow"
+    subprocess.run(
+        ["git", "clone", "-q", "--depth=2", git_worktree.as_uri(), shallow], check=True
+    )
+    # The source side stops at head. Only a complete target ancestry
+    # proves that a visible source commit is new.
+    expected = [] if truncate_base else [head]
+    assert ci.incoming(shallow, base, head) == (expected, False)
+
+
+def test_build_info_identifies_dependencies_by_relative_path(tmp_path: Path) -> None:
+    assembly = tmp_path / "eng.dll"
+    assembly.write_bytes(b"tool")
+    (tmp_path / "Dep.dll").write_bytes(b"portable")
+    runtime = tmp_path / "runtimes/linux/lib"
+    runtime.mkdir(parents=True)
+    (runtime / "Dep.dll").write_bytes(b"platform")
+    lines = ci.build_info(assembly).splitlines()
+    artifacts = {line.split("  ", 1)[1] for line in lines[1:]}
+    assert artifacts == {"eng.dll", "Dep.dll", "runtimes/linux/lib/Dep.dll"}
 
 
 @pytest.mark.parametrize(
@@ -98,13 +132,20 @@ def test_empty_and_shallow_history(git_worktree: Path, tmp_path: Path) -> None:
         ([("a", "passed"), ("b", "failed")], {"b"}, set()),
         ([("a", "passed"), ("a", "failed"), ("b", "passed")], {"a"}, {"a"}),
         ([("a", "passed"), ("c", "passed")], set(), {"b", "c"}),
+        ([("a", "passed"), ("b", "passed"), ("c", "passed")], set(), {"c"}),
+        ([("a", "passed"), ("b", "passed"), ("c", "failed")], {"c"}, {"c"}),
     ],
 )
 def test_coverage(
-    reports: list[tuple[str, str]], failures: set[str], gaps: set[str]
+    reports: list[tuple[str, str]],
+    failures: set[str],
+    gaps: set[str],
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     verdict = ci.Verdict()
     verdict.coverage("suite", ["a", "b"], reports)
+    reported = len({item for item, _ in reports})
+    assert f"2 expected items, {reported} reported" in capsys.readouterr().out
     assert verdict.failures == {f"suite {item}" for item in failures}
     assert verdict.gaps == {f"suite {item}" for item in gaps}
     assert verdict.finish() == int(bool(failures or gaps))
@@ -146,6 +187,42 @@ def test_value(number):
     assert not verdict.failures
     assert verdict.gaps == {"repository test_sample.py::test_value[2] call"}
     assert "Failures: simulated" not in capfd.readouterr().out
+
+
+def test_missing_test_root_with_two_passing_suites(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PYTHONPATH", str(ROOT))
+    (tmp_path / "pytest.ini").write_text(
+        "[pytest]\nmarkers = tlc\ntestpaths = present missing\n", encoding="utf-8"
+    )
+    (tmp_path / "present").mkdir()
+    (tmp_path / "present/test_cases.py").write_text(
+        "import pytest\ndef test_regular(): pass\n@pytest.mark.tlc\ndef test_model(): pass\n",
+        encoding="utf-8",
+    )
+    verdict = ci.Verdict()
+    ci.pytest_suites(tmp_path, tmp_path, verdict)
+    assert not verdict.failures
+    assert verdict.gaps == {"pytest selection testpaths missing"}
+
+
+def test_failed_discovery_keeps_known_gaps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PYTHONPATH", str(ROOT))
+    (tmp_path / "pytest.ini").write_text(
+        '[pytest]\naddopts = -k "not omitted"\n', encoding="utf-8"
+    )
+    (tmp_path / "test_sample.py").write_text("def test_omitted(): pass\n")
+    verdict = ci.Verdict()
+    with verdict.checking("pytest selection"):
+        ci.pytest_suites(tmp_path, tmp_path, verdict)
+    assert verdict.failures == {"pytest selection"}
+    assert verdict.gaps == {
+        "pytest selection",
+        "pytest selection test_sample.py::test_omitted",
+    }
 
 
 def test_incomplete_discovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

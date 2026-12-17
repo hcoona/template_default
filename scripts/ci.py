@@ -56,7 +56,7 @@ class Verdict:
             if status == "failed":
                 self.failures.add(f"{name} {item}")
         for item in wanted | outcomes.keys():
-            if item not in wanted or outcomes[item] not in ({"passed"}, {"failed"}):
+            if item not in wanted or outcomes.get(item) not in ({"passed"}, {"failed"}):
                 self.gaps.add(f"{name} {item}")
         print(
             f"{name}: {len(wanted)} expected items, {len(outcomes)} reported",
@@ -80,18 +80,32 @@ def check_checkout(root: Path, candidate: str) -> None:
         raise ValueError("The checkout has local changes.")
 
 
-def incoming(root: Path, base: str, head: str) -> list[str]:
-    header = git(root, "cat-file", "commit", "HEAD").split(b"\n\n", 1)[0]
-    parents = [
+def parents(root: Path, commit: str) -> list[str]:
+    header = git(root, "cat-file", "commit", commit).split(b"\n\n", 1)[0]
+    return [
         line[7:].decode("ascii")
         for line in header.split(b"\n")
         if line.startswith(b"parent ")
     ]
-    if parents != [base, head]:
+
+
+def incoming(root: Path, base: str, head: str) -> tuple[list[str], bool]:
+    """Return confirmed obligations separately from history completeness."""
+    if parents(root, "HEAD") != [base, head]:
         raise ValueError("The merge parents do not match the requested base and head.")
-    if git(root, "rev-parse", "--is-shallow-repository").strip() != b"false":
-        raise ValueError("Full history is required for message coverage.")
-    return git(root, "rev-list", head, f"^{base}", "--").decode("ascii").splitlines()
+    shallow = git(root, "rev-parse", "--is-shallow-repository").strip()
+    full = shallow == b"false"
+    if not full:
+        # A shallow boundary looks like a root to rev-list. If its actual
+        # object has parents, any source commit might already be in the base.
+        try:
+            roots = git(root, "rev-list", "--max-parents=0", base, "--").splitlines()
+            if not roots or any(parents(root, oid.decode("ascii")) for oid in roots):
+                return [], False
+        except subprocess.CalledProcessError:
+            return [], False
+    commits = git(root, "rev-list", head, f"^{base}", "--").decode("ascii").splitlines()
+    return commits, full
 
 
 def messages(root: Path, path: Path, commits: list[str], verdict: Verdict) -> None:
@@ -110,14 +124,19 @@ def pytest_suites(root: Path, work: Path, verdict: Verdict) -> None:
     command = [sys.executable, "-m", "pytest", "-p", "verification.ci_pytest", "-q"]
     env = {**os.environ, "PYTEST_ADDOPTS": "", "CI_ENG_LOG": str(work / "eng.log")}
     selection = work / "selection.json"
-    subprocess.run(
+    collection = subprocess.run(
         [*command, "--collect-only"],
         cwd=root,
-        check=True,
         env={**env, "CI_PYTEST_REPORT": str(selection)},
     )
+    verdict.exit("pytest selection", collection.returncode)
+    if collection.returncode:
+        verdict.gaps.add("pytest selection")
     discovery = json.loads(selection.read_bytes())
     verdict.gaps.update(f"pytest selection {node}" for node in discovery["gaps"])
+    if collection.returncode:
+        # A failed discovery can identify omissions but not a complete plan.
+        return
     for name, marker in (("repository", "not tlc"), ("models", "tlc")):
         with verdict.checking(name):
             expected = [node for node, suite in discovery["cases"] if suite == name]
@@ -146,11 +165,13 @@ def pytest_suites(root: Path, work: Path, verdict: Verdict) -> None:
 
 def build_info(assembly: Path) -> str:
     lines = [f"Running dotnet {assembly}"]
-    for path in sorted(assembly.parent.iterdir()):
-        if path.suffix in {".dll", ".json"}:
+    if not assembly.is_file():
+        raise FileNotFoundError(assembly)
+    for path in sorted(assembly.parent.rglob("*")):
+        if path.is_file() and path.suffix in {".dll", ".json", ".so", ".dylib"}:
             with path.open("rb") as stream:
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            lines.append(f"{digest}  {path.name}")
+            lines.append(f"{digest}  {path.relative_to(assembly.parent).as_posix()}")
     return "\n".join(lines)
 
 
@@ -227,7 +248,11 @@ def check(root: Path, base: str, head: str, candidate: str, attempt: str) -> int
                 "files", subprocess.run(["hk", "check", "--all"], cwd=root).returncode
             )
         with verdict.checking("message scope"):
-            messages(root, work / "message", incoming(root, base, head), verdict)
+            commits, full = incoming(root, base, head)
+            if not full:
+                print("Full history is required for message coverage.", flush=True)
+                verdict.gaps.add("message scope")
+            messages(root, work / "message", commits, verdict)
         with verdict.checking("pytest selection"):
             pytest_suites(root, work, verdict)
         with verdict.checking("eng build"):

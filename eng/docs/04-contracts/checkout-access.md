@@ -17,8 +17,9 @@ failure. The installed tool's location supplies neither anchor.
 Resolve a raw path to a sequence of names below the root, its file or
 directory kind and the directories visited along the way. Preserve the
 actual spelling on disk. For the [path model](../../specs/ContextPaths.tla),
-`path` contains the final sequence and `via` includes directories removed
-by later `..` segments.
+use the resolved suite as the abstract `tests` segment and keep any
+distinct sibling separate. `path` contains the final sequence and `via`
+includes directories removed by later `..` segments.
 
 - Check each segment, including any part of the route below the root
   that leads to the caller. Check the leaf itself. An intermediate file,

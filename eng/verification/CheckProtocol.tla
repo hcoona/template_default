@@ -70,18 +70,17 @@ Facts(r) ==
 ExpectedLocal(r) ==
     LET file == r.command = "manifest"
         owned == {<<"component", "Orders">>}
-        answer == CASE file /\ r.helper = "configuration" -> {<<"configuration", "">>}
-                    [] file /\ r.helper # "registered" -> {}
-                    [] r.peer \in {"unknown", "collision"} -> {}
-                    [] OTHER -> owned
-        status == CASE file /\ r.helper = "configuration" -> "ok"
-                    [] r.peer = "unknown" \/ (file /\ r.helper = "unresolved") -> "incomplete"
-                    [] answer = {} -> "failed"
-                    [] r.suite = "linked" -> "incomplete"
-                    [] OTHER -> "ok"
-        project == CASE answer # owned \/ r.command = "source" -> {}
-                     [] file -> {[path |-> <<"Extra", "Support.csproj">>, primary |-> FALSE]}
-                     [] OTHER -> {[path |-> <<"Orders.csproj">>, primary |-> TRUE]}
+        config == file /\ r.helper = "configuration"
+        answer == IF config THEN {<<"configuration", "">>}
+                  ELSE IF (file /\ r.helper # "registered") \/ r.peer \in {"unknown", "collision"}
+                  THEN {} ELSE owned
+        status == IF config THEN "ok"
+                  ELSE IF r.peer = "unknown" \/ (file /\ r.helper = "unresolved") THEN "incomplete"
+                  ELSE IF answer = {} THEN "failed"
+                  ELSE IF r.suite = "linked" THEN "incomplete" ELSE "ok"
+        project == IF answer # owned \/ r.command = "source" THEN {}
+                   ELSE IF file THEN {[path |-> <<"Extra", "Support.csproj">>, primary |-> FALSE]}
+                   ELSE {[path |-> <<"Orders.csproj">>, primary |-> TRUE]}
     IN [status |-> status, answer |-> answer, project |-> project,
         tests |-> IF answer = owned /\ r.suite = "present" THEN {Orders} ELSE {}]
 
@@ -100,9 +99,9 @@ ExpectedVerify(r) ==
         invalid |-> IF r.suite = "linked" THEN {Suite} ELSE {}]
 
 Expected ==
-    LET body == CASE request.export # "valid" -> [status |-> "incomplete"]
-                  [] request.command = "verify" -> ExpectedVerify(request)
-                  [] OTHER -> ExpectedLocal(request)
+    LET body == IF request.export # "valid" THEN [status |-> "incomplete"]
+                ELSE IF request.command = "verify" THEN ExpectedVerify(request)
+                ELSE ExpectedLocal(request)
     IN [body |-> body, exit |-> IF body.status = "ok" THEN 0 ELSE 1]
 
 RequiredExport == {"document", "exit"}

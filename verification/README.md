@@ -7,11 +7,16 @@ mise install --locked python uv java github:tlaplus/tlaplus
 mise exec -- uv run --locked pytest -m tlc
 ```
 
-The [TLC tests](test_ownership.py) cover the finite models below.
-They require TLC to exhaust each ordinary configuration's state space
-and each deliberately faulty configuration to violate the expected
-invariant, action property or temporal property. The [command protocol](../eng/verification/README.md#command-protocol)
+The [TLC tests](test_ownership.py) record the expected state count or
+violation for each configuration. Ordinary runs must exhaust the state
+space. Faulty variants must violate the specified invariant, action
+property or temporal property. The [command protocol](../eng/verification/README.md#command-protocol)
 checks both the result and eventual completion.
+
+`test_model_inventory` in the non-TLC suite checks that the two verification
+directories have one pytest case per `.cfg` and a normal configuration for
+each `Check*.tla`. Removing a configuration and its test together can still
+reduce coverage. Review the [full change](../docs/01-governance/repository-checks.md#reviewing-changes-to-checks).
 
 The pytest runner gives each JVM its own temporary directory. In
 [TLA+ Tools 1.7.4](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org.lamport.tlatools/src/util/SimpleFilenameToStream.java#L223-L224),
@@ -33,11 +38,10 @@ check. It can leave a gap while an older pass is still visible.
 | [CI-002](../docs/03-requirements/ci.md#ci-002) | `CurrentEvidence` compares the outcomes for one check with the expected observations in that case. | [UseHead](UseHead.cfg) accepts a different revision. [IgnoreCheck](IgnoreCheck.cfg) substitutes another check. [IgnoreInputs](IgnoreInputs.cfg) and [ReuseAttempt](ReuseAttempt.cfg) count stale reports. [UseUnknown](UseUnknown.cfg) matches two unknown inputs. [TrustSummary](TrustSummary.cfg) accepts a result with no reference. |
 | [CI-003](../docs/03-requirements/ci.md#ci-003) | `Verdict` checks success, scope completeness and the exact sets of failures and gaps. | [AcceptPartial](AcceptPartial.cfg) trusts incomplete history. [SkipIsPass](SkipIsPass.cfg) clears a skipped check. [HideConflict](HideConflict.cfg) hides a gap when an attempt reports both pass and failure. |
 
-[CheckCIEvidence](CheckCIEvidence.tla) varies the check under observation
-across four histories. A complete pair of commits gives six checks, a
-partial history gives five, and an empty range and unavailable history
-each give four. Nineteen report cases and three outcomes for a second
-check give `(6 + 5 + 4 + 4) × 19 × 3 = 1,083` snapshots.
+[CheckCIEvidence](CheckCIEvidence.tla) combines report cases and a second
+check's outcome across complete, partial, empty and unavailable histories.
+A known empty range needs no message checks. Unavailable history still
+leaves a gap even with the same reported checks.
 
 The model takes history and suite completeness, input identity and the
 current attempt as given. The [protocol](#ci-protocol) checks how to
@@ -48,7 +52,7 @@ derive suite completeness from individual observations.
 Run `mise exec -- uv run --locked pytest -m tlc -k CheckCIProtocol`.
 [CIProtocol](../specs/CIProtocol.tla) collects the observations available
 by the end of an attempt. [CheckCIProtocol](CheckCIProtocol.tla) varies a
-model suite with two cases and a separate process exit. The other checks
+model suite with two cases and one or two process exits. The other checks
 each have one record covering their work and exit. The expected failures
 and gaps are specified by scenario, independently of collection and
 the [coverage comparison](../docs/04-contracts/ci.md#coverage).
@@ -56,13 +60,12 @@ the [coverage comparison](../docs/04-contracts/ci.md#coverage).
 | Property | Observation | Deliberate errors |
 | --- | --- | --- |
 | `WaitForReports` | Assessment waits for all observations that arrive before closure. | [CIIgnorePending](CIIgnorePending.cfg) can assess before receiving them. |
-| `ExactResult` | The verdict agrees with [`Assess`](../specs/CIEvidence.tla) on the expected facts for the current request. | [CICountResults](CICountResults.cfg) lets a duplicate replace a missing case. [CIIgnoreExit](CIIgnoreExit.cfg) accepts missing completion. [CIAllowEmpty](CIAllowEmpty.cfg) accepts an exit alone. [CISameNumber](CISameNumber.cfg) combines the first attempts of two runs. |
+| `ExactResult` | The verdict agrees with [`Assess`](../specs/CIEvidence.tla) on the expected facts for the current request. | [CICountResults](CICountResults.cfg) lets a duplicate replace a missing case. [CIIgnoreExit](CIIgnoreExit.cfg) accepts missing completion. [CIAcceptAnyExit](CIAcceptAnyExit.cfg) counts one of two exits. [CIIgnoreUnexpected](CIIgnoreUnexpected.cfg) discards the gap for an extra case. [CIAllowEmpty](CIAllowEmpty.cfg) accepts an exit alone. [CISameNumber](CISameNumber.cfg) combines the first attempts of two runs. |
 | `Refines` | A caller observes a change of request and one assessment at [use](../docs/02-architecture/ci.md#from-observations-to-a-verdict). Collection and preparation are internal. | [CIUseStale](CIUseStale.cfg) uses a prepared verdict after the request changes. |
 | `Completion` | Under weak fairness the caller eventually gets a verdict, including on incomplete evidence. | [CIStall](CIStall.cfg) stops after preparation. |
 
-The [ordinary configuration](CheckCIProtocol.cfg) covers 4,502 states
-across 18 scenarios. Reports can arrive in any order. The request can
-change once before use, including between preparation and use. The
+In the [ordinary configuration](CheckCIProtocol.cfg), reports can arrive
+in any order. The request can change once, even after preparation. The
 model assumes finite delivery, a known end to collection and a current
 request at use. It cannot establish those conditions for a host,
 identify missing Git history or prove a test ran. Exercise the
@@ -81,15 +84,17 @@ for the [input model](../specs/OriginalInputs.tla) and its counterexamples.
 | [INPUT-004](../docs/03-requirements/original-inputs.md#input-004) | `ReviewOutcome` also checks coverage and the revision pair as evidence changes. | [OnlyBase](OnlyBase.cfg) and [OnlyCandidate](OnlyCandidate.cfg) reuse stale evidence. [TrustClaim](TrustClaim.cfg) accepts evidence supplied by the candidate. |
 | [INPUT-005](../docs/03-requirements/original-inputs.md#input-005) | `ExactMove` checks what an agent can move. `ReviewedMove` checks whether the PR meets the review requirements. | [PermitFanIn](PermitFanIn.cfg) and [PermitFanOut](PermitFanOut.cfg) allow ambiguous pairs. [IgnoreBytes](IgnoreBytes.cfg) accepts a rewrite. [IgnoreMapping](IgnoreMapping.cfg) reuses confirmation for a different pairing. |
 
-The [finite examples](CheckOriginalInputs.tla) cover eight actions, then
-nine changes under nine evidence conditions. The same protected content
-can occur at two bases and two candidates. Review and confirmation can
-each be absent or refer to any of the four pairs. The [ordinary check](CheckOriginalInputs.cfg)
-covers `8 + 9 × 9 × 4 × 5 × 5 = 8,108` states.
+The [finite examples](CheckOriginalInputs.tla) vary actions, changes and
+evidence. Identical content can occur at different revisions. The
+[ordinary check](CheckOriginalInputs.cfg) varies review and confirmation
+independently across revision pairs, including absent evidence.
 
-The [move cases](CheckInputMoves.tla) try all 16 relations between two
-sources with identical content and two possible targets. Six changes,
-three local effects and six review conditions give [1,728 states](CheckInputMoves.cfg).
+The [move cases](CheckInputMoves.tla) try all mappings between two
+identical sources and two possible destinations. The [configuration](CheckInputMoves.cfg)
+varies local effects separately from review and confirmation at each
+endpoint. [AssumeReviewedTarget](AssumeReviewedTarget.cfg) supplies
+a missing destination review. [SkipSourceDecision](SkipSourceDecision.cfg)
+requires confirmation only at the destination of a move.
 Varying only the local effect leaves the review outcome unchanged. A
 temporary edit violates the local rule even when the submitted content
 is identical. Review covers the submitted paths, content and references.
@@ -106,7 +111,7 @@ Check `AgentBoundary` against [hook behavior](#agent-hooks) and
 and `ReviewedMove`, follow the [Git comparison](../docs/04-contracts/original-inputs.md#comparison)
 and examine the [review evidence](../docs/04-contracts/original-inputs.md#review-evidence).
 Use the [acceptance cases](../docs/06-acceptance/original-inputs.md)
-to exercise the decisions and the [documentation review examples](../review-docs/tests/README.md)
+to exercise the decisions and the [documentation review examples](../review-docs/docs/06-acceptance/review.md#review-docs-001)
 to check whether a reviewer catches an edit described as an append or
 a citation that changed speakers during a move.
 
@@ -185,15 +190,14 @@ list the successful cases independently of the phase transitions.
 | Property | What it checks | Deliberate fault |
 | --- | --- | --- |
 | `SafePreparation` | Refuse a temporary write or a larger selection before running local checks. | [AllowStash](AllowStash.cfg) allows a protected file to be replaced. |
-| `ScopedReview` | Each PR needs independent review of its full diff. Only cases needing maintainer judgment request it. | [TrustCandidate](TrustCandidate.cfg) accepts self-review on a PR with no input changes. [IgnoreOmission](IgnoreOmission.cfg) counts an unreviewed path. [SkipCriteria](SkipCriteria.cfg) overlooks edits to the checks. |
+| `ScopedReview` | Each PR needs independent review of its full diff. Only cases needing maintainer judgment request it. | [TrustCandidate](TrustCandidate.cfg) accepts self-review on a PR with no input changes. [IgnoreOmission](IgnoreOmission.cfg) counts an unreviewed path. [SkipCriteria](SkipCriteria.cfg) overlooks edits to the checks. [SkipOrdinary](SkipOrdinary.cfg) accepts a review that misses a source change accompanying an append. |
 | `ExactUse` | Publish a positive result exactly when the evidence and live subject permit it. | [TrustPrepared](TrustPrepared.cfg) skips the tree comparison. [IgnoreIndex](IgnoreIndex.cfg) misses staging changes. [IgnoreRound](IgnoreRound.cfg) and [ReuseAnswer](ReuseAnswer.cfg) reuse an older review or confirmation. |
 | `Refines` | A caller sees subject changes and one decision. Internal checks leave those observations unchanged. | [SkipRecheck](SkipRecheck.cfg) allows a positive decision after the subject changes. |
 | `Completion` | Each attempt eventually returns a decision under weak fairness. | [StallInput](StallInput.cfg) stops making progress. |
 
-The [ordinary configuration](CheckInputProtocol.cfg) explores 580 states.
-Six local cases vary the branch, parent or index. Twenty-three PR cases vary
-the base, candidate, move mapping or review round. Allow one change per
-attempt at any point before use. The model assumes external operations
+The [configuration](CheckInputProtocol.cfg) varies the branch, parent or
+index for submissions and the base, candidate, mapping or round for PRs.
+The subject can change once before use. The model assumes external operations
 eventually return evidence or report its absence. It assumes atomic use
 of the current subject and represents missing evidence and violations
 as negative answers. Exercise the [real operation](../docs/06-acceptance/original-inputs.md#submission-races)
@@ -202,6 +206,9 @@ separately.
 
 The PR examples use a single diff. In `same` an unrelated change has
 ordinary independent review. In `noReview` the same change lacks it.
+In `withCode` and `missedCode` the same append is reviewed, but only
+the first review covers the accompanying source file. Coverage of
+ordinary paths is an observation, not a judgment about review quality.
 In `hiddenInput` the reviewer misses the changed conversation while
 reviewing changes to the criteria. TLC checks the consequences of
 those observations. It cannot establish that a reviewer will notice
@@ -220,11 +227,9 @@ assumes that each test project in the example has one governing scope.
 | [GROUP-003](../docs/03-requirements/groups.md#group-003) | `OwnershipAndCoverage` compares tests owned by a scope with tests exercising a component. | [OwnershipAsCoverage](OwnershipAsCoverage.cfg) misses checks of Billing owned by Orders and Checkout. |
 | [GROUP-004](../docs/03-requirements/groups.md#group-004) | `NestedScopes` checks local ownership and group membership across nested component boundaries. | [FallBackToParent](FallBackToParent.cfg) attributes an unresolved child's tests to its parent. |
 
-[CheckGroupOwnership](CheckGroupOwnership.tla) varies the ten possible direct
-membership claims for five components and two groups, plus the presence of
-each of the [three example test projects](../docs/06-acceptance/groups.md#group-003).
-The [ordinary configuration](CheckGroupOwnership.cfg) covers
-`2^10 × 2^3 = 8,192` states, including invalid membership claims.
+[CheckGroupOwnership](CheckGroupOwnership.tla) varies direct membership
+and the presence of each [example test project](../docs/06-acceptance/groups.md#group-003).
+The [ordinary configuration](CheckGroupOwnership.cfg) includes invalid claims.
 
 For each unambiguous placement of `Orders`, `NestedScopes` checks a
 hypothetical child named `Rules` and, when grouped, a child with the
@@ -250,13 +255,12 @@ three separate checks.
 | Which Component IDs changed between revisions? | `RevisionComparison` compares ID sets or reports an inconclusive comparison. | [CompareByPath](CompareByPath.cfg) mistakes a move for a removal. [AssumeEmpty](AssumeEmpty.cfg) treats a failed read as a valid inventory. |
 
 [CheckCatalogReview](CheckCatalogReview.tla) exercises the
-[review model](../specs/CatalogReview.tla) on pairs of six snapshots.
+[review model](../specs/CatalogReview.tla) on pairs of snapshots.
 The client can be nested, moved or renamed. The parent can remain alone.
 The inventory can also be empty or invalid. The base client exposes a
-public library and a private command. The candidate varies each audience
-independently across public, private and missing, and toggles publication.
-A change to these fields alone must leave the ID sets unchanged.
-The [configuration](CheckCatalogReview.cfg) covers `6 × 6 × 3 × 3 × 2 = 648` combinations.
+public library and a private command. The [configuration](CheckCatalogReview.cfg)
+varies each audience independently across public, private and missing,
+and toggles publication. These changes alone must preserve the ID sets.
 
 These are abstract inputs. The model assumes an inventory verdict and
 resolved IDs. It checks neither a Git diff nor generated tool settings.

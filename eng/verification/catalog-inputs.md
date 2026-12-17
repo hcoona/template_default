@@ -2,10 +2,9 @@
 
 These are observations from an isolated .NET 11 console prototype on
 WSL with SDK 11.0.101, runtime 11.0.1 and Pkl 0.33.1. They inform
-[the proposed reader](../docs/04-contracts/catalog-evaluation.md) and
-[file observations](../docs/04-contracts/project-inspection.md).
-The [CLI scenarios](../docs/06-acceptance/first-version.md#catalog-evaluation)
-remain open.
+[catalog evaluation](../docs/04-contracts/catalog-evaluation.md) and
+[file observations](../docs/04-contracts/project-inspection.md), not the
+outcome of [CLI acceptance](../docs/06-acceptance/first-version.md#catalog-evaluation).
 
 ## Reader behavior
 
@@ -84,10 +83,10 @@ NU1004 for both projects. Restore the reference before building.
 | A `[project]` table with two `name` keys | Deserializing directly to `TomlTable` accepted the last value even with `DuplicateKeyHandling.Error`. A nested dictionary rejected the input. Strict validation rejected it before materialization. See [Tomlyn #149](https://github.com/xoofx/Tomlyn/issues/149). |
 | A second `[project]` header with a different key | Strict validation rejected the repeated table. |
 | Two top-level `name` values in a YAML mapping | Loading a `YamlStream` rejected the duplicate. |
-| [Deployment records](../../apm.lock.yaml) after frozen installation | The four `project-relative` file hashes matched the installed bytes. The directory records had no digest. |
+| [Deployment records](../../apm.lock.yaml) after frozen installation | The original probe matched the four skill files. [Deployment tests](../tests/test_eng_cli.py) now check those files and the Copilot hook. Directory records have no digest. |
 
 Repeat the [MSBuild controls](native-discovery.md#msbuild) with a
-direct build and a local package installation. The [delivery test](../../verification/test_eng_delivery.py)
+direct build and a local package installation. The [delivery test](../tests/test_eng_delivery.py)
 compares each library at its full path inside the package with its
 installed bytes. Platform-specific libraries can share a filename.
 

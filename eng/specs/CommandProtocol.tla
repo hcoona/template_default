@@ -20,6 +20,8 @@ LocalProject(d, p) ==
         checked == CheckPlacement(observed, d.scopes, d.declaredTests \cap {p})
     IN Registration({p}, claims, checked, p)
 
+OwnerIdentity(s) == <<s.kind, s.id>>
+
 ProjectInfo(c) ==
     [path |-> SubSeq(c.path, Len(c.owner) + 1, Len(c.path)), primary |-> c.isPrimary]
 
@@ -48,9 +50,9 @@ LocalResponse(d, known) ==
         outside == kind \in {"configuration", "deployment"}
         reliable == outside \/ kind = "blocked" \/ (known /\ kind # "unresolved")
         project == IF kind = "project" THEN LocalProject(d, q.path) ELSE {}
-        answer == CASE outside -> {<<kind, "">>}
-                    [] kind = "ordinary" \/ project # {} -> {<<s.kind, s.id>> : s \in lookup.owners}
-                    [] OTHER -> {}
+        answer == IF outside THEN {<<kind, "">>}
+                  ELSE IF kind = "ordinary" \/ project # {}
+                  THEN {OwnerIdentity(s) : s \in lookup.owners} ELSE {}
         extras == d.guidanceComplete /\
             (outside \/ (dirs.invalid = {} /\ dirs.unknown = {} /\ ~SuiteConflict(d.scopes, root)))
         result == ContextResult(reliable, answer, extras)

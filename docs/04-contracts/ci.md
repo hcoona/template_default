@@ -55,7 +55,9 @@ observations explicitly when known. The order of reports has no meaning.
   attempt cannot borrow a result from another run.
 - For the current subject, keep a verifiable failure even when another
   observation conflicts or lacks a reference. Repeated identical outcomes
-  for one item count once.
+  for one item count once. An item outside the selected work and process
+  exits for this subject indicates a coverage gap, even if every expected
+  item passed. Retain any verifiable failure on the extra item too.
 - A part that did not report by the end of collection leaves a gap.
   Reassess if new evidence changes a previously closed observation set.
 

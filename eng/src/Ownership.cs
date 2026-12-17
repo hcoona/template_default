@@ -3,38 +3,35 @@ namespace Eng;
 internal sealed class Ownership
 {
     private readonly Registrations catalog;
-    private readonly IReadOnlyDictionary<RepoPath, Inspection> primaries;
-    private readonly Dictionary<Scope, List<Diagnostic>> conflicts = [];
-    private readonly Dictionary<Scope, List<Scope>> suiteConflicts = [];
+    private readonly IReadOnlyDictionary<RepoPath, Inspection> declarations;
+    private readonly Dictionary<Scope, List<Diagnostic>> conflicts;
+    private readonly Dictionary<Scope, List<Scope>> suiteConflicts;
 
-    public Ownership(Registrations catalog, IReadOnlyDictionary<RepoPath, Inspection> primaries)
+    public Ownership(Registrations catalog, IReadOnlyDictionary<RepoPath, Inspection> declarations)
     {
         this.catalog = catalog;
-        this.primaries = primaries;
+        this.declarations = declarations;
 
-        foreach (var scope in catalog.Scopes)
-        {
-            conflicts[scope] = [];
-            suiteConflicts[scope] = [];
-        }
+        conflicts = catalog.Scopes.ToDictionary(s => s, _ => new List<Diagnostic>());
+        suiteConflicts = catalog.Scopes.ToDictionary(s => s, _ => new List<Scope>());
 
-        IndexCollisions(catalog.Scopes, s => s.Root.Value, "root-conflict");
-        IndexCollisions(catalog.Scopes.Where(s => Id(s) != null), s => Id(s)!, "identity-conflict");
+        IndexCollisions(catalog.RootsIgnoringCase, "root-conflict");
+        var identities = catalog.Scopes.Where(s => Id(s) != null)
+            .GroupBy(s => Id(s)!, StringComparer.OrdinalIgnoreCase);
+        IndexCollisions(identities, "identity-conflict");
 
         // Conflicting declarations are still boundaries. Never search again
         // for a healthier ancestor after choosing the deepest root.
         foreach (var child in catalog.Scopes)
         {
-            foreach (var ancestor in child.Root.Parent.Ancestors())
+            var suites = child.Root.Ancestors().Where(p => p.Name.Equals("tests", StringComparison.OrdinalIgnoreCase));
+            foreach (var suite in suites)
             {
-                foreach (var parent in catalog.RootsIgnoringCase[ancestor.Value])
+                foreach (var parent in catalog.RootsIgnoringCase[suite.Parent.Value])
                 {
-                    if (parent.Root.Suite.Contains(child.Root, StringComparison.OrdinalIgnoreCase))
-                    {
-                        suiteConflicts[parent].Add(child);
-                        conflicts[child].Add(new("root-conflict", $"{child} is inside the test tree of {parent}.",
-                            child.Root.Value, [parent.Root.Value]));
-                    }
+                    suiteConflicts[parent].Add(child);
+                    conflicts[child].Add(new("root-conflict", $"{child} is inside the test tree of {parent}.",
+                        child.Root.Value, [parent.Root.Value]));
                 }
             }
 
@@ -53,28 +50,23 @@ internal sealed class Ownership
         }
     }
 
-    private string? Id(Scope scope) => scope.PrimaryFile is { } path ? primaries[path].Name : null;
+    private string? Id(Scope scope) => scope.PrimaryFile is { } path ? declarations[path].Name : null;
 
-    private void IndexCollisions(IEnumerable<Scope> scopes, Func<Scope, string> key, string code)
+    private void IndexCollisions(IEnumerable<IGrouping<string, Scope>> groups, string code)
     {
-        foreach (var group in scopes.GroupBy(key, StringComparer.OrdinalIgnoreCase))
+        foreach (var group in groups.Where(g => g.Count() > 1))
         {
-            var claims = group.ToArray();
-            if (claims.Length < 2)
-            {
-                continue;
-            }
-
-            var message = $"Competing claims for '{group.Key}' by {string.Join(", ", claims.AsEnumerable())}.";
-            foreach (var scope in claims)
+            var message = $"Competing claims for '{group.Key}' by {string.Join(", ", group)}.";
+            foreach (var scope in group)
             {
                 conflicts[scope].Add(new(code, message, scope.Root.Value,
-                    claims.Where(other => other != scope).Select(other => other.Root.Value).ToArray()));
+                    group.Where(other => other != scope).Select(other => other.Root.Value).ToArray()));
             }
         }
     }
 
-    private IEnumerable<Diagnostic> CheckRegistration(RepoPath path, Inspection file, Scope? boundary)
+    private IEnumerable<Diagnostic> CheckRegistration(RepoPath path, Inspection file, RepoPath? boundary,
+        RepoPath? suite)
     {
         var registrations = catalog.Projects[path].ToArray();
         if (file.Role == FileRole.Project && registrations.Length == 0)
@@ -97,14 +89,15 @@ internal sealed class Ownership
                     path.Value, [claim.Owner.Root.Value]);
             }
 
-            if (claim.Owner != boundary)
+            if (boundary is { } root && claim.Owner.Root != root)
             {
-                yield return new("misplaced-project", $"Claim by {claim.Owner} crosses the boundary of {boundary}.",
-                    path.Value, boundary is null ? [claim.Owner.Root.Value] : [claim.Owner.Root.Value, boundary.Root.Value]);
+                var names = string.Join(", ", catalog.Roots[root]);
+                yield return new("misplaced-project", $"Claim by {claim.Owner} crosses the boundary of {names}.",
+                    path.Value, [claim.Owner.Root.Value, root.Value]);
             }
         }
 
-        if (file.IsTest && (boundary == null || !boundary.Root.Suite.Contains(path.Parent)))
+        if (file.IsTest && suite?.Contains(path.Parent) != true)
         {
             yield return new("misplaced-project", "An explicit test project must be in its owner's direct tests/ tree.",
                 path.Value);
@@ -113,35 +106,53 @@ internal sealed class Ownership
 
     public Result Context(Local local)
     {
+        var path = local.Query.Path;
         if (local.File.Error is { } error)
         {
+            // A resolved file can have competing or misplaced declarations
+            // even if inspection could not establish its role.
+            if (local.Query.Error == null && !local.Query.Directory)
+            {
+                return new([error, .. CheckRegistration(path, local.File, catalog.Boundary(path.Parent), null)]);
+            }
             return Result.Error(error);
         }
 
-        var path = local.Query.Path;
         if (local.File.Role is FileRole.Configuration or FileRole.Deployment)
         {
             var role = local.File.Role == FileRole.Configuration ? "configuration" : "deployment";
             return new(local.Gaps, new(path.Value, role, local.Guidance));
         }
 
-        var owner = catalog.Boundary(local.Query.Container);
-        var problems = primaries.Values.Where(f => f.HidesIdentity).Select(f => f.Error!).ToList();
+        var boundary = catalog.Boundary(local.Query.Container);
+        var problems = catalog.PrimaryFiles.Select(p => declarations[p])
+            .Where(f => f.HidesIdentity).Select(f => f.Error!).ToList();
         if (local.File.Role == FileRole.Project)
         {
-            problems.AddRange(CheckRegistration(path, local.File, owner));
+            problems.AddRange(CheckRegistration(path, local.File, boundary,
+                local.Suite is { Error: null } found ? found.Path : null));
         }
 
-        if (owner == null)
+        if (boundary is not { } root)
         {
             problems.Add(new("no-owner", "No registered owner encloses this path.", path.Value));
             return new(problems.ToArray());
         }
 
-        problems.AddRange(conflicts[owner]);
-        if (owner.PrimaryFile is { } primary && Id(owner) == null)
+        var owners = catalog.Roots[root];
+        foreach (var candidate in owners)
         {
-            problems.Add(primaries[primary].Error ?? MissingIdentity(owner, primary));
+            problems.AddRange(conflicts[candidate]);
+            if (candidate.PrimaryFile is { } primary
+                && declarations[primary] is { Name: null, HidesIdentity: false } declaration)
+            {
+                // A conclusive lack of ID rejects an ownership lookup even
+                // when the declaration's role remains uncertain.
+                var cause = declaration.Error;
+                problems.Add(cause is { Incomplete: true }
+                    ? cause with { Code = "missing-identity" }
+                    : cause ?? MissingIdentity(candidate, primary));
+            }
         }
 
         if (problems.Count > 0)
@@ -150,6 +161,7 @@ internal sealed class Ownership
         }
 
         // Only optional context can be incomplete past this point.
+        var owner = owners.Single();
         problems.AddRange(local.Gaps);
         string? tests = null;
         if (suiteConflicts[owner].Count != 0)
@@ -182,23 +194,23 @@ internal sealed class Ownership
         foreach (var scope in catalog.Scopes)
         {
             problems.AddRange(conflicts[scope]);
-            if (scope.PrimaryFile is { } primary && primaries[primary] is { Error: null, Name: null })
+            if (scope.PrimaryFile is { } primary && declarations[primary] is { Error: null, Name: null })
             {
                 problems.Add(MissingIdentity(scope, primary));
             }
         }
 
+        var enumerated = !inventory.Problems.Any(p => p.Code == "incomplete-scan");
         foreach (var (path, file) in inventory.Files)
         {
-            if (file.Error is { } error)
+            if (file.Error is { } error && (enumerated || error.Code != "missing-path"))
             {
-                if (error.Code != "missing-path" || inventory.Enumerated)
-                {
-                    problems.Add(error);
-                }
+                problems.Add(error);
             }
 
-            problems.AddRange(CheckRegistration(path, file, catalog.Boundary(path.Parent)));
+            var boundary = catalog.Boundary(path.Parent);
+            problems.AddRange(CheckRegistration(path, file, boundary,
+                boundary is { } root && inventory.Suites.TryGetValue(root, out var suite) ? suite : null));
         }
 
         return new(problems.Distinct().ToArray());

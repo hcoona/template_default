@@ -31,6 +31,9 @@ def test_frozen_replay(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     package = producer / "review-adr/src/review-adr"
     shutil.copytree(Path(__file__).resolve().parents[1] / "src/review-adr", package)
+    template = package / "templates/decision.md"
+    template.parent.mkdir(exist_ok=True)
+    template.write_text("# Example decision\n", encoding="utf-8")
     test_file = producer / "review-adr/tests/test_install.py"
     test_file.parent.mkdir()
     shutil.copyfile(__file__, test_file)

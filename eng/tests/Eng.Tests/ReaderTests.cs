@@ -72,6 +72,9 @@ public class ReaderTests
     [DataRow("T.csproj", "<Project><Sdk Name='MSTest.Sdk' Version='4.5.3' /></Project>", "T", true)]
     [DataRow("T.csproj", "<Project><Sdk Name='MSTest.Sdk' Condition='false' /></Project>", "T", false)]
     [DataRow("T.csproj", "<Project><Import Project='missing.props' /></Project>", "T", false)]
+    [DataRow("T.csproj", "<Project><Import Project='Sdk.props' Sdk='MSTest.Sdk' Condition='false' /></Project>", "T", false)]
+    [DataRow("T.csproj", "<Project><ImportGroup Condition='x'><Import Project='Sdk.targets' Sdk='MSTest.Sdk' /></ImportGroup></Project>", "T", false)]
+    [DataRow("T.csproj", "<Project><ImportGroup><Import Project='Sdk.props' Sdk='MSTest.Sdk' /></ImportGroup></Project>", "T", true)]
     [DataRow("T.csproj", "<Project><PropertyGroup><IsTestProject>$(Flag)</IsTestProject></PropertyGroup></Project>", "T", false)]
     [DataRow("T.csproj", "<Project><PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup></Project>", "T", true)]
     [DataRow("T.csproj", "<Project><PropertyGroup><IsTestproject>true</IsTestproject></PropertyGroup></Project>", "T", true)]
@@ -79,6 +82,8 @@ public class ReaderTests
     [DataRow("T.csproj", "<Project><PropertyGroup Condition='x'><IsTestProject>true</IsTestProject></PropertyGroup></Project>", "T", false)]
     [DataRow("pyproject.toml", "[project]\nname='Order_._Parser'\n[tool.uv]\npackage=false", "order-parser", false)]
     [DataRow("package.json", """{"name":"@team/app","private":true}""", "@team/app", false)]
+    [DataRow("package.json", """{"name":"@team/_internal"}""", "@team/_internal", false)]
+    [DataRow("package.json", """{"name":"Orders.Core"}""", "Orders.Core", false)]
     [DataRow("package.json", """{"name":"app","private":true,"workspaces":[]}""", "app", false)]
     [DataRow("package.json", """{"name":"client","private":true,"workspaces":["*"],"exports":"."}""", "client", false)]
     [DataRow("apm.yml", "name: mixed\ndependencies: {}\ntargets: [agent-skills]", "mixed", false)]
@@ -117,6 +122,16 @@ public class ReaderTests
     [DataRow("A.csproj", "<Other />")]
     [DataRow("A.csproj", "<!DOCTYPE Project><Project/>")]
     [DataRow("package.json", """{"name":"A","name":"B"}""")]
+    [DataRow("package.json", """{"name":"bad name","private":true,"main":"index.js"}""")]
+    [DataRow("package.json", """{"name":"@team/"}""")]
+    [DataRow("package.json", """{"name":"missing/scope"}""")]
+    [DataRow("package.json", """{"name":"@scope/one/two"}""")]
+    [DataRow("package.json", """{"name":"_private"}""")]
+    [DataRow("package.json", """{"name":"app","scripts":{"start":"node server.js","start:prod":false}}""")]
+    [DataRow("package.json", """{"name":"app","scripts":{"start:prod":false,"start":"node server.js"}}""")]
+    [DataRow("package.json", """{"name":"app","private":true,"workspaces":["*"],"scripts":{"start":"run-something"}}""")]
+    [DataRow("pyproject.toml", "tool = false")]
+    [DataRow("pyproject.toml", "dependency-groups = false")]
     [DataRow("package.json", """{"name":"app","private":true,"workspaces":[false]}""")]
     [DataRow("package.json", """{"\udfff":"A"}""")]
     [DataRow("package.json", """{"name":"\ud800"}""")]
@@ -143,10 +158,34 @@ public class ReaderTests
     }
 
     [TestMethod]
+    [DataRow("targets: false")]
+    [DataRow("targets: [false]")]
+    [DataRow("targets: []")]
+    [DataRow("target: copilot\ntargets: [codex]")]
+    [DataRow("dependencies: null")]
+    [DataRow("dependencies: {apm: false}")]
+    public async Task InvalidConsumerEvidenceCannotExemptAManifest(string settings)
+    {
+        var ws = new Workspace();
+        ws.Add("apm.yml", $"name: local\nversion: 1.0.0\n{settings}");
+        foreach (var query in new string?[] { "apm.yml", null })
+        {
+            var result = await ws.Run(query);
+            Assert.IsNull(result.Context);
+            Assert.AreEqual("incomplete", result.Status);
+        }
+    }
+
+    [TestMethod]
     [DataRow("pyproject.toml", "[tool.ruff]\nline-length=88")]
     [DataRow("package.json", """{"name":"app","private":true,"workspaces":["src/*"]}""")]
     [DataRow("package.json", """{"name":"app","private":true,"workspaces":{"packages":["src/*"]}}""")]
+    [DataRow("package.json", """{"name":"lab","private":true,"workspaces":["src/*"],"prettier":{"singleQuote":true},"eslintConfig":{"root":true}}""")]
+    [DataRow("package.json", """{"name":"lab","private":true,"workspaces":["src/*"],"scripts":{"test":"node --test"}}""")]
     [DataRow("apm.yml", "name: local\ndependencies: {}\ntargets: [agent-skills]")]
+    [DataRow("apm.yml", "name: local\ntarget: copilot")]
+    [DataRow("apm.yml", "name: local\ntargets: copilot")]
+    [DataRow("apm.yml", "name: local\ndevDependencies:\n  apm: [example/skill]")]
     public void ConfigurationNeedsNoRegistration(string path, string input)
     {
         var result = ProjectInspector.Inspect(new(path), Encoding.UTF8.GetBytes(input));

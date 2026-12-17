@@ -89,8 +89,8 @@ and [CLI tests](../../eng/tests/README.md) for the corresponding command behavio
 
 ## Checking the current repository
 
-Run `mise exec -- uv run --locked pytest verification/test_eng_cli.py`.
-The [tests](../test_eng_cli.py) share one locked build outside the checkout.
+Run `mise exec -- uv run --locked pytest eng/tests/test_eng_cli.py`.
+The [tests](../../eng/tests/test_eng_cli.py) share one locked build outside the checkout.
 For repeated lookups with a matching tool, use the [commands directly](../../eng/docs/README.md).
 
 | Check | Evidence |

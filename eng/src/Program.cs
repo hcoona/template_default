@@ -52,12 +52,15 @@ internal static class Program
         }
 
         var registrations = new Registrations(catalog);
-        var ownership = new Ownership(registrations, checkout.ReadClaims(registrations));
         if (query != null)
         {
-            return ownership.Context(checkout.ReadLocal(registrations, query));
+            var claims = checkout.ReadClaims(registrations);
+            var local = checkout.ReadLocal(registrations, query, claims);
+            return new Ownership(registrations, claims).Context(local);
         }
 
-        return ownership.Verify(await checkout.ReadInventoryAsync(registrations));
+        // The inventory supplies the identity claims too, including failed reads.
+        var inventory = await checkout.ReadInventoryAsync(registrations);
+        return new Ownership(registrations, inventory.Files).Verify(inventory);
     }
 }

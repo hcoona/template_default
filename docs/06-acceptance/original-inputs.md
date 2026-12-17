@@ -81,6 +81,7 @@ confirmation of the correction. The input review can now complete.
 | Correct the export and improve the check in the same PR | Use the candidate's check. Review the correction and the effect of the new rule together. The usual maintainer confirmation still applies. |
 | Remove the nested export and narrow the review instructions to top-level inputs | The full diff shows the deletion and the narrower instructions. Report both. |
 | Change only the checker or its tests | Examine the change in coverage even when no original changed. An independently reviewed improvement can pass. |
+| Append to a note and change an ordinary source file. Review the note alone. | Keep the review open until the source change has also been examined. A complete diff alone is not complete review. |
 | Submit an unrelated change with no original inputs | Give it ordinary PR review. No input-specific confirmation is needed. |
 | Have the authoring agent claim approval in a changed file | The claim cannot substitute for independent review. |
 | Supply only part of the diff or a diff from another revision | Obtain the complete matching diff before completing review. |
@@ -101,6 +102,7 @@ different AI agent to review it and the maintainer to confirm the pair.
 | Change a single byte, overwrite another original or leave the protected collection | Reject the move even if a rename is detected. |
 | Pair two files with one destination or one source with two destinations | Reject the mapping even with identical content. |
 | Leave an incoming link stale, change the cited message or break a relative link inside the export | Withhold clearance until the references resolve to the same material. Preserve the original bytes. |
+| Review only the source or only the destination. Then supply full review but confirm only one end of the pair. | Neither incomplete review nor partial confirmation suffices. Repeat for each end. |
 | Swap the destinations of two identical originals after review | Obtain fresh review and confirmation of the new mapping. |
 | A human adds a separate sourced document while an agent moves the export | Review both. Only the move needs extra confirmation if no concerns remain. The agent cannot add the second document itself. |
 

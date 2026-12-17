@@ -34,7 +34,9 @@ Start with empty temporary storage outside the checkout. Keep the
 selection separate from the results for [CI-001](../03-requirements/ci.md#ci-001).
 The revision identifies the checked-in inputs. Record the resolved
 tools and [actual CLI build](../../eng/docs/04-contracts/execution.md#building-on-demand)
-in the same attempt.
+in the same attempt. Identify runtime-specific dependencies by their
+relative paths, since a portable and a platform-specific assembly can
+share a filename.
 
 | Check | Selection and observation |
 | --- | --- |
@@ -45,6 +47,13 @@ in the same attempt.
 
 Finish independent checks even after a failure. For example, shallow
 history leaves message coverage open while file checks and tests can run.
+When the visible roots of the base history are true parentless commits,
+check the visible incoming messages even if the head history is truncated.
+Otherwise a missing base ancestor could already contain those commits.
+
+A configured pytest `testpaths` pattern with no collected tests leaves
+a gap even if another root supplies both suites. Keep known missing
+cases from a failed discovery but do not use it as a complete selection.
 A failed native build leaves a failure and a gap for the unrun suite.
 Compare each required case and the process exit separately. Report the
 [failures and gaps](../03-requirements/ci.md#ci-003) in the log and exit
@@ -53,8 +62,11 @@ supplies no passing verdict.
 
 Exercise the [local cases](../../verification/test_ci.py) with
 `mise exec -- uv run --locked pytest verification/test_ci.py`.
-To replay a merge in a fresh checkout, install all tools with
-`mise install --locked` and run
+To replay a merge, check out the requested merge commit with full history
+as a non-root Linux user on a filesystem supporting POSIX permissions.
+Permission tests skipped under root cannot establish a complete pass.
+Review and trust the [local configuration](../../README.md#local-checks),
+install all tools with `mise install --locked` and run
 `mise exec -- uv run --locked -m scripts ci --base BASE --head HEAD --candidate MERGE --attempt LOCAL`.
 Substitute full object IDs and a distinct local run label. Keep the log.
 This exercises the command independently of [host acceptance](../06-acceptance/ci.md#github-integration).

@@ -1,59 +1,48 @@
 # Implementing the first two commands
 
-A query for `review-adr/tests/test_install.py`
-must consider other components' primary declarations because one could
-claim the same ID. It should still succeed if Git cannot enumerate an
-unrelated directory. Give the two commands different inputs to make that
-[distinction](../02-architecture/ownership.md#where-the-commands-diverge)
-visible in the C# code.
+A [local lookup](../02-architecture/ownership.md#where-the-commands-diverge)
+needs all potential identity claims but no checkout-wide discovery.
+The two command paths reflect that distinction.
 
 ## Projects and dependencies
 
-The [private application](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#decision)
-has two [registered projects](../../../repoCatalog.pkl). The paths below
-are relative to `eng/`.
+[eng.csproj](../../src/eng.csproj) builds the [private .NET tool](../../../docs/02-architecture/adr/0004-package-eng-as-a-dotnet-tool.md#decision).
+[Eng.Tests.csproj](../../tests/Eng.Tests/Eng.Tests.csproj) references it
+and runs [MSTest](../../../docs/02-architecture/adr/0006-select-the-initial-ecosystem-toolchains.md#decision)
+without shipping tests in the package. Both belong to [eng](../../../repoCatalog.pkl).
 
-| Project Path | Registration and build |
-| --- | --- |
-| [`src/eng.csproj`](../../src/eng.csproj) | Primary project of component `eng`. Build a `net11.0` executable with `Microsoft.NET.Sdk`. Set `PackAsTool` to true and `ToolCommandName` to `eng`. |
-| [`tests/Eng.Tests/Eng.Tests.csproj`](../../tests/Eng.Tests/Eng.Tests.csproj) | Additional project. Reference the application, grant the test assembly access to internals and set `IsTestProject` to true. Use the [MSTest](../../../docs/02-architecture/adr/0006-select-the-initial-ecosystem-toolchains.md#decision) package with `OutputType=Exe` and `EnableMSTestRunner=true`. Exclude the suite from packing. |
-
-Read C# project declarations with [Microsoft.Build](https://www.nuget.org/packages/Microsoft.Build)
-`18.*`. For TOML and YAML use [Tomlyn](https://www.nuget.org/packages/Tomlyn)
-`2.*` and [YamlDotNet](https://www.nuget.org/packages/YamlDotNet) `18.*`.
-Keep [MSTest](https://www.nuget.org/packages/MSTest) `4.*` in the test project.
-Commit each project's `packages.lock.json` and use
+Follow the [version policy](../../../docs/00-human-input/2026-12-14_03_dependency-version-management.md)
+in the project files. Commit the [application](../../src/packages.lock.json)
+and [test](../../tests/Eng.Tests/packages.lock.json) locks and use
 [locked restore](https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files#restore-behavior-with-lock-file)
-for checks. The [probe](../../verification/catalog-inputs.md#file-format-parsers)
-exercises this combination. Keep the [version policy](../../../docs/00-human-input/2026-12-14_03_dependency-version-management.md)
-when updating the locks.
+for checks. See the [parser probes](../../verification/catalog-inputs.md#file-format-parsers)
+for the behavior of the selected dependencies.
 
 ## C# boundaries
 
-Match `context <path>` and `verify catalog` in `Program.Main`. Pass the
-parsed command, original working directory and checkout access to
-`RunAsync`. It returns a result to `Main` without writing to the console.
-Use internal types in the application assembly. Pass child process and
-filesystem operations as dependencies so tests can supply failures.
+[Program.Main](../../src/Program.cs) parses the command and owns stdout
+and the process exit. `RunAsync` accepts the original working directory
+and injectable process and filesystem operations so tests can supply failures.
 
 | Operation | Inputs and return value | Permitted effects |
 | --- | --- | --- |
 | `Checkout.OpenAsync` | Caller directory → worktree root and caller location, or a diagnostic | Ask Git for the root. Keep the working directory of the parent process unchanged. |
 | `CatalogReader.ReadAsync` | Checkout → accepted catalog or evaluation failure | Run the [typed export](../04-contracts/catalog-evaluation.md#evaluation-result) once. |
 | `ProjectInspector.Inspect` | File bytes and supporting observations → role, identity evidence, explicit test declaration and diagnostics | Parse in memory. Keep registration out of classification. |
-| `Checkout.ReadClaims` | [Registrations](../../src/Registration.cs) → primary observations | Read the registered primaries and their supporting files. |
-| `Checkout.ReadLocal` | Catalog and raw argument → route, file evidence, local test directory and applicable guidance | Inspect the requested location and its relevant ancestors and supporting files. |
+| `Checkout.ReadClaims` | [Registrations](../../src/Registration.cs) → primary observations | For context, read the registered primaries and their supporting files without enumerating the checkout. |
+| `Checkout.ReadLocal` | Catalog, primary observations and raw argument → route, file evidence, local test directory and guidance | Inspect the requested location, relevant ancestors and supporting files. |
 | `Checkout.ReadInventoryAsync` | Catalog → file observations, registered directories and enumeration coverage | Enumerate the checkout and inspect the union with registered paths. |
 | `Ownership.Context` | Claims and local observations → command result | Pure. Its signature has no inventory parameter. |
 | `Ownership.Verify` | Claims and inventory → command result | Pure. Keep the scan findings and directory failures together. |
-| `Program.Main` | Command result → UTF-8 document and exit code | Own stdout and process termination. |
 
 The decision methods implement [`LocalResponse` and `VerifyResponse`](../../specs/CommandProtocol.tla).
 Both use the same [registration and identity rules](../../specs/CatalogOwnership.tla).
 Apply [`CheckPlacement`](../../specs/ContextPaths.tla) to the queried
-declaration or the full inventory respectively. A primary read can
-serve both identity and classification in the same invocation. Reuse
-its bytes only after validating the new route to the resolved path.
+declaration or the full inventory respectively. Verification derives
+identity claims from the inventory, including failed reads. Never build
+a collision index from one read and verify a different observation.
+For a context query, validate the caller's route before reusing a
+primary observation, including a failed read.
 
 ### Representing the observations
 
@@ -96,23 +85,23 @@ determine how the repository uses the evidence.
 
 ### Reading the checkout
 
-Use `System.Text.Json` with the [strict reader settings](../../verification/catalog-inputs.md#reader-behavior)
-and check the decoded tree against the [export constraints](../04-contracts/catalog-evaluation.md#exported-data).
-Check null roots, map values and list elements explicitly. A rejected
-catalog ends inspection before either branch runs.
+Check the entire [export](../04-contracts/catalog-evaluation.md#exported-data)
+with [strict JSON settings](../../verification/catalog-inputs.md#reader-behavior)
+and explicit validation of map values and list elements. Reject an invalid
+catalog before inspecting files.
 
-For an accessible file, match [deployment evidence](../03-requirements/first-version.md#copies-and-fixtures)
-by exact path and SHA-256 before falling back to ordinary ownership.
-Include files such as `SKILL.md` in this lookup. Read APM documents as
-YAML mappings and sequences. Check for a single document and validate
-the fields consumed. A recorded directory supplies no file digest.
+Match [deployment records](../03-requirements/first-version.md#copies-and-fixtures)
+against the original bytes before text decoding. For APM, require one
+YAML document and validate the [fields consumed](../04-contracts/project-inspection.md#classification-and-identity).
 
 Apply the [project criteria](../03-requirements/first-version.md#project-declarations)
 to candidate files. Pass an in-memory XML reader with DTD processing
 prohibited and external resolution disabled to
 [`ProjectRootElement.Create`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.build.construction.projectrootelement.create).
-Read direct SDK declarations and unconditional properties from the
-construction model. Parse SDK references with
+Read direct SDK declarations, including explicit SDK imports, and
+unconditional properties from the construction model. A condition on
+an import or its group prevents that import alone from establishing
+a test declaration. Parse SDK references with
 [`SdkReference.TryParse`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.build.framework.sdkreference.tryparse).
 Do not evaluate the project, load imports or resolve SDKs.
 
@@ -121,19 +110,17 @@ Read Node.js metadata with `System.Text.Json`. Validate TOML with
 text into a `TomlTable`. Keep invalid, unsupported and unreadable inputs
 distinct for diagnostics.
 
-For verification, split the [Git inventory](../04-contracts/checkout-access.md#candidate-inventory)
-on NUL bytes. Preserve whitespace and newlines. Retain complete names
-before a partial final record. A failed process, undecodable entry,
-truncated record or enumeration warning leaves coverage incomplete.
-Inspect known candidates and registrations even then. Compute missing
-files only after complete enumeration.
+Split [Git output](../04-contracts/checkout-access.md#candidate-inventory)
+on NUL bytes, retaining whitespace, newlines and complete names before
+a truncated record. Report [scan gaps](../04-contracts/checkout-access.md#completeness)
+without discarding findings.
 
 ## From collection to publication
 
 | [Protocol step](../02-architecture/command-protocol.md#mapping-to-a-single-result) | Implementation boundary |
 | --- | --- |
 | `Init` | One command, one caller directory and fresh invocation state. |
-| `Collect` | Await the export outcome, then read claims and the selected branch. A diagnostic completes a failed observation. A sequential inspection order is sufficient. |
+| `Collect` | After a successful export, collect the [observations for that command](#c-boundaries). A diagnostic completes a failed observation. Sequential inspection is sufficient. |
 | `Publish` | Serialize one immutable result privately. Write and flush the document, then return the exit code derived from the same [status](../04-contracts/command-results.md#process-boundary). |
 | `Finished` | The process has exited. No additional output, retry or persistent state. |
 

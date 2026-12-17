@@ -15,8 +15,10 @@ def test_workspace_install(apm_workspace: Path) -> None:
     for name in ("review-adr", "review-docs"):
         source = ROOT / name / "src" / name
         deployed = workspace / ".agents/skills" / name
-        expected = {"SKILL.md", "apm.yml"}
-        assert {p.name for p in deployed.iterdir()} == expected
+        expected = {p.relative_to(source) for p in source.rglob("*") if p.is_file()}
+        assert {Path("SKILL.md"), Path("apm.yml")} <= expected
+        actual = {p.relative_to(deployed) for p in deployed.rglob("*") if p.is_file()}
+        assert actual == expected
         for filename in expected:
             file = deployed / filename
             assert file.read_bytes() == (source / filename).read_bytes()

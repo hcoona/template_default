@@ -6,7 +6,9 @@ MINOR = frozenset(
 
 
 def expected_case(word: str, initial: bool) -> str:
-    if word in {"mise", "hk", "pkl"} or not re.fullmatch(r"[a-zA-Z][a-z]*", word):
+    if word in {"mise", "hk", "pkl", "pytest", "shfmt", "uv"}:
+        return word
+    if not re.fullmatch(r"[a-zA-Z][a-z]*", word):
         return word
     if initial:
         return word.capitalize()

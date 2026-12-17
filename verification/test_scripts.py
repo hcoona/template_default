@@ -13,6 +13,8 @@ from scripts import adr_index, commit_title, policy
     "subject",
     [
         "docs(adr): Link Decisions From the Index",
+        "test: Update pytest Fixtures",
+        "build: Run shfmt With mise and uv",
         "# comment\n\nfeat!: Add the CLI With hk and `uv run`\n\nbody",
         "fix: Use Python 3.15: A Quick Check",
         "fixup! feat: some prior commit",
@@ -94,6 +96,22 @@ def test_forbidden_script(name: str, content: str, tmp_path: Path) -> None:
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(content, encoding="utf-8")
     assert policy.violation(Path(name), tmp_path)
+
+
+@pytest.mark.parametrize("pattern", ["eng/tests", "*/tests"])
+def test_shared_pytest_rules_follow_testpaths(tmp_path: Path, pattern: str) -> None:
+    subprocess.run(["git", "init", "-q", tmp_path], check=True)
+    (tmp_path / "pyproject.toml").write_text(
+        f'[tool.pytest]\ntestpaths = ["verification", "{pattern}"]\n'
+    )
+    tests = tmp_path / "eng/tests"
+    tests.mkdir(parents=True)
+    (tests / "Unit.cs").touch()
+    (tests / "test_cli.py").write_text("def test_app(): pass\n")
+    policy.check(tmp_path)
+    (tests / "runner.py").write_text("print('wrong entry')\n")
+    with pytest.raises(ValueError, match="runner.py"):
+        policy.check(tmp_path)
 
 
 def test_script_scope(tmp_path: Path) -> None:

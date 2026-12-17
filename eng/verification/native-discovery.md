@@ -1,9 +1,8 @@
 # Project declaration probes
 
-These observations inform the [ENG-002 draft](../docs/03-requirements/first-version.md#project-declarations).
-They exercise native tools on controlled inputs. The [CLI acceptance
-cases](../docs/06-acceptance/first-version.md#candidate-evidence) still
-need a running `eng`. Start with the [repository tools](../../README.md#local-checks)
+These observations inform [ENG-002](../docs/03-requirements/first-version.md#project-declarations).
+They exercise native tools, not the [CLI acceptance cases](../docs/06-acceptance/first-version.md#candidate-evidence).
+Start with the [repository tools](../../README.md#local-checks)
 on the path and run each probe in a fresh temporary directory. Use only
 the example inputs below. Discovery itself must leave candidate projects
 unexecuted.

@@ -72,6 +72,10 @@ the test's owner, direct test directory and applicable guidance.
   return `incomplete` without context. A competing identity hidden by
   a read failure also makes ownership incomplete. Never borrow the
   parent's answer.
+- If the owner's primary is conclusively malformed, an ordinary source
+  lookup fails with `missing-identity`. The declaration supplies no ID.
+  Inspecting that declaration itself, either directly or during
+  verification, remains `incomplete` with `invalid-declaration`.
 
 ## Verification
 

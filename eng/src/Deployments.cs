@@ -1,9 +1,14 @@
 using System.Security.Cryptography;
-using System.Text;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 
 namespace Eng;
+
+internal sealed class BundleEvidenceException(RepoPath file, Exception cause)
+    : IOException($"{file.Value}: {cause.Message}", cause)
+{
+    public string EvidencePath => file.Value;
+}
 
 // APM owns lock validation. Only exact project-relative file records can
 // establish a deployment. Directory entries never exempt a subtree.
@@ -25,11 +30,6 @@ internal sealed class Deployments
 
         try
         {
-            if (file.Error is not null || file.Directory)
-            {
-                throw new InvalidDataException(file.Error?.Message ?? "Expected a lock file.");
-            }
-
             var root = ProjectInspector.Yaml(paths.Read(file));
             if (!root.Children.TryGetValue("deployments", out var node))
             {
@@ -60,7 +60,7 @@ internal sealed class Deployments
                 }
             }
         }
-        catch (Exception ex) when (Paths.IsAccessError(ex) || ex is InvalidDataException or YamlException or DecoderFallbackException)
+        catch (Exception ex) when (Paths.IsAccessError(ex) || ex is InvalidDataException or YamlException)
         {
             result.Error = new("unresolved-evidence", $"Cannot read APM deployment records. {ex.Message}", file.Path.Value);
         }
@@ -87,20 +87,31 @@ internal sealed class Deployments
                 throw new IOException(error.Message);
             }
 
-            if (!Contains(file.Path))
+            try
             {
-                return !agent || ProjectInspector.IsAgent(paths.Read(file));
-            }
+                if (!Contains(file.Path))
+                {
+                    return !agent || ProjectInspector.IsAgent(paths.Read(file));
+                }
 
-            if (Match(file.Path, paths.Read(file))?.Error is { } mismatch)
+                if (Match(file.Path, paths.Read(file))?.Error is { } mismatch)
+                {
+                    throw new InvalidDataException(mismatch.Message);
+                }
+
+                return false;
+            }
+            catch (Exception ex) when (Paths.IsAccessError(ex) || ex is InvalidDataException or YamlException)
             {
-                throw new InvalidDataException($"{file.Path.Value}. {mismatch.Message}");
+                throw new BundleEvidenceException(file.Path, ex);
             }
-
-            return false;
         }
 
-        bool HasPrimitive(RepoPath folder, string suffix, bool recursive = false, bool agent = false)
+        // Check every relevant deployment even after finding an authored
+        // primitive. A disputed copy must not depend on directory order.
+        var bundle = Authored(paths.Resolve(parent.Join("SKILL.md")));
+
+        void InspectPrimitives(RepoPath folder, bool recursive, params string[] suffixes)
         {
             var pending = new Stack<RepoPath>();
             pending.Push(folder);
@@ -108,8 +119,9 @@ internal sealed class Deployments
             {
                 foreach (var path in paths.Children(directory))
                 {
-                    var matches = path.Name.EndsWith(suffix, StringComparison.Ordinal);
-                    if (!recursive && !matches)
+                    var name = path.Name;
+                    var suffix = suffixes.FirstOrDefault(s => name.EndsWith(s, StringComparison.Ordinal));
+                    if (!recursive && suffix == null)
                     {
                         continue;
                     }
@@ -124,47 +136,38 @@ internal sealed class Deployments
                     {
                         pending.Push(file.Path);
                     }
-                    else if (matches && Authored(file, agent))
+                    else if (suffix != null)
                     {
-                        return true;
+                        // Only agent files need their front matter inspected.
+                        bundle |= Authored(file, agent: suffix is ".agent.md" or ".md");
                     }
                 }
             }
-
-            return false;
         }
 
-        var primitives = parent.Join(".apm");
-        // APM can compile nested instructions locally even when installing
-        // the package would not copy them into another workspace.
-        if (Authored(paths.Resolve(parent.Join("SKILL.md")))
-            || HasPrimitive(parent, ".agent.md", agent: true)
-            || HasPrimitive(parent, ".prompt.md")
-            || HasPrimitive(parent, ".instructions.md")
-            || HasPrimitive(parent.Join("hooks"), ".json")
-            || HasPrimitive(primitives.Join("hooks"), ".json")
-            || HasPrimitive(primitives.Join("prompts"), ".prompt.md")
-            || HasPrimitive(primitives.Join("instructions"), ".instructions.md", recursive: true)
-            || HasPrimitive(primitives.Join("agents"), ".md", recursive: true, agent: true))
+        InspectPrimitives(parent, recursive: false, ".agent.md", ".prompt.md", ".instructions.md");
+        InspectPrimitives(parent.Join("hooks"), recursive: false, ".json");
+        var skills = paths.Children(parent.Join("skills"));
+        if (paths.OptionalDirectory(parent.Join(".apm")) is { } primitives)
         {
-            return true;
+            // APM can compile nested instructions locally even when installing
+            // the package would not copy them into another workspace.
+            InspectPrimitives(primitives.Join("hooks"), recursive: false, ".json");
+            InspectPrimitives(primitives.Join("prompts"), recursive: false, ".prompt.md");
+            InspectPrimitives(primitives.Join("instructions"), recursive: true, ".instructions.md");
+            InspectPrimitives(primitives.Join("agents"), recursive: true, ".md");
+            skills = skills.Concat(paths.Children(primitives.Join("skills")));
         }
 
-        foreach (var skill in paths.Children(primitives.Join("skills")).Concat(paths.Children(parent.Join("skills"))))
+        foreach (var skill in skills)
         {
-            var location = paths.Resolve(skill);
-            if (location.Error is { } error)
+            if (paths.OptionalDirectory(skill) is { } directory)
             {
-                throw new IOException(error.Message);
-            }
-
-            if (location.Directory && Authored(paths.Resolve(skill.Join("SKILL.md"))))
-            {
-                return true;
+                bundle |= Authored(paths.Resolve(directory.Join("SKILL.md")));
             }
         }
 
-        return false;
+        return bundle;
     }
 
     public Inspection? Match(RepoPath path, byte[] bytes)

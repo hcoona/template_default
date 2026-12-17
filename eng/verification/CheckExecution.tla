@@ -15,9 +15,8 @@ Snapshots ==
 \* C and D are independent rule edits. Registration changes only runtime data.
 Source(s) ==
     [checkout |-> s,
-     tool |-> [rule |-> CASE s.edits \in {"C", "D"} -> s.edits
-                          [] s.revision = "candidate" -> "B"
-                          [] OTHER -> "A",
+     tool |-> [rule |-> IF s.edits \in {"C", "D"} THEN s.edits
+                       ELSE IF s.revision = "candidate" THEN "B" ELSE "A",
                dependency |-> IF s.revision = "dependency" THEN "new" ELSE "old"]]
 
 Init ==
@@ -42,9 +41,8 @@ Selected == SelectBuild(Request, Candidate)
 
 \* Independent expectations group the ordinary revisions and catalog edits.
 Class(s) ==
-    CASE s.edits \in {"C", "D"} -> s.edits
-      [] s.revision \in {"candidate", "dependency"} -> s.revision
-      [] OTHER -> "base"
+    IF s.edits \in {"C", "D"} THEN s.edits
+    ELSE IF s.revision \in {"candidate", "dependency"} THEN s.revision ELSE "base"
 Expected == status = "ready" /\ Class(target) = Class(builtFrom)
 ExactBuild == Selected = IF Expected THEN {offered} ELSE {}
 OneCheckout ==

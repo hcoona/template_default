@@ -31,7 +31,7 @@ Suite == Append(Orders.root, "tests")
 Observed(p) ==
     CASE p = Suite -> paths.suite
       [] p = Team.root -> paths.group
-      [] p \in RegisteredRoots(Scopes) -> "directory"
+      [] p \in RegisteredRoots(Scopes) \ {Team.root} -> "directory"
       [] OTHER -> "absent"
 Locations == RegisteredRoots(Scopes) \cup {Append(s.root, "tests") : s \in Scopes}
 Evidence == [p \in {q \in Locations : Observed(q) # "unobserved"} |-> Observed(p)]

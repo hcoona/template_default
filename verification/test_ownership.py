@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.tlc
 
 
 @pytest.fixture(scope="module")
@@ -17,9 +16,8 @@ def tla_jar() -> Path:
     return Path(location) / "tla2tools.jar"
 
 
-@pytest.mark.parametrize(
-    ("scope", "model", "config", "expected"),
-    [
+def tlc_cases() -> list[tuple[str, str, str, int | str]]:
+    return [
         (".", "CheckGroupOwnership", "CheckGroupOwnership", 8192),
         (".", "CheckGroupOwnership", "AllowTwoGroups", "DirectMembership"),
         (".", "CheckGroupOwnership", "MatchParticipants", "SharedRequirement"),
@@ -40,12 +38,15 @@ def tla_jar() -> Path:
         (".", "CheckOriginalInputs", "OnlyCandidate", "ReviewOutcome"),
         (".", "CheckOriginalInputs", "OnlyBase", "ReviewOutcome"),
         (".", "CheckOriginalInputs", "TrustClaim", "ReviewOutcome"),
-        (".", "CheckInputMoves", "CheckInputMoves", 1728),
+        (".", "CheckInputMoves", "CheckInputMoves", 2304),
+        (".", "CheckInputMoves", "SkipSourceDecision", "ReviewedMove"),
+        (".", "CheckInputMoves", "AssumeReviewedTarget", "ReviewedMove"),
         (".", "CheckInputMoves", "PermitFanIn", "ReviewedMove"),
         (".", "CheckInputMoves", "PermitFanOut", "ReviewedMove"),
         (".", "CheckInputMoves", "IgnoreBytes", "ExactMove"),
         (".", "CheckInputMoves", "IgnoreMapping", "ReviewedMove"),
-        (".", "CheckInputProtocol", "CheckInputProtocol", 580),
+        (".", "CheckInputProtocol", "CheckInputProtocol", 620),
+        (".", "CheckInputProtocol", "SkipOrdinary", "ScopedReview"),
         (".", "CheckInputProtocol", "IgnoreIndex", "ExactUse"),
         (".", "CheckInputProtocol", "IgnoreRound", "ExactUse"),
         (".", "CheckInputProtocol", "TrustPrepared", "ExactUse"),
@@ -68,7 +69,9 @@ def tla_jar() -> Path:
         (".", "CheckCIEvidence", "AcceptPartial", "Verdict"),
         (".", "CheckCIEvidence", "SkipIsPass", "Verdict"),
         (".", "CheckCIEvidence", "HideConflict", "Verdict"),
-        (".", "CheckCIProtocol", "CheckCIProtocol", 4502),
+        (".", "CheckCIProtocol", "CheckCIProtocol", 5664),
+        (".", "CheckCIProtocol", "CIAcceptAnyExit", "ExactResult"),
+        (".", "CheckCIProtocol", "CIIgnoreUnexpected", "ExactResult"),
         (".", "CheckCIProtocol", "CICountResults", "ExactResult"),
         (".", "CheckCIProtocol", "CIAllowEmpty", "ExactResult"),
         (".", "CheckCIProtocol", "CIIgnoreExit", "ExactResult"),
@@ -131,7 +134,8 @@ def tla_jar() -> Path:
         ("eng", "CheckInputs", "AssumeNoIdentity", "LookupEvidence"),
         ("eng", "CheckInputs", "RequireEveryProject", "LookupEvidence"),
         ("eng", "CheckInputs", "TrustPartialScan", "VerificationEvidence"),
-        ("eng", "CheckLocal", "CheckLocal", 144),
+        ("eng", "CheckLocal", "CheckLocal", 176),
+        ("eng", "CheckLocal", "AlwaysComponent", "ExactReply"),
         ("eng", "CheckLocal", "OnlyManifests", "ExactReply"),
         ("eng", "CheckLocal", "IgnoreReadError", "ExactReply"),
         ("eng", "CheckLocal", "SkipMissingSuite", "ExactReply"),
@@ -190,8 +194,33 @@ def tla_jar() -> Path:
         ("eng", "CheckTestLocations", "GuessFromName", "TestVerdict"),
         ("eng", "CheckTestLocations", "AcceptMisplaced", "ExactLocations"),
         ("eng", "CheckTestLocations", "HideSiblings", "OrdinaryPaths"),
-    ],
-)
+    ]
+
+
+def test_model_inventory() -> None:
+    cases = tlc_cases()
+    selected = [(scope, config) for scope, _, config, _ in cases]
+    assert len(selected) == len(set(selected))
+    assert set(selected) == {
+        (scope, path.stem)
+        for scope in (".", "eng")
+        for path in (ROOT / scope / "verification").glob("*.cfg")
+    }
+    ordinary = {
+        (scope, model)
+        for scope, model, config, result in cases
+        if isinstance(result, int) and config == model
+    }
+    assert ordinary == {
+        (scope, path.stem)
+        for scope in (".", "eng")
+        for path in (ROOT / scope / "verification").glob("Check*.tla")
+    }
+    assert {(scope, model) for scope, model, _, _ in cases} == ordinary
+
+
+@pytest.mark.tlc
+@pytest.mark.parametrize(("scope", "model", "config", "expected"), tlc_cases())
 def test_tlc(
     scope: str,
     model: str,

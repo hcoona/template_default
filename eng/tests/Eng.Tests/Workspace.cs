@@ -13,6 +13,7 @@ internal sealed class Workspace(bool ignoreCase = false) : IFiles
     private readonly HashSet<string> directories = new(ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     public HashSet<string> Denied { get; } = [];
     public HashSet<string> UnreadableFiles { get; } = [];
+    public HashSet<string> FailFirstRead { get; } = [];
     public HashSet<string> Links { get; } = [];
     public List<string> Visits { get; } = [];
     public int Exports { get; private set; }
@@ -95,13 +96,18 @@ internal sealed class Workspace(bool ignoreCase = false) : IFiles
     public byte[] Read(string path)
     {
         var name = Visit(path);
+        if (FailFirstRead.Remove(name))
+        {
+            throw new IOException($"Transient read failure: {name}");
+        }
+
         return UnreadableFiles.Contains(name) ? throw new UnauthorizedAccessException(name) : documents[name];
     }
 
     public IEnumerable<string> Entries(string directory)
     {
         var path = new RepoPath(Visit(directory));
-        return directories.Concat(documents.Keys)
+        return directories.Concat(documents.Keys).Union(Links)
             .Where(item => new RepoPath(item).Parent == path && item != ".")
             .Select(item => Path.Join(Root, item));
     }

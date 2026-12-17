@@ -16,8 +16,8 @@ internal readonly record struct RepoPath(string Value)
     }
     public RepoPath Suite => Join("tests");
 
-    public bool Contains(RepoPath path, StringComparison comparison = StringComparison.Ordinal) =>
-        this == Root || Value.Equals(path.Value, comparison) || path.Value.StartsWith(Value + "/", comparison);
+    public bool Contains(RepoPath path) =>
+        this == Root || this == path || path.Value.StartsWith(Value + "/", StringComparison.Ordinal);
 
     public IEnumerable<RepoPath> Ancestors()
     {
@@ -164,13 +164,13 @@ internal sealed class Paths(string root, IFiles files)
                 }
 
                 var attributes = files.Attributes(Absolute(current));
+                current = DiskSpelling(current);
                 if ((attributes & FileAttributes.ReparsePoint) != 0)
                 {
                     return Blocked(current, "Links and junctions cannot be traversed.");
                 }
 
                 directory = (attributes & FileAttributes.Directory) != 0;
-                current = DiskSpelling(current);
 
                 // Check the directory while it is still on the route. Even
                 // a following ".." cannot cancel an inaccessible segment.
@@ -225,12 +225,14 @@ internal sealed class Paths(string root, IFiles files)
         return found.Error == null && !found.Directory ? Blocked(path, "Expected a directory.") : found;
     }
 
-    public IEnumerable<RepoPath> Children(RepoPath directory)
+    // Unlike an owner or test root, an optional bundle directory imposes
+    // no constraint on a regular file with the same name.
+    public RepoPath? OptionalDirectory(RepoPath directory)
     {
-        var found = DirectoryAt(directory);
+        var found = Resolve(directory);
         if (found.Missing)
         {
-            return [];
+            return null;
         }
 
         if (found.Error is { } error)
@@ -238,14 +240,21 @@ internal sealed class Paths(string root, IFiles files)
             throw new IOException(error.Message);
         }
 
-        return files.Entries(Absolute(found.Path)).Select(entry => found.Path.Join(Path.GetFileName(entry)));
+        return found.Directory ? found.Path : null;
+    }
+
+    public IEnumerable<RepoPath> Children(RepoPath directory)
+    {
+        return OptionalDirectory(directory) is { } folder
+            ? files.Entries(Absolute(folder)).Select(entry => folder.Join(Path.GetFileName(entry)))
+            : [];
     }
 
     public byte[] Read(Location file)
     {
         if (file.Error != null || file.Directory)
         {
-            throw new InvalidOperationException("Reading requires a resolved file.");
+            throw new IOException(file.Error?.Message ?? $"Expected a file at '{file.Path.Value}'.");
         }
 
         return files.Read(Absolute(file.Path));

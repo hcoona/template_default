@@ -42,20 +42,25 @@ public class CompletionTests
     }
 
     [TestMethod]
-    [DataRow("", "ok")]
-    [DataRow("{}", "incomplete")]
-    [DataRow("{", "incomplete")]
-    public async Task SuccessfulExitBeforeLastBytes(string suffix, string status)
+    [DataRow(null, "", "ok")]
+    [DataRow(null, "{}", "incomplete")]
+    [DataRow(null, "{", "incomplete")]
+    [DataRow("package.json", "", "ok")]
+    [DataRow("package.json", "{}", "incomplete")]
+    [DataRow("package.json", "{", "incomplete")]
+    public async Task SuccessfulExitBeforeLastBytes(string? query, string suffix, string status)
     {
         using var stdout = new DelayedStream(suffix);
         using var stderr = new StringReader("information");
         var ws = new Workspace { PendingExport = ProcessRunner.CollectAsync("pkl", stdout, stderr, Task.FromResult(0)) };
-        var result = ws.Run(null);
+        ws.Add("package.json", """{"type":"module"}""");
+        var result = ws.Run(query);
         Assert.AreEqual(1, ws.Exports);
         Assert.IsFalse(result.IsCompleted);
         Assert.AreEqual(0, ws.Scans);
+        Assert.IsEmpty(ws.Visits);
         stdout.Release.SetResult();
         Assert.AreEqual(status, (await result).Status);
-        Assert.AreEqual(status == "ok" ? 1 : 0, ws.Scans);
+        Assert.AreEqual(status == "ok" && query == null ? 1 : 0, ws.Scans);
     }
 }

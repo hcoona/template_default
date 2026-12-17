@@ -2,7 +2,8 @@
 
 [CatalogOwnership](../specs/CatalogOwnership.tla) describes discovery,
 verification and lookups on one stable checkout. [ContextPaths](../specs/ContextPaths.tla)
-applies ownership to path queries. Each check varies the inputs between calls.
+applies ownership to path queries. See the [pytest parameters](../../verification/test_ownership.py)
+for each configuration's expected state count or violation.
 
 ## Path queries
 
@@ -11,7 +12,11 @@ to files and directories under `Checkout`, `Orders` and `Rules`. Paths
 are sequences of directory and file names. The example rows supply
 independent expectations for each query. Instruction locations denote
 the directories containing `AGENTS.md`. A test root or suite README
-is represented by its owner's directory.
+is represented by its owner's directory. The `tests` segment in the
+path and placement models denotes the resolved local suite, not a check
+that the disk uses lowercase. Whether `Tests` denotes that suite or a
+distinct sibling is a host observation. [BoundaryTests](../tests/Eng.Tests/BoundaryTests.cs)
+exercises both interpretations and checks the spelling in the reply.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
@@ -19,15 +24,10 @@ is represented by its owner's directory.
 | `NearestOwner` checks the local owner and test root. | [SkipInvalidChild](SkipInvalidChild.cfg) drops a broken or disputed child before locating the boundary. |
 | `InheritedGuidance` checks instruction order and the applicable suite README. | [ReverseGuidance](ReverseGuidance.cfg) puts child rules first. [AlwaysShowReadme](AlwaysShowReadme.cfg) adds suite guidance to source queries. |
 
-The [configuration](CheckPaths.cfg) combines 12 queries, three child
-states, eight sets of local suites, three obstructions (none, directory
-or leaf) and two independent switches for local instructions and suite
-READMEs. This gives `12 × 3 × 8 × 3 × 2 × 2 = 3,456` states.
-
-The model takes visited directories, blocked path segments and authored
-guidance as observations.
-It does not read the filesystem, interpret raw arguments or establish
-which files are copies or project declarations. Use the
+The [configuration](CheckPaths.cfg) varies the query, child registration,
+local suites, directory or leaf obstructions, instructions and READMEs.
+It takes visited directories, blocked segments and authored guidance as
+observations. It does not resolve raw paths or classify files. Use the
 [path scenarios](../docs/06-acceptance/first-version.md#path-boundaries)
 to check those observations in the CLI.
 
@@ -60,9 +60,9 @@ relative string cannot establish where the file resides.
 ## Case collisions
 
 [CheckCollisions](CheckCollisions.tla) checks [case collisions](../docs/06-acceptance/first-version.md#case-collisions)
-with three roots for the second component, three IDs and two possible
-kinds of first owner. The [18 cases](CheckCollisions.cfg) supply
-comparison keys separately from the spelling on disk. `UniqueClaims`
+by varying the second component's root and ID and the first owner's kind.
+The [configuration](CheckCollisions.cfg) supplies comparison keys separately
+from the spelling on disk. `UniqueClaims`
 checks verification and both affected lookups, keeping a third owner
 available. [CompareRootSpelling](CompareRootSpelling.cfg) and
 [CompareIdSpelling](CompareIdSpelling.cfg) each use an exact comparison
@@ -73,8 +73,8 @@ remains an acceptance check.
 
 [CheckBoundaries](CheckBoundaries.tla) varies the declared group
 independently of the physical directory. The [configuration](CheckBoundaries.cfg)
-combines six placements, seven paths and both discovery verdicts for 84
-states. The [CLI cases](../docs/06-acceptance/first-version.md#catalog-boundaries)
+varies placement, paths and the discovery verdict. The
+[CLI cases](../docs/06-acceptance/first-version.md#catalog-boundaries)
 check the same rules starting from catalog files.
 
 | Property | Deliberate error the check must catch |
@@ -94,10 +94,9 @@ describe a helper or explicitly declare a test project.
 | `TestVerdict` compares verification with explicit declarations. | [GuessFromName](GuessFromName.cfg) treats a filename as a test declaration. |
 | `OrdinaryPaths` checks the named file, sibling data and a nested component. | [HideSiblings](HideSiblings.cfg) blocks a query because of a nearby filename. |
 
-The [configuration](CheckTestLocations.cfg) varies six locations,
-five contents, three child registrations (valid, invalid or absent) and
-the independent discovery verdict. This gives `6 × 5 × 3 × 2 = 180`
-states. The model assumes project declarations have been recognized.
+The [configuration](CheckTestLocations.cfg) varies location, contents,
+child registration (valid, invalid or absent) and discovery verdict.
+The model assumes project declarations have been recognized.
 Check real files with the [placement cases](../docs/06-acceptance/first-version.md#test-locations).
 
 ## Candidate evidence
@@ -110,12 +109,9 @@ shared tools. A package with exports at a workspace root can have both
 `declaration` and `configuration` set.
 
 The model takes a valid lock's [deployment records](../docs/03-requirements/first-version.md#copies-and-fixtures)
-as a map from project-relative file paths to recorded digests. Four
-examples vary whether the requested path and a second path each have
-a record. Four more cover changed contents, a missing recorded digest,
-an unavailable file digest and both digests missing. A ninth puts a
-`.csproj` under `tests/fixtures/` without a record. This gives
-`2⁵ × 9 = 288` snapshots.
+as a map from project-relative file paths to recorded digests. Cases
+vary which paths have records, change the contents or drop either or
+both digests. A `.csproj` under `tests/fixtures/` has no record.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
@@ -129,7 +125,7 @@ given the observations. The [native probes](native-discovery.md) and
 [acceptance cases](../docs/06-acceptance/first-version.md#candidate-evidence)
 cover how real files can supply or contradict the evidence. The
 [APM probe](native-discovery.md#apm) checks native ownership validation
-separately. After a frozen install, [`test_deployment_records`](../../verification/test_eng_cli.py)
+separately. After a frozen install, [`test_deployment_records`](../tests/test_eng_cli.py)
 runs the CLI without APM on the search path. It checks [path and digest matching](../docs/06-acceptance/first-version.md#deployment-records)
 through [`Deployments.Match`](../src/Deployments.cs). A direct query detects
 an edited copy even when Git ignores it. Tracking the manifest brings
@@ -144,18 +140,19 @@ exercises a template outside the candidate filename patterns.
 [CheckInventory](CheckInventory.tla) supplies the
 [discovery model](#declaration-discovery) with names and working file
 observations through [CheckoutInventory](../specs/CheckoutInventory.tla).
-The [configuration](CheckInventory.cfg) varies three sources of a name
-(tracked, new or ignored), five observations, registration and coverage.
-This gives `3 × 5 × 2 × 2 = 60` cases. A separate deleted helper tests
-when a known absence can be reported.
+The [configuration](CheckInventory.cfg) varies the source of a name
+(tracked, new or ignored), file evidence, registration and coverage.
+A separate deleted helper tests when a known absence can be reported.
+The model takes names after host resolution. [InventoryTests](../tests/Eng.Tests/InventoryTests.cs)
+checks that stale Git spelling does not add a second claim for one working file.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
 | `CurrentFile` checks findings at the candidate path. | [SkipAdditions](SkipAdditions.cfg) misses local projects. [SkipIgnoredClaims](SkipIgnoredClaims.cfg) loses an explicit registration. [TrustListing](TrustListing.cfg) counts an absent file as present. |
 | `ScanCoverage` gates missing-file findings on enumeration. | [TrustExitCode](TrustExitCode.cfg) ignores an uncovered directory. [SkipUnseen](SkipUnseen.cfg) overlooks a required path without an observation. |
 
-Run `mise exec -- uv run --locked pytest verification/test_checkout.py`.
-The [Git probes](../../verification/test_checkout.py) compare a listing
+Run `mise exec -- uv run --locked pytest eng/tests/test_checkout.py`.
+The [Git probes](../tests/test_checkout.py) compare a listing
 from a subdirectory with one from the root and distinguish staged names
 and contents from working files. The permission and symlink controls
 use POSIX facilities.
@@ -185,12 +182,10 @@ latter claim from the group's own registration.
 | [Local lookup](../docs/02-architecture/ownership.md#where-the-commands-diverge) · `LocalRegistration` checks that observing just one file and its claims gives the same registration as a wider scan with the same boundary. | [RequireCleanInventory](RequireCleanInventory.cfg) suppresses a valid registration when the wider scan is incomplete or finds an unrelated defect. |
 | `OnlyPrimaryProjects` selects candidates for Component ID resolution. | [AllProjectsAsPrimary](AllProjectsAsPrimary.cfg) gives every additional project an independent ID. |
 
-The [configuration](CheckDiscovery.cfg) varies four observed files,
-seven possible claims, two independent observations that a file is
-configuration only or a verified deployment, and scan completeness. TLC checks
-`2⁴ × 2⁷ × 2² × 2 = 16,384` snapshots. The model assumes the local
-boundaries and which files declare projects. It needs no input
-about which projects run tests. The [checkout probes](../../verification/catalog/README.md#probe-for-missed-registrations)
+The [configuration](CheckDiscovery.cfg) varies observed files, claims,
+configuration and deployment evidence, and scan completeness. It assumes
+local boundaries and file classifications, not which projects run tests.
+The [checkout probes](../../verification/catalog/README.md#probe-for-missed-registrations)
 and [CLI scenarios](../docs/06-acceptance/first-version.md#discovery)
 address the gap between these inputs and real files.
 
@@ -210,9 +205,8 @@ varies the second and adds a helper. It also checks an empty inventory.
 | `VerificationEvidence` requires a usable result, unique identities, a readable helper and a complete scan. | [TrustPartialScan](TrustPartialScan.cfg) grants a pass before enumeration finishes. |
 
 The [configuration](CheckInputs.cfg) varies evaluator success, document
-completeness and schema conformance. Six primary outcomes, three helper
-outcomes and both scan results give `2³ × 6 × 3 × 2 = 288` states. The model takes
-these facts as inputs. The [Pkl tests](../../verification/catalog/README.md#typed-export)
+completeness and schema conformance independently of primary, helper and
+scan outcomes. The [Pkl tests](../../verification/catalog/README.md#typed-export)
 and [.NET probes](catalog-inputs.md) exercise specific observations
 outside the model.
 
@@ -230,19 +224,17 @@ determine the [lookup outcomes](../docs/03-requirements/first-version.md#lookup-
 | [ENG-001 · Incomplete catalog](../docs/03-requirements/first-version.md#eng-001) | `NoFalseOwner` forbids a positive answer on partial input. | [TrustPartialCatalog](TrustPartialCatalog.cfg) assumes observed owners are globally unique. |
 | [ENG-002 · Incomplete catalog](../docs/03-requirements/first-version.md#eng-002) | `VerificationMatchesRules` rejects unverifiable checkouts. | [AcceptUnreadableCatalog](AcceptUnreadableCatalog.cfg) accepts an empty set of observations after a read failure. |
 | [ENG-002 · Discovery](../docs/03-requirements/first-version.md#discovery) | `VerificationMatchesRules` requires the discovery check to pass. | [IgnoreDiscovery](IgnoreDiscovery.cfg) accepts the registered claims despite a failed discovery check. |
-| [ENG-001](../docs/03-requirements/first-version.md#eng-001) | `NoFalseOwner` requires a unique root, a resolved identity and a single claim on that identity. | [MatchPathAsId](MatchPathAsId.cfg) lets a component named Checkout claim a group test based on the directory name. |
+| [ENG-001](../docs/03-requirements/first-version.md#eng-001) | `NoFalseOwner` requires a unique root, a resolved identity and a single claim on that identity. | [MatchPathAsId](MatchPathAsId.cfg) uses a matching ID instead of an actual registration at the queried root. |
 | [ENG-002](../docs/03-requirements/first-version.md#eng-002) | `VerificationMatchesRules` compares the verdict with the registration and test facts. | [PerRootConflicts](PerRootConflicts.cfg) misses IDs shared across roots. [IgnoreMissingPrimary](IgnoreMissingPrimary.cfg) accepts an unresolved primary project. [RequireTests](RequireTests.cfg) rejects an owner with no suite. |
 | [Paired lookups](../docs/06-acceptance/first-version.md#eng-001) | `PairedLookups` requires each unambiguous owner to remain discoverable, with or without tests, even when verification fails elsewhere. | [HideTestRoots](HideTestRoots.cfg) omits a suite. [RejectOnMissingPrimary](RejectOnMissingPrimary.cfg) hides a valid owner when another primary project is missing. |
 | [Local answer and checkout verdict](../docs/06-acceptance/first-version.md#local-answer-and-checkout-verdict) | `LocalAnswer` depends on identity claims and the requested test root. | [RequireCleanScan](RequireCleanScan.cfg) refuses a valid answer when discovery fails elsewhere. |
 
 ### Coverage
 
-Each of two component registrations can be absent or take one of three
-roots and one of three ID results. The IDs are `Checkout`, `@example/client`
-and an unresolved primary project. The group `Checkout` is optional. A group and
-a component can share a name, but two registrations cannot share a root.
-Three test directories can appear independently. Checking both values
-of `complete` and `covered` gives `10 × 10 × 2 × 8 × 2 × 2 = 6,400` states.
+Two components can be absent, have unresolved IDs or claim `Checkout`
+or `@example/client` at different roots. The optional group `Checkout`
+can share a name with a component, but not a root. Test locations,
+identity evidence (`complete`) and discovery (`covered`) vary independently.
 
 A test root represents a recognized suite location. A directory named
 `tests` outside an owner supplies no such fact by itself.
@@ -269,18 +261,15 @@ both required export observations independently of the protocol.
 | `Refines` permits a single visible transition to the expected reply. | [RepeatOutput](RepeatOutput.cfg) emits a second result. |
 | `Completion` checks progress under the stated fairness assumption. | [Stall](Stall.cfg) leaves the request pending forever without emitting an incorrect result. TLC must find a stuttering counterexample. |
 
-The [configuration](CheckProtocol.cfg) combines four calls (ordinary
-file, primary project, nearby manifest and verification), three export
-outcomes, four states of a competing primary, five manifest cases,
-three local test directory observations and two scan outcomes.
-Of the `4 × 3 × 4 × 5 × 3 × 2 = 1,440` requests, 960 reject the export,
-360 continue to lookup and 120 continue to verification. Including
-partial observations and the final result gives
-`960 × 5 + 360 × 8 + 120 × 12 = 9,120` states.
+The [configuration](CheckProtocol.cfg) pairs each command and query type
+with export outcomes, a competing primary, manifest and directory evidence
+and scan results. A rejected export ends the call before inspection.
 
-[CheckLocal](CheckLocal.tla) runs the same protocol on nine direct
-lookups with a readable or unreadable competing primary. Its
-[configuration](CheckLocal.cfg) adds `9 × 2 × 8 = 144` states.
+[CheckLocal](CheckLocal.tla) varies deployment and suite evidence with a
+readable or unreadable competing primary. Independent use is varied for a
+deployed manifest and an ordinary copy. The [configuration](CheckLocal.cfg)
+also queries `tests/Unit.csproj` under a group and a member both called
+`Checkout`. [AlwaysComponent](AlwaysComponent.cfg) drops the group type.
 [OnlyManifests](OnlyManifests.cfg) loses the [deployment evidence](../docs/06-acceptance/first-version.md#deployment-records)
 for an ordinary file. [IgnoreReadError](IgnoreReadError.cfg) converts
 an unreadable route into a prohibited one. [SkipMissingSuite](SkipMissingSuite.cfg)
@@ -296,17 +285,17 @@ cover actual I/O, document boundaries and diagnostics.
 
 [CommandResults](../specs/CommandResults.tla) maps established answers
 and the [discovery report](#declaration-discovery) to [outcomes](../docs/04-contracts/command-results.md).
-[CheckResults](CheckResults.tla) varies four catalog states, five
-queries, availability of local guidance or tests, scan completeness
-and four combinations of unrelated findings. It also varies an optional
-test directory and a registered group with no projects. Each can be
-present, absent, prohibited, unreadable or unobserved. The
-[configuration](CheckResults.cfg) covers `4 × 5 × 2 × 2 × 4 × 5² = 8,000` cases.
+[CheckResults](CheckResults.tla) varies the catalog, query, local context,
+scan completeness and unrelated findings. The optional test directory
+and a registered group without projects can each be present, absent,
+prohibited, unreadable or unobserved. The [ordinary configuration](CheckResults.cfg)
+checks the usable suite and the exact [invalid and unknown paths](../docs/04-contracts/checkout-access.md#directory-evidence)
+with `DirectoryEvidence`.
 
 | Property | Deliberate error the check must catch |
 | --- | --- |
 | `LocalResult` preserves an established local answer and distinguishes an incomplete one. | [DropPartial](DropPartial.cfg) drops the known owner. [HideGap](HideGap.cfg) hides missing context. [DemandOwner](DemandOwner.cfg) rejects a valid non-owner role. [GateLookup](GateLookup.cfg) requires a clean scan for a local answer. |
-| `DirectoryEvidence` checks the usable suite and the exact [invalid and unknown paths](../docs/04-contracts/checkout-access.md#directory-evidence). | [AcceptLinkedSuite](AcceptLinkedSuite.cfg) and [HideDirectoryGap](HideDirectoryGap.cfg) mistake a link or read error for an absent suite. [AssumeGroupRoot](AssumeGroupRoot.cfg) invents a missing directory. Each also changes the verification verdict. |
+| `WholeResult` distinguishes missing, prohibited and unreadable directories. | [AcceptLinkedSuite](AcceptLinkedSuite.cfg) and [HideDirectoryGap](HideDirectoryGap.cfg) mistake a link or read error for an absent suite. [AssumeGroupRoot](AssumeGroupRoot.cfg) invents a missing directory. |
 | `WholeResult` reports gaps even with known violations. | [PreferDefect](PreferDefect.cfg) reports a conclusive rejection while evidence is incomplete. |
 | `RetainFindings` carries the report through partial enumeration and withholds it after a failed export. | [DiscardPartial](DiscardPartial.cfg) loses known findings on a scan gap. |
 | `ProcessExit` permits exit zero only for complete, successful results. | [PassIncomplete](PassIncomplete.cfg) signals success on an incomplete result. |
@@ -332,12 +321,9 @@ different tools.
 | `OneCheckout` requires the selected executable to read the requested checkout. | [IgnoreWorktree](IgnoreWorktree.cfg), [IgnoreRevision](IgnoreRevision.cfg) and [MixCheckouts](MixCheckouts.cfg) accept files from elsewhere. [TrustPath](TrustPath.cfg) accepts a different executable. |
 
 The [configuration](CheckExecution.cfg) varies the requested checkout,
-build origin and observed checkout independently. Each has 16 examples.
-Twelve combine two worktrees, two revisions and three local states
-(clean or edits C and D). Four isolate a business change, a committed
-registration, a dependency change and an uncommitted registration.
-Four build states, two artifact types and three launch outcomes give
-`16³ × 4 × 2 × 3 = 98,304` states.
+build origin and observed checkout independently. It compares worktrees,
+revisions and local edits, including changes to business code, registrations
+and dependencies. Build status, artifact type and launch outcome vary too.
 
 The model assumes accurate evidence and a stable checkout. It checks
 which executable is usable. It does not discover build inputs, count
@@ -345,9 +331,14 @@ builds or establish [ownership](#catalog-inputs).
 
 ### Execution probe
 
-Run `mise exec -- uv run --locked pytest verification/test_eng_delivery.py`.
-The [tests](../../verification/test_eng_delivery.py) use a local package
-source and temporary Git worktrees.
+Run `mise exec -- uv run --locked pytest eng/tests/test_eng_delivery.py`.
+The [tests](../tests/test_eng_delivery.py) use a local package
+source and temporary Git worktrees. The first installation of `eng`
+comes from the checkout itself. The edited producer uses a
+[working copy](../../verification/worktrees.py) that includes nested
+sources, shared build configuration and non-ignored additions. The copy
+omits original inputs, ignored build outputs and Git metadata; it does
+not establish a match for builds that depend on those inputs.
 
 `test_installed_eng` compares the installed CLI libraries with the package. Both commands use one installation across a registration
 change and two worktrees at one commit. Breaking and repairing the catalog
@@ -364,7 +355,7 @@ the conflict in both commands. The changed rule exists only in the test checkout
 The other tests use disposable tools to expose execution details
 that the [CLI results](../docs/04-contracts/command-results.md) omit.
 
-- `test_installed_reader_across_commits` installs [one reader](../../verification/fixtures/ReadCatalog.cs.in)
+- `test_installed_reader_across_commits` installs [one reader](../tests/fixtures/ReadCatalog.cs.in)
   and removes the SDK command from its search path. Both argument lists
   must produce the same module ID throughout. The reader runs the
   [typed export](../../verification/catalog/README.md#typed-export) each

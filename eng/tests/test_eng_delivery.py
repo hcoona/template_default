@@ -10,7 +10,9 @@ from zipfile import ZipFile
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+from verification.worktrees import copy_catalog_modules, copy_working_files
+
+ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "verification/fixtures"
 PROJECT = Path("eng/src/Probe.csproj")
 PROGRAM = PROJECT.with_name("Program.cs")
@@ -187,11 +189,10 @@ def packaged_assembly(directory: Path) -> bytes:
 def test_installed_reader_across_commits(
     workspace: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    shutil.copyfile(FIXTURES / "ReadCatalog.cs.in", workspace / PROGRAM)
-    export = Path("verification/catalog")
-    (workspace / export).mkdir(parents=True)
-    for name in ("Catalog.pkl", "Export.pkl"):
-        shutil.copyfile(ROOT / export / name, workspace / export / name)
+    shutil.copyfile(
+        Path(__file__).with_name("fixtures") / "ReadCatalog.cs.in", workspace / PROGRAM
+    )
+    copy_catalog_modules(workspace)
     catalog = workspace / "repoCatalog.pkl"
     original = (
         'amends "verification/catalog/Catalog.pkl"\n'
@@ -299,21 +300,39 @@ def test_revision_and_worktree_selection(workspace: Path, tmp_path: Path) -> Non
     assert observe(workspace, "dotnet", str(edited)) == "C"
 
 
+def test_edited_producer_preserves_shared_and_nested_inputs(
+    git_worktree: Path, tmp_path: Path
+) -> None:
+    props = git_worktree / "Directory.Build.props"
+    props.write_text("<Project />")
+    git(git_worktree, "add", ".")
+    props.write_text("<Project><!-- local edit --></Project>")
+    nested = git_worktree / "eng/src/Commands/Extra.cs"
+    nested.parent.mkdir(parents=True)
+    nested.write_text("class Extra {}")
+    (git_worktree / ".gitignore").write_text("bin/\n")
+    (git_worktree / "bin").mkdir()
+    (git_worktree / "bin/old.dll").touch()
+
+    producer = tmp_path / "producer"
+    copy_working_files(git_worktree, producer)
+    for source in (props, nested):
+        assert (producer / source.relative_to(git_worktree)).read_bytes() == (
+            source.read_bytes()
+        )
+    assert not (producer / "bin").exists()
+
+
 def test_installed_eng(
     git_worktree: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = git_worktree
     project = Path("eng/src/eng.csproj")
-    source = root / project.parent
-    source.mkdir(parents=True)
-    for path in (ROOT / project.parent).iterdir():
-        if path.suffix in {".cs", ".csproj"} or path.name == "packages.lock.json":
-            shutil.copyfile(path, source / path.name)
+    # The worktree under inspection is separate from the package producer.
+    (root / project.parent).mkdir(parents=True)
+    shutil.copyfile(ROOT / project, root / project)
     shutil.copyfile(ROOT / "global.json", root / "global.json")
-    export = Path("verification/catalog")
-    (root / export).mkdir(parents=True)
-    for name in ("Catalog.pkl", "Export.pkl"):
-        shutil.copyfile(ROOT / export / name, root / export / name)
+    copy_catalog_modules(root)
 
     catalog = root / "repoCatalog.pkl"
     original = (
@@ -338,17 +357,19 @@ def test_installed_eng(
     git(root, "add", ".")
     git(root, "commit", "-qm", "test: Register Orders")
 
-    def package(label: str) -> Path:
+    def package(producer: Path, label: str) -> Path:
         directory = tmp_path / label
-        app = install(root, directory, project, "eng")
+        app = install(producer, directory, project, "eng")
         (artifact,) = (directory / "feed").glob("*.nupkg")
+        # Match the full package path: runtime-specific DLLs can share a name.
+        installed = list((app.parent / ".store").rglob("*.dll"))
+        names = set()
         with ZipFile(artifact) as archive:
-            libraries = {
-                path: archive.read(path)
-                for path in archive.namelist()
-                if path.startswith("tools/") and path.endswith(".dll")
-            }
-        names = {Path(path).name for path in libraries}
+            for path in archive.namelist():
+                if path.startswith("tools/") and path.endswith(".dll"):
+                    (file,) = (p for p in installed if p.match(path))
+                    assert file.read_bytes() == archive.read(path)
+                    names.add(Path(path).name)
         assert {
             "eng.dll",
             "Microsoft.Build.dll",
@@ -356,10 +377,6 @@ def test_installed_eng(
             "YamlDotNet.dll",
         } <= names
         assert "Eng.Tests.dll" not in names
-        # The portable and Windows-specific DLLs can share a filename.
-        for path, data in libraries.items():
-            (installed,) = (app.parent / ".store").rglob(path)
-            assert installed.read_bytes() == data
         return app
 
     def run(app: Path, *args: str, cwd: Path = caller, status: str = "ok"):
@@ -371,7 +388,7 @@ def test_installed_eng(
         assert bool(body["diagnostics"]) == (status != "ok")
         return body
 
-    first = package("first")
+    first = package(ROOT, "first")
     monkeypatch.setenv("PATH", str(first.parent), prepend=os.pathsep)
     verify = ("verify", "catalog")
     query = ("context", name)
@@ -446,14 +463,17 @@ def test_installed_eng(
 
     # Change only the normalization rule in this throwaway copy. Both
     # packages share a version, and the first stays on the search path.
-    reader = source / "ProjectInspector.cs"
+    producer = tmp_path / "edited producer"
+    copy_working_files(ROOT, producer)
+    reader = producer / project.parent / "ProjectInspector.cs"
     rule = reader.read_bytes()
     before = reader.stat()
+    assert rule.count(b'Replace(id, "-")') == 1
     reader.write_bytes(rule.replace(b'Replace(id, "-")', b'Replace(id, "_")'))
     os.utime(reader, ns=(before.st_atime_ns, before.st_mtime_ns))
     assert reader.stat().st_size == before.st_size
     assert reader.stat().st_mtime_ns == before.st_mtime_ns
-    second = package("second")
+    second = package(producer, "second")
     assert run(second, *query)["context"]["owner"]["id"] == "order_tools"
     assert run(second, *verify) == baseline[verify]
     reader.write_bytes(rule)

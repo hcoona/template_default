@@ -107,11 +107,16 @@ executable specifications retain their ecosystem tooling.
 
 ## Before a commit
 
-[hk.pkl](../../hk.pkl) shares read-only checks between `pre-commit` and
-`hk check --all`. They report conflict markers, trailing whitespace and
-missing or extra final newlines in text files. Authors make any corrections,
-including changes to
+[hk.pkl](../../hk.pkl) shares checks between `pre-commit` and
+`hk check --all`. The steps report conflict markers, trailing whitespace
+and missing or extra final newlines in text files. Authors make any
+corrections, including changes to
 [original inputs](document-governance.md#original-input).
+
+The pre-commit hook uses Git stashing. Even without fixes, it can
+[temporarily replace unstaged files](../../verification/README.md#temporary-writes)
+outside the commit. If this could affect an original, agents must use
+[a separate copy of the selection](../02-architecture/input-protection.md#submission).
 
 The [script check](../../scripts/policy.py) rejects shell scripts, common
 alternative script formats in automation directories, additional Python
@@ -166,9 +171,10 @@ to the English description after the prefix. For example,
 `commit-msg` uses hk's default commit types and exemptions for Git-generated
 subjects and autosquash. The [title check](../../scripts/commit_title.py)
 checks the first word, common short function words and words of four or
-more letters. Put literal code in backticks. Reviewers resolve parts of
-speech, proper names and compounds. Run this hook separately for each
-message under review. The full file check has no commit message to inspect.
+more letters. Put literal code and unrecognized tool names in backticks.
+Reviewers resolve parts of speech, proper names and compounds. Run this
+hook separately for each message under review. The full file check has
+no commit message to inspect.
 
 ## Sources
 

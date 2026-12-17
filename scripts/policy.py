@@ -1,10 +1,12 @@
 """Check the conventions for repository automation, leaving product code native."""
 
 import ast
+import glob
 import os
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 SHELL = frozenset(".sh .bash .ksh .zsh .fish .ps1 .bat .cmd".split())
@@ -43,17 +45,14 @@ def python_violation(path: Path, text: str) -> str | None:
     return None
 
 
-def violation(path: Path, root: Path) -> str | None:
+def violation(path: Path, root: Path, test_roots: tuple[Path, ...] = ()) -> str | None:
     parts = path.as_posix().lower().split("/")
     suffix = path.suffix.lower()
     file = root / path
     in_scripts = "scripts" in parts[:-1]
     at_root = len(parts) == 1
-    automation = (
-        in_scripts
-        or "verification" in parts[:-1]
-        or parts[0] in {"tools", "mise-tasks", ".mise"}
-    )
+    python_area = in_scripts or "verification" in parts[:-1]
+    automation = python_area or parts[0] in {"tools", "mise-tasks", ".mise"}
     if suffix in SHELL:
         return "use the repository Python runner"
     if in_scripts and (parts[0] != "scripts" or suffix not in {".py", ".md"}):
@@ -64,14 +63,17 @@ def violation(path: Path, root: Path) -> str | None:
         return "use the repository Python runner"
     if suffix == ".pkl" and path.parent.name.lower() == "verification":
         return "move executable checks into scripts"
-    if not (automation or at_root) or file.is_symlink():
+    # Owner-local pytest suites share the same Python checks. Do not
+    # apply script restrictions to native projects beside those files.
+    suite = suffix == ".py" and any(path.is_relative_to(p) for p in test_roots)
+    if not (automation or at_root or suite) or file.is_symlink():
         return None
     if not suffix:
         with file.open("rb") as stream:
             if stream.read(2) == b"#!":
                 return "standalone scripts are not allowed"
     if suffix == ".py":
-        if at_root or not (in_scripts or "verification" in parts[:-1]):
+        if at_root or not (python_area or suite):
             return "put commands in scripts and checks in pytest"
         text = file.read_text(encoding="utf-8-sig")
         if text.startswith("#!") or (path.name == "__main__.py" and path != ENTRY):
@@ -81,6 +83,16 @@ def violation(path: Path, root: Path) -> str | None:
 
 
 def check(root: Path) -> None:
+    config = root / "pyproject.toml"
+    test_roots: tuple[Path, ...] = ()
+    if config.is_file():
+        with config.open("rb") as stream:
+            pytest = tomllib.load(stream).get("tool", {}).get("pytest", {})
+        test_roots = tuple(
+            Path(path)
+            for pattern in pytest.get("testpaths", [])
+            for path in glob.iglob(pattern, root_dir=root, recursive=True)
+        )
     paths = subprocess.check_output(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=root,
@@ -89,7 +101,9 @@ def check(root: Path) -> None:
     for raw in paths.split(b"\0"):
         if raw:
             path = Path(os.fsdecode(raw))
-            if (root / path).is_file() and (reason := violation(path, root)):
+            if (root / path).is_file() and (
+                reason := violation(path, root, test_roots)
+            ):
                 errors.append(f"{path}: {reason}")
     if errors:
         raise ValueError("\n".join(errors))

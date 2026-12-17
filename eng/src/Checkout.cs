@@ -3,13 +3,13 @@ using System.Text;
 namespace Eng;
 
 internal sealed record Local(Location Query, Inspection File, Location? Suite, string[] Guidance, Diagnostic[] Gaps);
-internal sealed record Inventory(Dictionary<RepoPath, Inspection> Files, Diagnostic[] Problems, bool Enumerated);
+internal sealed record Inventory(Dictionary<RepoPath, Inspection> Files, Dictionary<RepoPath, RepoPath> Suites,
+    Diagnostic[] Problems);
 
 internal sealed class Checkout(string root, string caller, RunProcess run, IFiles files)
 {
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private readonly Paths paths = new(root, files);
-    private readonly Dictionary<RepoPath, Inspection> observations = [];
     private Deployments? deployments;
 
     public string Root => root;
@@ -38,8 +38,8 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
     }
 
     public Dictionary<RepoPath, Inspection> ReadClaims(Registrations catalog) =>
-        catalog.Scopes.Select(s => s.PrimaryFile).OfType<RepoPath>().Distinct()
-            .ToDictionary(path => path, path => Inspect(paths.Resolve(path).ForRegistration(path), registered: true));
+        catalog.PrimaryFiles.ToDictionary(path => path,
+            path => Inspect(paths.Resolve(path).ForRegistration(path), registered: true));
 
     private Inspection Inspect(Location file, bool registered)
     {
@@ -54,11 +54,6 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
             return registered
                 ? Inspection.Failed(new("invalid-declaration", "Expected a project file, found a directory.", path.Value))
                 : new(FileRole.Ordinary);
-        }
-
-        if (observations.TryGetValue(path, out var observation))
-        {
-            return observation;
         }
 
         try
@@ -89,17 +84,19 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
                 }
                 catch (Exception ex) when (Paths.IsAccessError(ex) || ex is InvalidDataException or YamlDotNet.Core.YamlException)
                 {
-                    return Inspection.Failed(new("unresolved-evidence", $"Cannot establish the APM bundle. {ex.Message}", path.Value));
+                    return ProjectInspector.DisputedBundle(path, bytes, new("unresolved-evidence",
+                        $"Cannot establish the APM bundle. {ex.Message}", path.Value,
+                        ex is BundleEvidenceException input ? [input.EvidencePath] : null));
                 }
 
                 if (copy != null && bundle)
                 {
-                    return Inspection.Failed(new("unresolved-evidence",
+                    return ProjectInspector.DisputedBundle(path, bytes, new("unresolved-evidence",
                         "An authored bundle also uses this deployed manifest.", path.Value));
                 }
             }
 
-            return observations[path] = copy ?? ProjectInspector.Inspect(path, bytes, bundle, ReadSupportingFile);
+            return copy ?? ProjectInspector.Inspect(path, bytes, bundle, ReadSupportingFile);
         }
         catch (Exception ex) when (Paths.IsAccessError(ex))
         {
@@ -115,11 +112,6 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
             return null;
         }
 
-        if (file.Error != null || file.Directory)
-        {
-            throw new IOException(file.Error?.Message ?? "Expected a file.");
-        }
-
         var bytes = paths.Read(file);
         if (Lock.Match(file.Path, bytes)?.Error is { } mismatch)
         {
@@ -132,9 +124,9 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
     // An incorrectly cased registration can still refer to the queried
     // directory. Never fall back past it. A distinct sibling on a
     // case-sensitive filesystem does not establish that boundary.
-    private Diagnostic? BoundaryMismatch(Registrations catalog, RepoPath directory, Scope? owner)
+    private Diagnostic? BoundaryMismatch(Registrations catalog, RepoPath directory, RepoPath? boundary)
     {
-        foreach (var ancestor in directory.Ancestors().TakeWhile(p => p != owner?.Root))
+        foreach (var ancestor in directory.Ancestors().TakeWhile(p => p != boundary))
         {
             foreach (var scope in catalog.RootsIgnoringCase[ancestor.Value])
             {
@@ -149,26 +141,30 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
         return null;
     }
 
-    public Local ReadLocal(Registrations catalog, string argument)
+    public Local ReadLocal(Registrations catalog, string argument, IReadOnlyDictionary<RepoPath, Inspection> claims)
     {
         var query = paths.Query(caller, argument);
-        var file = Inspect(query, catalog.Projects.Contains(query.Path));
+        // Reuse a primary observation only after validating the caller's route.
+        // A bad file registration does not change the role of a directory.
+        var registered = !query.Directory && catalog.Projects.Contains(query.Path);
+        var file = registered && query.Error == null && claims.TryGetValue(query.Path, out var primary)
+            ? primary : Inspect(query, registered);
         if (file.Error != null)
         {
             return new(query, file, null, [], []);
         }
 
         var directory = query.Container;
-        var owner = catalog.Boundary(directory);
+        var boundary = catalog.Boundary(directory);
         Location? suite = null;
         if (file.Role is FileRole.Ordinary or FileRole.Project)
         {
-            if (BoundaryMismatch(catalog, directory, owner) is { } mismatch)
+            if (BoundaryMismatch(catalog, directory, boundary) is { } mismatch)
             {
                 return new(query, Inspection.Failed(mismatch), null, [], []);
             }
 
-            suite = owner == null ? null : paths.DirectoryAt(owner.Root.Suite);
+            suite = boundary is { } rootPath ? paths.DirectoryAt(rootPath.Suite) : null;
         }
 
         var guidance = new List<string>();
@@ -184,11 +180,6 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
 
             try
             {
-                if (found.Error != null || found.Directory)
-                {
-                    throw new IOException(found.Error?.Message ?? "Expected a file.");
-                }
-
                 var copy = Lock.Match(found.Path, paths.Read(found));
                 if (copy == null)
                 {
@@ -222,7 +213,8 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
     {
         var git = await run(root, "git", "ls-files", "-z", "--cached", "--others", "--exclude-standard");
         var problems = new List<Diagnostic>();
-        var candidates = catalog.Projects.Select(group => group.Key).ToHashSet();
+        var candidates = new HashSet<RepoPath>();
+        var suites = new Dictionary<RepoPath, RepoPath>();
         if (git.ExitCode != 0 || git.Error.Length > 0)
         {
             problems.Add(new("incomplete-scan", $"Git could not confirm coverage. {git.Error}".TrimEnd(),
@@ -230,24 +222,28 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
         }
 
         CollectNames(git.Output, candidates, problems);
-        foreach (var scope in catalog.Scopes)
+        foreach (var group in catalog.Roots)
         {
-            var owner = paths.DirectoryAt(scope.Root).ForRegistration(scope.Root);
+            var owner = paths.DirectoryAt(group.Key).ForRegistration(group.Key);
             if (owner.Error != null)
             {
                 problems.Add(owner.Error);
                 continue;
             }
 
-            var suite = paths.DirectoryAt(scope.Root.Suite);
-            if (!suite.Missing && suite.Error != null)
+            var suite = paths.DirectoryAt(group.Key.Suite);
+            if (suite.Error == null)
+            {
+                suites[group.Key] = suite.Path;
+            }
+            else if (!suite.Missing)
             {
                 problems.Add(suite.Error);
             }
         }
 
         var inspected = new Dictionary<RepoPath, Inspection>();
-        foreach (var path in candidates)
+        foreach (var path in candidates.Union(catalog.Projects.Select(group => group.Key)))
         {
             var file = paths.Resolve(path);
             // A failed path lookup cannot establish presence. A failure to
@@ -257,17 +253,31 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
                 problems.Add(new("incomplete-scan", "Cannot establish which project files are present.", gap.Path));
             }
 
-            var registered = catalog.Projects.Contains(path);
-            if (file.Missing && !registered)
+            // Check claims with their exact spelling, but reconcile Git's
+            // (possibly stale) name against the file present on disk.
+            if (catalog.Projects.Contains(path))
+            {
+                inspected[path] = Inspect(file.ForRegistration(path), registered: true);
+            }
+
+            if (!candidates.Contains(path) || file.Missing)
             {
                 continue;
             }
 
-            inspected[path] = Inspect(registered ? file.ForRegistration(path) : file, registered);
+            // A linked leaf still has a known on-disk name. Do not turn
+            // an unrelated Package.json on a case-sensitive host into a project.
+            var leafKnown = file.Error == null || (file.Error.Code == "prohibited-path"
+                && file.Path.Value.Equals(path.Value, StringComparison.OrdinalIgnoreCase));
+            var actual = leafKnown ? file.Path : path;
+            if (!catalog.Projects.Contains(actual) && !inspected.ContainsKey(actual)
+                && (!leafKnown || ProjectInspector.Candidate(actual)))
+            {
+                inspected[actual] = Inspect(file, registered: false);
+            }
         }
 
-        var enumerated = !problems.Any(p => p.Code == "incomplete-scan");
-        return new(inspected, problems.ToArray(), enumerated);
+        return new(inspected, suites, problems.ToArray());
     }
 
     private static string ScanScope(string warning)
@@ -310,7 +320,7 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
                 {
                     problems.Add(new("incomplete-scan", "Git returned an invalid relative path.", "."));
                 }
-                else if (ProjectInspector.Candidate(new(name)))
+                else if (ProjectInspector.Candidate(new(name), StringComparison.OrdinalIgnoreCase))
                 {
                     candidates.Add(new(name));
                 }

@@ -15,12 +15,14 @@ namespace Eng;
 
 internal enum FileRole { Ordinary, Project, Configuration, Deployment, Unresolved }
 
-internal sealed record Inspection(FileRole Role, string? Name = null, bool IsTest = false, Diagnostic? Error = null)
+internal sealed record Inspection(FileRole Role, string? Name = null, bool IsTest = false,
+    Diagnostic? Error = null, bool HidesIdentity = false)
 {
-    public static Inspection Failed(Diagnostic reason) => new(FileRole.Unresolved, Error: reason);
-
-    // A conclusive syntax error supplies no name. A failed read could mask one.
-    public bool HidesIdentity => Error?.Code is "read-failed" or "unresolved-evidence" or "unsupported-format";
+    // A read failure might conceal an ID. A parsed manifest that lacks
+    // the required name cannot, even when its role remains uncertain.
+    public static Inspection Failed(Diagnostic reason, bool nameAbsent = false) =>
+        new(FileRole.Unresolved, Error: reason, HidesIdentity: !nameAbsent &&
+            reason.Code is "read-failed" or "unresolved-evidence" or "unsupported-format");
 }
 
 internal static partial class ProjectInspector
@@ -36,8 +38,12 @@ internal static partial class ProjectInspector
         return Utf8.GetString(bytes.StartsWith(bom) ? bytes[bom.Length..] : bytes);
     }
 
-    public static bool Candidate(RepoPath path) => path.Name is "pyproject.toml" or "package.json" or "apm.yml"
-        || path.Name.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
+    public static bool Candidate(RepoPath path, StringComparison comparison = StringComparison.Ordinal)
+    {
+        var name = path.Name;
+        return name.Equals("pyproject.toml", comparison) || name.Equals("package.json", comparison)
+            || name.Equals("apm.yml", comparison) || name.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
+    }
 
     public static Inspection Inspect(RepoPath path, byte[] bytes, bool bundle = false,
         Func<RepoPath, byte[]?>? readSupportingFile = null)
@@ -64,8 +70,9 @@ internal static partial class ProjectInspector
         }
     }
 
-    private static Inspection Uncertain(RepoPath path) =>
-        Inspection.Failed(new("unresolved-evidence", $"Cannot establish the role of '{path.Value}'.", path.Value));
+    private static Inspection Uncertain(RepoPath path, bool nameAbsent) =>
+        Inspection.Failed(new("unresolved-evidence", $"Cannot establish the role of '{path.Value}'.", path.Value),
+            nameAbsent);
 
     private static Inspection Project(string? name, bool isTest = false) =>
         new(FileRole.Project, string.IsNullOrWhiteSpace(name) ? null : name, isTest);
@@ -81,11 +88,15 @@ internal static partial class ProjectInspector
         // Read declarations without evaluating properties, resolving SDKs or loading imports.
         var root = ProjectRootElement.Create(reader);
         static bool TestSdk(string name) => name.Equals("MSTest.Sdk", StringComparison.OrdinalIgnoreCase);
+        static bool TestReference(string? value) =>
+            !string.IsNullOrWhiteSpace(value) && SdkReference.TryParse(value, out var sdk) && TestSdk(sdk.Name);
         static bool Unconditional(ProjectElement element) => string.IsNullOrWhiteSpace(element.Condition);
 
-        var test = root.Sdk?.Split(';', StringSplitOptions.TrimEntries)
-                .Any(value => SdkReference.TryParse(value, out var sdk) && TestSdk(sdk.Name)) == true
+        var test = root.Sdk?.Split(';', StringSplitOptions.TrimEntries).Any(TestReference) == true
             || root.Children.OfType<ProjectSdkElement>().Any(s => Unconditional(s) && TestSdk(s.Name))
+            || root.Imports.Any(i => Unconditional(i)
+                && (i.Parent is not ProjectImportGroupElement group || Unconditional(group))
+                && TestReference(i.Sdk))
             || root.PropertyGroups.Where(Unconditional)
                 .SelectMany(g => g.Properties)
                 .Any(p => p.Name.Equals("IsTestProject", StringComparison.OrdinalIgnoreCase)
@@ -99,46 +110,73 @@ internal static partial class ProjectInspector
     [GeneratedRegex("[-_.]+")]
     private static partial Regex PythonSeparators();
 
+    private static TomlTable? Table(TomlTable? parent, string key)
+    {
+        if (parent == null || !parent.TryGetValue(key, out var value))
+        {
+            return null;
+        }
+
+        return value as TomlTable ?? throw new InvalidDataException($"Expected a table for '{key}'.");
+    }
+
     private static Inspection Python(RepoPath path, string text)
     {
         // TomlTable alone can silently accept duplicate keys (Tomlyn #149).
         SyntaxParser.ParseStrict(text, validate: true);
         var document = TomlSerializer.Deserialize<TomlTable>(text)!;
-        var top = document.Keys.ToArray();
-        if (!document.TryGetValue("project", out var value))
+        var top = document.Keys;
+        var tool = Table(document, "tool");
+        var groups = Table(document, "dependency-groups");
+        var project = Table(document, "project");
+        var hatch = Table(Table(tool, "hatch"), "build");
+        var hasTarget = Table(hatch, "targets") is { Count: > 0 };
+        if (project == null)
         {
-            return top.Length > 0 && top.All(k => k is "tool" or "dependency-groups")
-                ? Configuration : Uncertain(path);
+            if (hasTarget)
+            {
+                return Project(null);
+            }
+            return document.Count > 0 && top.All(k => k is "tool" or "dependency-groups")
+                ? Configuration : Uncertain(path, nameAbsent: true);
         }
 
-        if (value is not TomlTable project)
+        string? normalized = null;
+        if (project.TryGetValue("name", out var name))
         {
-            throw new InvalidDataException("Expected a [project] table.");
+            if (name is not string id || !PythonName().IsMatch(id))
+            {
+                throw new InvalidDataException("Expected a valid Python distribution name.");
+            }
+            normalized = PythonSeparators().Replace(id, "-").ToLowerInvariant();
         }
 
-        if (document.TryGetValue("tool", out var tools) && tools is TomlTable tool
-            && tool.TryGetValue("uv", out var uvValue) && uvValue is TomlTable uv
+        if (!hasTarget && tool != null && Table(tool, "uv") is { } uv
             && uv.TryGetValue("package", out var package) && package is false
             && !uv.ContainsKey("build-backend") && tool.Keys.Any(k => k != "uv")
-            && document.TryGetValue("dependency-groups", out var groups) && groups is TomlTable { Count: > 0 }
+            && groups is { Count: > 0 }
             && top.All(k => k is "project" or "tool" or "dependency-groups")
             && project.Keys.All(k => k is "name" or "version" or "requires-python"))
         {
             return Configuration;
         }
 
-        if (!project.TryGetValue("name", out var name))
-        {
-            return Project(null);
-        }
-
-        if (name is not string id || !PythonName().IsMatch(id))
-        {
-            throw new InvalidDataException("Expected a valid Python distribution name.");
-        }
-
-        return Project(PythonSeparators().Replace(id, "-").ToLowerInvariant());
+        return Project(normalized);
     }
+
+    // Component identity is not a publishing check. Keep legacy uppercase
+    // names and preserve the scope, but require URL-safe path segments.
+    [GeneratedRegex(@"\A(?:@(?![._-])[A-Za-z0-9.!~*'()_-]+/|(?![._-]))[A-Za-z0-9.!~*'()_-]+\z")]
+    private static partial Regex NodeName();
+
+    // Recognize a direct local script and simple literal arguments only.
+    [GeneratedRegex("""
+        \A node [ \t]+ (?:\./)?
+        (?: \.?[A-Za-z0-9_][A-Za-z0-9_.-]* / )*
+        [A-Za-z0-9_][A-Za-z0-9_.-]* \.[cm]?[jt]s
+        (?: [ \t]+ [A-Za-z0-9_./:=-]+ )* \z
+        """, RegexOptions.IgnorePatternWhitespace)]
+    private static partial Regex NodeEntry();
 
     private static Inspection Node(RepoPath path, byte[] bytes, Func<RepoPath, byte[]?>? readSupportingFile)
     {
@@ -153,12 +191,13 @@ internal static partial class ProjectInspector
         string? name = null;
         if (root.TryGetProperty("name", out var id))
         {
-            if (id.ValueKind != JsonValueKind.String)
+            if (id.ValueKind != JsonValueKind.String || id.GetString() is not { } value
+                || !NodeName().IsMatch(value) || value.ToLowerInvariant() is "node_modules" or "favicon.ico")
             {
-                throw new InvalidDataException("Expected a string package name.");
+                throw new InvalidDataException("Expected a valid package name, optionally prefixed by @scope/.");
             }
 
-            name = id.GetString();
+            name = value;
         }
 
         if (fields.Overlaps(["exports", "bin", "main", "module", "types", "browser"]))
@@ -166,9 +205,32 @@ internal static partial class ProjectInspector
             return Project(name);
         }
 
+        var workspace = Configuration;
+        if (root.TryGetProperty("scripts", out var scripts))
+        {
+            if (scripts.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException("Expected a scripts object.");
+            }
+            // Decode every start variant before testing for an entry point.
+            var starts = scripts.EnumerateObject()
+                .Where(p => p.Name == "start" || p.Name.StartsWith("start:", StringComparison.Ordinal))
+                .Select(p => p.Value.ValueKind == JsonValueKind.String
+                    ? p.Value.GetString()!.Trim() : throw new InvalidDataException("Expected a string start script."))
+                .ToArray();
+            if (starts.Any(NodeEntry().IsMatch))
+            {
+                return Project(name);
+            }
+            if (starts.Length > 0)
+            {
+                workspace = Uncertain(path, nameAbsent: name == null);
+            }
+        }
+
+        string[] tooling = ["type", "devDependencies", "packageManager", "engines", "prettier", "eslintConfig"];
         if (root.TryGetProperty("private", out var privacy) && privacy.ValueKind == JsonValueKind.True
-            && fields.IsSubsetOf(["name", "version", "private", "workspaces", "devDependencies",
-                "packageManager", "engines", "scripts", "type"]))
+            && fields.IsSubsetOf(["name", "version", "private", "workspaces", "scripts", .. tooling]))
         {
             if (root.TryGetProperty("workspaces", out var workspaces))
             {
@@ -177,12 +239,12 @@ internal static partial class ProjectInspector
                 if (members.ValueKind != JsonValueKind.Array || members.EnumerateArray().Any(item =>
                         item.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(item.GetString())))
                 {
-                    return Uncertain(path);
+                    return Uncertain(path, nameAbsent: name == null);
                 }
 
                 if (members.GetArrayLength() > 0)
                 {
-                    return Configuration;
+                    return workspace;
                 }
             }
 
@@ -192,13 +254,14 @@ internal static partial class ProjectInspector
             {
                 if (readSupportingFile?.Invoke(settings) is { } data && SelectsMembers(data))
                 {
-                    return Configuration;
+                    return workspace;
                 }
             }
             catch (Exception ex) when (Paths.IsAccessError(ex) || ex is InvalidDataException or YamlException)
             {
                 return Inspection.Failed(new("unresolved-evidence",
-                    $"Cannot establish workspace membership from '{settings.Value}'. {ex.Message}", path.Value, [settings.Value]));
+                    $"Cannot establish workspace membership from '{settings.Value}'. {ex.Message}", path.Value,
+                    [settings.Value]), nameAbsent: name == null);
             }
         }
 
@@ -207,8 +270,8 @@ internal static partial class ProjectInspector
             return Project(name);
         }
 
-        return fields.Count > 0 && fields.IsSubsetOf(["type", "devDependencies", "packageManager", "engines"])
-            ? Configuration : Uncertain(path);
+        return fields.Count > 0 && fields.IsSubsetOf(tooling)
+            ? Configuration : Uncertain(path, nameAbsent: true);
     }
 
     private static bool SelectsMembers(byte[] bytes)
@@ -218,8 +281,7 @@ internal static partial class ProjectInspector
             return false;
         }
 
-        if (node is not YamlSequenceNode members || members.Children.Any(item =>
-                item is not YamlScalarNode pattern || !IsString(pattern) || string.IsNullOrWhiteSpace(pattern.Value)))
+        if (node is not YamlSequenceNode members || !members.Children.All(StringValue))
         {
             throw new InvalidDataException("Expected a list of workspace member patterns.");
         }
@@ -302,6 +364,44 @@ internal static partial class ProjectInspector
         return scalar.Style != ScalarStyle.Plain || !NonStringName().IsMatch(scalar.Value ?? "");
     }
 
+    private static bool StringValue(YamlNode node) =>
+        node is YamlScalarNode s && IsString(s) && !string.IsNullOrWhiteSpace(s.Value);
+
+    private static bool ConsumerSettings(YamlMappingNode root)
+    {
+        static bool ValidTargets(YamlNode node) => node is YamlSequenceNode list
+            ? list.Children.Count > 0 && list.Children.All(StringValue)
+            : StringValue(node);
+
+        static bool ValidGroups(YamlNode? node) => node == null || node is YamlMappingNode groups
+            && groups.Children.All(pair => StringValue(pair.Key) && pair.Value is YamlSequenceNode);
+
+        var fields = root.Children;
+        fields.TryGetValue("targets", out var targets);
+        fields.TryGetValue("target", out var legacy);
+        fields.TryGetValue("dependencies", out var dependencies);
+        fields.TryGetValue("devDependencies", out var devDependencies);
+
+        // APM accepts either target spelling, but not both.
+        if (targets != null && legacy != null)
+        {
+            return false;
+        }
+
+        var selected = targets ?? legacy;
+        return (selected != null || dependencies != null || devDependencies != null)
+            && (selected == null || ValidTargets(selected))
+            && ValidGroups(dependencies) && ValidGroups(devDependencies);
+    }
+
+    public static Inspection DisputedBundle(RepoPath path, byte[] bytes, Diagnostic reason)
+    {
+        // Test whether even an authored bundle could contribute a name.
+        // The disputed role itself remains unresolved.
+        var possible = Inspect(path, bytes, bundle: true);
+        return Inspection.Failed(reason, nameAbsent: possible.Name == null);
+    }
+
     private static Inspection Apm(RepoPath path, YamlMappingNode root, bool bundle)
     {
         if (root.AllNodes.Any(n => !n.Anchor.IsEmpty))
@@ -309,15 +409,14 @@ internal static partial class ProjectInspector
             throw new InvalidDataException("APM manifests cannot use YAML anchors or aliases.");
         }
 
-        if (!bundle)
+        if (!bundle && ConsumerSettings(root))
         {
-            return root.Children.ContainsKey("dependencies") || root.Children.ContainsKey("targets")
-                ? Configuration : Uncertain(path);
+            return Configuration;
         }
 
         if (!root.Children.TryGetValue("name", out var name))
         {
-            return Project(null);
+            return bundle ? Project(null) : Uncertain(path, nameAbsent: true);
         }
 
         if (name is not YamlScalarNode scalar || !IsString(scalar))
@@ -325,6 +424,6 @@ internal static partial class ProjectInspector
             throw new InvalidDataException("Expected a string APM package name.");
         }
 
-        return Project(scalar.Value);
+        return bundle ? Project(scalar.Value) : Uncertain(path, nameAbsent: string.IsNullOrWhiteSpace(scalar.Value));
     }
 }

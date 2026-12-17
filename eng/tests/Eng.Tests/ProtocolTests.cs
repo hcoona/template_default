@@ -59,6 +59,138 @@ public class ProtocolTests
         return ws;
     }
 
+    [TestMethod]
+    public async Task VerificationCannotLoseAnUnreadableCompetingClaim()
+    {
+        var ws = Example("collision", "registered", "present");
+        ws.FailFirstRead.Add(Other);
+        var first = await ws.Run(null);
+        Assert.AreEqual("incomplete", first.Status);
+        Assert.AreEqual("read-failed", first.Diagnostics.Single().Code);
+        Assert.AreEqual(Other, first.Diagnostics.Single().Path);
+
+        var retry = await ws.Run(null);
+        Assert.AreEqual("failed", retry.Status);
+        Assert.AreEqual(2, retry.Diagnostics.Count(d => d.Code == "identity-conflict"));
+
+        // A second read would return a conclusive configuration role.
+        ws.Add(Other, """{"type":"module"}""");
+        ws.FailFirstRead.Add(Other);
+        var local = await ws.Run(Other);
+        Assert.AreEqual("read-failed", local.Diagnostics.Single().Code);
+        Assert.IsNull(local.Context);
+        Assert.AreEqual("configuration", (await ws.Run(Other)).Context?.Role);
+    }
+
+    [TestMethod]
+    public async Task InvalidPrimaryRulesOutAnOwnerButCannotClassifyTheFile()
+    {
+        var ws = Example("distinct", "registered", "present");
+        ws.Add(Main, "<Project");
+        var source = await ws.Run(Source);
+        Assert.AreEqual("failed", source.Status);
+        Assert.IsNull(source.Context);
+        Assert.AreEqual("missing-identity", source.Diagnostics.Single().Code);
+        Assert.AreEqual(Main, source.Diagnostics.Single().Path);
+        Assert.AreEqual("ok", (await ws.Run(Other)).Status);
+        foreach (var query in new string?[] { Main, null })
+        {
+            var result = await ws.Run(query);
+            Assert.AreEqual("incomplete", result.Status);
+            Assert.AreEqual("invalid-declaration", result.Diagnostics.Single().Code);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("package.json", """{"private":true,"workspaces":["*"],"scripts":{"start":"run-something"}}""", false)]
+    [DataRow("package.json", """{"name":"Orders","private":true,"workspaces":["*"],"scripts":{"start":"run-something"}}""", true)]
+    [DataRow("apm.yml", "targets: false", false)]
+    [DataRow("apm.yml", "name: null\ntargets: false", false)]
+    [DataRow("apm.yml", "name: ''\ntargets: false", false)]
+    [DataRow("apm.yml", "name: Orders\ntargets: false", true)]
+    [DataRow("pyproject.toml", "[build-system]\nbuild-backend = 'custom'", false)]
+    public async Task UncertainRoleMayStillRuleOutAnIdentity(string manifest, string text, bool hidesId)
+    {
+        var ws = new Workspace();
+        ws.Catalog.Components["Orders"] = new("Orders.csproj", [], []);
+        ws.Catalog.Components["Tools"] = new(manifest, [], []);
+        ws.Add(Main, "<Project />");
+        ws.Add($"Tools/{manifest}", text);
+        Assert.AreEqual("incomplete", (await ws.Run($"Tools/{manifest}")).Status);
+        Assert.AreEqual("incomplete", (await ws.Run(null)).Status);
+        var answer = await ws.Run(Main);
+        Assert.AreEqual(hidesId ? "incomplete" : "ok", answer.Status);
+        Assert.AreEqual(hidesId ? null : "Orders", answer.Context?.Owner?.Id);
+    }
+
+    [TestMethod]
+    public async Task IncompleteDeclarationDoesNotDiscardRegistrationConflicts()
+    {
+        const string manifest = "Orders/Rules/apm.yml";
+        const string copy = "Orders/Rules/hooks/copy.json";
+        var ws = new Workspace();
+        ws.Catalog.Components["Orders"] = new("Orders.csproj", ["Rules/apm.yml"], []);
+        ws.Catalog.Components["Orders/Rules"] = new("apm.yml", [], []);
+        ws.Add(Main, "<Project />");
+        ws.Add(manifest, "name: rules");
+        ws.Add("Orders/Rules/SKILL.md", "Review");
+        ws.Add(copy, "changed");
+        ws.Add("apm.lock.yaml", "deployments:\n" + Record(copy, "{}"));
+        foreach (var query in new string?[] { manifest, null })
+        {
+            var result = await ws.Run(query);
+            Assert.AreEqual("incomplete", result.Status);
+            Assert.IsNull(result.Context);
+            CollectionAssert.AreEquivalent(new[] { "unresolved-evidence", "registration-conflict", "misplaced-project" },
+                result.Diagnostics.Select(d => d.Code).ToArray());
+        }
+    }
+
+    [TestMethod]
+    [DataRow("name: tools", true)]
+    [DataRow("name: Orders", true)]
+    [DataRow("name: null", false)]
+    [DataRow("targets: [copilot]", false)]
+    public async Task AgentParseErrorsIdentifyTheSupportingFile(string manifest, bool hidesId)
+    {
+        const string path = "Package/.apm/agents/team/notes.md";
+        var ws = new Workspace();
+        ws.Catalog.Components["Package"] = new("apm.yml", [], []);
+        ws.Catalog.Components["Orders"] = new("Orders.csproj", [], []);
+        ws.Add(Main, "<Project />");
+        ws.Add("Package/apm.yml", manifest);
+        ws.Add("Package/SKILL.md", "Review");
+        ws.Add(path, "---\n- note\n---\nText");
+        foreach (var query in new string?[] { "Package/apm.yml", null })
+        {
+            var result = await ws.Run(query);
+            Assert.AreEqual("incomplete", result.Status);
+            var evidence = result.Diagnostics.Single(d => d.Code == "unresolved-evidence");
+            Assert.AreEqual("Package/apm.yml", evidence.Path);
+            Assert.AreEqual(path, evidence.RelatedPaths?.Single());
+        }
+        Assert.AreEqual(hidesId ? "incomplete" : "ok", (await ws.Run(Main)).Status);
+    }
+
+    [TestMethod]
+    public async Task UnconditionalSdkImportsRequireATestLocation()
+    {
+        var ws = Example("distinct", "registered", "present");
+        ws.Add(Helper, """
+            <Project>
+              <Import Project="Sdk.props" Sdk="MSTest.Sdk" Version="4.5.3" />
+              <Import Project="Sdk.targets" Sdk="MSTest.Sdk" Version="4.5.3" />
+            </Project>
+            """);
+        foreach (var query in new string?[] { Helper, null })
+        {
+            var result = await ws.Run(query);
+            Assert.AreEqual("failed", result.Status);
+            Assert.AreEqual("misplaced-project", result.Diagnostics.Single().Code);
+        }
+        Assert.AreEqual("ok", (await ws.Run(Source)).Status);
+    }
+
     // CheckProtocol.tla, using independent expectations over the raw cases.
     [TestMethod]
     public async Task CheckProtocol()
@@ -306,6 +438,40 @@ public class ProtocolTests
     }
 
     [TestMethod]
+    [DataRow("hooks/own.json", true)]
+    [DataRow("hooks/own.json", false)]
+    [DataRow("SKILL.md", true)]
+    public async Task AuthoredFilesDoNotHideDisputedBundleEvidence(string authored, bool first)
+    {
+        const string manifest = "Package/apm.yml";
+        const string copy = "Package/hooks/copy.json";
+        var ws = new Workspace();
+        ws.Catalog.Components["Package"] = new("apm.yml", [], []);
+        ws.Add(manifest, "name: tools");
+        ws.Add("apm.lock.yaml", "deployments:\n" + Record(copy, "{}"));
+        if (first)
+        {
+            ws.Add($"Package/{authored}", "{}");
+        }
+        ws.Add(copy, "changed");
+        if (!first)
+        {
+            ws.Add($"Package/{authored}", "{}");
+        }
+
+        foreach (var query in new string?[] { manifest, null })
+        {
+            var result = await ws.Run(query);
+            Assert.AreEqual("incomplete", result.Status);
+            Assert.AreEqual("unresolved-evidence", result.Diagnostics.Single().Code);
+            Assert.Contains(copy, result.Diagnostics.Single().Message);
+        }
+
+        ws.Add(copy, "{}");
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+    }
+
+    [TestMethod]
     public async Task AgentDocumentsAndNestedHookDataAreNotPrimitives()
     {
         var ws = new Workspace();
@@ -332,6 +498,23 @@ public class ProtocolTests
         ws.Links.Add(folder);
         Assert.AreEqual("incomplete", (await ws.Run("apm.yml")).Status);
         Assert.IsFalse(ws.Visits.Any(p => p.StartsWith(folder + "/", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    [DataRow("hooks")]
+    [DataRow("skills")]
+    [DataRow(".apm")]
+    [DataRow(".apm/instructions")]
+    public async Task AnOrdinaryFileCannotContainPrimitives(string name)
+    {
+        var ws = new Workspace();
+        ws.Add("apm.yml", "name: tools\ntargets: [copilot]");
+        ws.Add(name, "notes");
+        Assert.AreEqual("configuration", (await ws.Run("apm.yml")).Context?.Role);
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+
+        ws.Add("SKILL.md", "Review");
+        Assert.AreEqual("unregistered-project", (await ws.Run(null)).Diagnostics.Single().Code);
     }
 
     [TestMethod]

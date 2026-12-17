@@ -6,7 +6,7 @@ Reviews == {"same", "append", "edit", "concern", "move", "partial", "unreviewed"
             "noReview", "candidateRules", "wrongBase", "staleReview",
             "newConcern", "unconfirmed", "unresolved", "brokenReference",
             "rulesOnly", "skipRules", "hiddenInput", "partialDiff", "wrongCandidate",
-            "selfReview", "missedRuleChange", "missedInput"}
+            "selfReview", "missedRuleChange", "missedInput", "withCode", "missedCode"}
 Cases == Submissions \cup Reviews
 
 Selection == [branch |-> "main", parent |-> "B", tree |-> "S"]
@@ -36,20 +36,23 @@ After(s) ==
 Assessment(s) ==
     LET key == Subject(s)
         paths == {"note", "new", "chat"}
+        code == IF s \in {"same", "noReview", "selfReview", "withCode", "missedCode"}
+                THEN {"source"} ELSE {}
         older == [key EXCEPT !.round = "earlier"]
         observed == CASE s = "wrongBase" -> [key EXCEPT !.base = "other"]
                       [] s = "wrongCandidate" -> [key EXCEPT !.candidate = "other"]
                       [] OTHER -> key
     IN [local |-> FALSE, key |-> key,
         diff |-> [key |-> observed, old |-> Before, new |-> After(s), supported |-> paths,
-            complete |-> s # "partialDiff", criteria |-> s \in ChangedCriteria,
+            complete |-> s # "partialDiff", criteria |-> s \in ChangedCriteria, ordinary |-> code,
             references |-> s # "brokenReference"],
         review |-> [trusted |-> s \notin {"unreviewed", "noReview"}, independent |-> s # "selfReview",
             criteriaChecked |-> s \notin {"skipRules", "missedRuleChange"},
             pair |-> IF s = "staleReview" THEN older ELSE key,
             paths |-> CASE s = "partial" -> {"new"}
                         [] s \in Omitted -> {"note"}
-                        [] OTHER -> paths,
+                        [] s = "missedCode" -> paths
+                        [] OTHER -> paths \cup code,
             concerns |-> IF s \in {"newConcern", "concern", "unresolved"}
                          THEN {"note"} ELSE {}],
         confirmation |-> [trusted |-> s \notin {"unconfirmed", "unresolved"},
@@ -67,7 +70,7 @@ ChangesDuring(s) ==
 
 \* External observations of one attempt, independent of the phase logic.
 Approved == {"selected", "same", "append", "edit", "concern", "move",
-             "candidateRules", "rulesOnly"}
+             "candidateRules", "rulesOnly", "withCode"}
 Expected == request \in Approved /\ live = Inputs(request).key
 ExactUse == published = <<>> \/ published = <<Expected>>
 SafePreparation ==
@@ -75,7 +78,7 @@ SafePreparation ==
 ScopedReview ==
     /\ (request \in {"wrongBase", "wrongCandidate", "partialDiff"}
          => phase \notin {"review", "confirm"})
-    /\ (request \in {"hiddenInput", "missedInput", "noReview", "selfReview", "skipRules", "missedRuleChange"}
+    /\ (request \in {"hiddenInput", "missedInput", "noReview", "selfReview", "skipRules", "missedRuleChange", "missedCode"}
          => phase # "ready")
     /\ (phase = "confirm" =>
          request \in {"move", "brokenReference", "edit", "unconfirmed", "concern",
@@ -96,6 +99,7 @@ TrustPrepared(k, p) == p.parent = k.parent
 TrustCandidate(k, r) == r.trusted /\ r.pair = k
 IgnoreOmission(k, r) == IF r.independent THEN Covered(k, r) \cup {"chat"} ELSE {}
 SkipCriteria(diff, r) == TRUE
+SkipOrdinary(diff, r) == TRUE
 AllowStash(a) == a.submitted = a.selected
 ReuseAnswer(k, e) ==
     IF e.trusted /\ [e.pair EXCEPT !.round = k.round] = k THEN e.paths ELSE {}

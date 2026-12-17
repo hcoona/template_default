@@ -64,6 +64,99 @@ public class InventoryTests
     }
 
     [TestMethod]
+    public async Task GitSpellingDoesNotOverrideTheWorkingFile()
+    {
+        var ws = new Workspace(ignoreCase: true);
+        ws.Catalog.Components["Orders"] = new("Orders.csproj", [], []);
+        ws.Add("Orders/Orders.csproj", "<Project />");
+        ws.Listing = Workspace.Output("orders/Orders.csproj\0");
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+        Assert.AreEqual("Orders", (await ws.Run("orders/Orders.csproj")).Context?.Owner?.Id);
+
+        ws.Add("Client/package.json", """{"name":"client"}""");
+        ws.Listing = Workspace.Output("orders/Orders.csproj\0client/Package.json\0");
+        var missing = (await ws.Run(null)).Diagnostics.Single();
+        Assert.AreEqual("unregistered-project", missing.Code);
+        Assert.AreEqual("Client/package.json", missing.Path);
+        ws.Catalog.Components["Client"] = new("Package.json", [], []);
+        var rejected = await ws.Run(null);
+        Assert.IsTrue(rejected.Diagnostics.Any(d => d.Code == "prohibited-path"));
+        ws.Catalog.Components["Client"] = new("package.json", [], []);
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+    }
+
+    [TestMethod]
+    [DataRow("Package.json", false)]
+    [DataRow("package.json", true)]
+    public async Task OnlyNativeLeafNamesAreCandidates(string leaf, bool candidate)
+    {
+        var ws = new Workspace();
+        ws.Add(leaf, "");
+        ws.Links.Add(leaf);
+        var result = await ws.Run(null);
+        Assert.AreEqual(candidate ? "failed" : "ok", result.Status);
+        if (candidate)
+        {
+            Assert.AreEqual("prohibited-path", result.Diagnostics.Single().Code);
+        }
+    }
+
+    [TestMethod]
+    public async Task BuildTargetTakesPrecedenceOverSharedPythonSettings()
+    {
+        var ws = new Workspace();
+        const string path = "Tools/pyproject.toml";
+        const string settings = """
+            [project]
+            name = "Example.Tools"
+            [tool.uv]
+            package = false
+            [tool.ruff]
+            line-length = 88
+            [dependency-groups]
+            dev = ["pytest"]
+            """;
+        ws.Add(path, settings);
+        Assert.AreEqual("configuration", (await ws.Run(path)).Context?.Role);
+        ws.Add(path, settings + "\n[tool.hatch.build.targets.wheel]\npackages = ['src/sample']");
+        Assert.AreEqual("unregistered-project", (await ws.Run(null)).Diagnostics.Single().Code);
+        ws.Catalog.Components["Tools"] = new("pyproject.toml", [], []);
+        Assert.AreEqual("example-tools", (await ws.Run(path)).Context?.Owner?.Id);
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+    }
+
+    [TestMethod]
+    [DataRow(true, "start", "node ./server.js")]
+    [DataRow(false, "start", "node ./server.js")]
+    [DataRow(false, "start:prod", "node dist/server.js")]
+    [DataRow(true, "start:prod", "node .output/server/index.mjs")]
+    [DataRow(true, "start", "node ./server.js --port 3000")]
+    public async Task WorkspaceMayAlsoLaunchItsOwnApplication(bool pnpm, string script, string command)
+    {
+        var ws = new Workspace();
+        var members = pnpm ? "" : "\"workspaces\":[\"members/*\"],";
+        if (pnpm)
+        {
+            ws.Add("App/pnpm-workspace.yaml", "packages: ['members/*']");
+        }
+
+        const string path = "App/package.json";
+        ws.Add(path, $$"""
+            {
+              "name": "orders-server", "private": true, {{members}}
+              "prettier": {}, "scripts": { "{{script}}": "{{command}}" }
+            }
+            """);
+        ws.Add("App/server.js", "throw new Error('Do not run');");
+        ws.Add("App/dist/server.js", "throw new Error('Do not run');");
+        ws.Add("App/.output/server/index.mjs", "throw new Error('Do not run');");
+        Assert.AreEqual("unregistered-project", (await ws.Run(null)).Diagnostics.Single().Code);
+        ws.Catalog.Components["App"] = new("package.json", [], []);
+        Assert.AreEqual("orders-server", (await ws.Run(path)).Context?.Owner?.Id);
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+    }
+
+    [TestMethod]
     public async Task PrivateWorkspaceCanSelectMembersOutsidePackageJson()
     {
         var ws = new Workspace();

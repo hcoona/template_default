@@ -16,8 +16,8 @@ the bundle so edits to tests leave the consumer's locked snapshot intact.
 
 | Skill | Review focus | Acceptance cases |
 | --- | --- | --- |
-| [review-docs](../../review-docs/src/review-docs/SKILL.md) | Current guidance, duplicated rules, attribution and evidence | [Documentation review](../../review-docs/tests/README.md) |
-| [review-adr](../../review-adr/src/review-adr/SKILL.md) | Decision scope, alternatives, consequences and supersession | [ADR review](../../review-adr/tests/README.md) |
+| [review-docs](../../review-docs/src/review-docs/SKILL.md) | Current guidance, duplicated rules, attribution and evidence | [Documentation review](../../review-docs/docs/06-acceptance/review.md) |
+| [review-adr](../../review-adr/src/review-adr/SKILL.md) | Decision scope, alternatives, consequences and supersession | [ADR review](../../review-adr/docs/06-acceptance/review.md) |
 
 The private [protect-inputs package](../../protect-inputs/src/protect-inputs/apm.yml)
 provides one [hook declaration](../../protect-inputs/src/protect-inputs/.apm/hooks/originals.json)

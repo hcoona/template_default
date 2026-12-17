@@ -12,7 +12,8 @@ Crossed == {<<"a", "y">>, <<"b", "x">>}
 Plans == SUBSET ({"a", "b"} \X {"x", "y"})
 ChangesToTry == {"move", "rewrite", "keptSource", "outside", "alsoAppend", "occupied"}
 Effects == {"moveOnly", "temporaryEdit", "extraWrite"}
-Conditions == {"ok", "brokenLink", "otherReview", "otherDecision", "skipSource", "skipTarget"}
+Conditions == {"ok", "brokenLink", "otherReview", "otherDecision",
+               "skipSource", "skipTarget", "skipSourceDecision", "skipTargetReview"}
 
 Old == IF change = "occupied" THEN [a |-> Original, b |-> Original,
                                     x |-> <<"occupied">>, note |-> Before.note] ELSE Before
@@ -40,10 +41,14 @@ Comparison == [old |-> Old, new |-> New, complete |-> TRUE,
 Report ==
     [trusted |-> TRUE, independent |-> TRUE, concerns |-> {},
      pair |-> IF evidence = "otherReview" THEN Other ELSE Pair,
-     paths |-> IF evidence = "skipSource" THEN AllPaths \ {"b"} ELSE AllPaths]
+     paths |-> CASE evidence = "skipSource" -> AllPaths \ {"b"}
+                 [] evidence = "skipTargetReview" -> AllPaths \ {"x"}
+                 [] OTHER -> AllPaths]
 Confirmation ==
     [trusted |-> TRUE, pair |-> IF evidence = "otherDecision" THEN Other ELSE Pair,
-     paths |-> IF evidence = "skipTarget" THEN Endpoints \ {"x"} ELSE Endpoints]
+     paths |-> CASE evidence = "skipTarget" -> Endpoints \ {"x"}
+                 [] evidence = "skipSourceDecision" -> Endpoints \ {"b"}
+                 [] OTHER -> Endpoints]
 
 ExactMove ==
     CanAct(Action) <=> (moves \in {Direct, Crossed} /\ change = "move" /\
@@ -69,6 +74,10 @@ Next ==
 PermitFanIn(ms) == Cardinality(Sources(ms)) = Cardinality(ms)
 PermitFanOut(ms) == Cardinality(Targets(ms)) = Cardinality(ms)
 IgnoreBytes(old, new, m) == TRUE
+SkipSourceDecision(d, ms, concerns) ==
+    Targets(ms) \cup NeedsConfirmation(d, concerns \cap Affected(d))
+AssumeReviewedTarget(p, r) ==
+    IF r.independent THEN Covered(p, r) \cup {"x"} ELSE {}
 IgnoreMapping(p, e) ==
     IF e.trusted /\ e.pair.base = p.base /\ e.pair.candidate = p.candidate
     THEN e.paths ELSE {}

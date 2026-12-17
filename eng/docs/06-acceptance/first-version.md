@@ -73,6 +73,7 @@ query and reset the example between variations.
 | Query `OrdersExtra/note.md`, `Orders/tests-old/note.md` and `Orders/src/tests/data` | The first belongs to the group, the others to the parent. None is in a local suite. |
 | Remove the parent's suite | Parent source has no test root. The child retains its own. Looking up the removed path fails. |
 | Remove the child's primary file or create competing registrations at its root | Child source and tests have no resolved owner. The parent's own answer stays unchanged. |
+| Mistakenly list the parent's existing `tests` directory as an additional project | Verification rejects the file claim. The directory returned for the source and its README still resolve to the parent. |
 | Query `orders` with only `Orders` present | If the filesystem resolves it, report the actual spelling. Otherwise fail. With both roots registered, reject the collision on either host. |
 
 For the following cases check an ordinary parent source path as a
@@ -120,10 +121,17 @@ containing no registered claims. The local answers must agree.
 | Add `Unowned/tests/test_example.py` | Unchanged. Querying the file itself finds no registered owner. | Pass. Review any actual suite against its requirement. |
 | Add an unregistered named package at `review-adr/Client/package.json` | Unchanged. A direct lookup of the new manifest reports the gap without naming an owner. | Fail and identify the nested manifest. |
 | Give `review-docs` the Component ID `review-adr` | Fail without an owner because the ID is ambiguous. | Fail and identify both claims. |
+| Make the other primary a readable workspace manifest of uncertain role with no name, then add a possible competing name | Only the second case can hide a claim. | Both are incomplete because the role is unresolved. |
 | A read error hides the Component ID of `review-docs` | Fail without an owner because the second claim cannot be ruled out. | Fail and identify the unreadable input. |
+| Give both components the same ID and fail only the first read of the competing primary | The failed observation cannot establish uniqueness. | Report incomplete evidence on the first invocation and the conflict on a fresh invocation. Neither passes. |
 | Deny access to `review-docs/src/review-docs/` while leaving its catalog registration intact | Fail without an owner. A negative existence check cannot prove the missing ID is harmless. | Fail at the inaccessible path. Do not report the declaration as deleted. |
 | Register an additional project for `review-docs`, then deny access to its file | Unchanged. A direct lookup of the additional project fails. | Fail with the file's read error. |
 | Read the entire `review-docs` manifest and establish invalid syntax with no usable ID | Unchanged. The `review-docs` lookup fails. | Fail with the syntax error at the manifest. |
+
+As a control, directly query a registered primary containing only
+configuration. Fail its first read. The same invocation must report the
+gap, not retry the file and return a role. A fresh invocation can
+establish the configuration role.
 
 ## ENG-002
 
@@ -178,6 +186,8 @@ query `Tools` as a control. Its answer must stay unchanged.
 | Second registration | Expected observation |
 | --- | --- |
 | Register a child at `Orders/rules` and query `Orders/Rules/data` | If both spellings resolve to the same directory, reject the misspelled registration and withhold the parent. If they are separate directories, only the registered one belongs to the child. |
+| Keep the declared and on-disk `Orders` spelling but give Git an older `orders` spelling | If the two names resolve to one path, the correctly registered project is counted once. A wrong spelling in the registration itself still fails. |
+| Put an explicit test project under `Orders/Tests`, registered with the exact spelling | If the filesystem resolves `tests` to `Tests`, report the actual suite path and accept the placement. With two distinct directories only `tests` counts. |
 | Root `orders`, distinct ID `Rules` | Reject both roots even if the filesystem can store both. Neither lookup supplies an owner. |
 | Root `Rules`, Component ID `ORDERS` | Report both ID claims and withhold both owners. |
 | Root `OrdersExtra`, distinct ID `Rules` | Verification passes. Return the actual path and Component ID for each component. |
@@ -215,6 +225,7 @@ checkout unchanged, including any files a runner would create.
 | Put a copy of `test_example.py` under `Orders/tests/fixtures/tests/` | No second root. The outer suite keeps its owner. A project file alongside the copy still needs independent discovery. |
 | Put `data.json` under `Orders/Extra/tests/`. Add `test_headers.py` containing only constants, then `price.spec.ts` and a pytest search path. | All three files belong to `Orders`. The extra directory never becomes its local test root. No change to verification. |
 | Register `Orders/Extra/tests/Support.csproj` as an additional project. Switch from a helper to an explicit `MSTest.Sdk` project. | The helper passes. The explicit test project fails placement and its direct lookup fails. Sibling data keeps its owner. Move the project to `Orders/tests/Support/` and update its registration to pass. |
+| Replace the explicit SDK attribute with unconditional `Import` elements naming `MSTest.Sdk` | The same placement check applies. Repeat with only conditional imports, including a condition on the enclosing import group. They supply no positive test evidence. |
 | Set an unconditional `IsTestproject` property to `true` in the same misplaced helper | Both commands report the same placement error as for `IsTestProject`. A conditional property alone does not establish placement. |
 | Remove the `Rules` primary file while keeping its registration and tests | Report the invalid child. Its suite is still at a recognized boundary. Do not report a second orphan or fall back to the parent. |
 | Give a test module an observable import side effect | Discovery causes no side effect. Compare the [collection experiment](../../verification/native-discovery.md#test-collection) in a separate checkout. |
@@ -231,7 +242,8 @@ on the same checkout. Reset the example between variations.
 | Change which tests run in `Orders.TestUtilities` while keeping the declaration and owner | Both commands return the same results without a catalog edit. Neither command selects tests to run. |
 | Remove just the helper registration while keeping the build reference | Identify the unregistered helper. Its lookup fails and verification fails. The primary project lookup stays unchanged. |
 | Remove a test registration, retaining the suite under `tests/` | The directory alone cannot register the test project. Fail its lookup and verification for both component and group cases. |
-| Register a file under two owners | Report the competing claims. Withhold the affected owner and fail verification. |
+| Give two entries for the same component root different projects and reverse declaration order | Reject the competing owners. Do not report either file as crossing a boundary solely because the other claim appeared first. |
+| Register a file under two owners | Report the competing claims. Withhold the affected owner and fail verification. Repeat with a disputed supporting deployment. Retain the registration findings alongside the evidence gap. |
 | List the primary project again as an additional project | Catalog evaluation fails. Neither command can establish a unique owner. |
 | Assign the group suite to one participant or a nested child's helper to its parent | Report the scope mismatch even if there is only one registration. Fail that lookup and verification. |
 | Add a component with ID `Checkout` at `Checkout/Worker/`. Give it and group `Checkout` each a registered `tests/Unit.csproj`. | Both lookups succeed with the same Project Path and different owner types. Remove either registration. Only that file loses its lookup and verification fails at its path. |
@@ -297,6 +309,7 @@ runs and that the checkout remains unchanged.
 | A `pyproject.toml` containing only `[tool.ruff]` | Configuration. |
 | A named Python application run from source with `tool.uv.package = false` | Project. The installation setting alone cannot exempt the application. |
 | Copy the [shared environment](../../../pyproject.toml) into `Tools/` in an empty checkout. Add `sample.py` and a `[project.scripts]` entry for `sample:main`. | The unchanged name and development groups cannot exempt the application. Register `Tools` with `primaryProject = "pyproject.toml"`. |
+| Add `[tool.hatch.build.targets.wheel]` to the shared environment with `packages = ["src/sample"]` | The build target requires registration even with uv packaging disabled. |
 | Use a [Python distribution name](https://packaging.python.org/en/latest/specifications/name-normalization/#name-format) with a space, leading period or trailing newline | Report the malformed name before normalization. No Component ID. |
 | A Python build backend without project metadata or any evidence of a build target | Unresolved. A missing `[project]` table alone cannot establish tool-only use. |
 | Repeat `name` with a second value in `[project]` or an authored APM manifest. Also try a second `[project]` header. | Unresolved. Never select either name as a Component ID. Compare the [parser probes](../../verification/catalog-inputs.md#file-format-parsers). |
@@ -305,9 +318,15 @@ runs and that the checkout remains unchanged.
 | An authored APM bundle with `name: null`, `name: true` or `name: 23`, then each value in quotes | Only the quoted examples supply a [string name](https://microsoft.github.io/apm/reference/manifest-schema/#31-name). |
 | A nested `package.json` with only `{"type":"module"}` | Configuration. |
 | A private workspace root that only lists members, then the same root with its own exported library. Repeat with members selected only in [pnpm-workspace.yaml](../../verification/native-discovery.md#nodejs). | The first lookup reports workspace configuration without an owner. The second requires a project registration and returns its owner once registered. Member registrations stay independent. |
+| Add only Prettier settings to a private workspace. Then add `scripts.start` set to `node ./server.js`. | Only the second change introduces a project. Repeat with pnpm member selection and with `start:prod` launching `node .output/server/index.mjs`. Never execute the script. |
+| Combine a valid `start` script with a non-string `start:prod`. Reverse their order. | Reject both as invalid declarations rather than picking the first entry. |
+| Give a package a name containing a space or an incomplete scope such as `@team/` | Report the malformed name. Keep `@team/app` and a legacy name such as `Orders.Core` intact. |
 | A package with an exported entry point but no name | Project. A primary registration fails the separate identity check. |
+| Give an APM consumer `targets: false`, an empty target list or a null dependency section as its only evidence | Neither command can establish a configuration role. A valid target scalar or list restores that role. |
 | An APM dependency consumer that also defines an authored skill bundle | Project. The consumer settings do not hide the package. |
 | Give a consumer a nested `.apm/instructions/team/check.instructions.md`, an agent under `.apm/agents/team/` or a root `hooks/check.json`, one at a time | Each requires registration. Repeat with only a recorded deployment at that path. A matching copy adds no project and a digest mismatch leaves the evidence unresolved. |
+| Give an authored bundle a nested agent with a malformed header | Both commands identify the manifest and the offending agent path. Repeat with no usable name in the primary manifest: an unrelated owner can still resolve. |
+| Put a modified deployed hook beside an authored hook in a registered bundle. Vary the directory order and add an authored `SKILL.md`. | The manifest lookup and verification stay incomplete until the deployment matches. |
 | A deployed APM manifest byte-identical to the source, then an additional authored copy outside the deployment | Only the recorded deployment is a copy. Check the authored bundle independently. |
 
 As a control, put valid and malformed MSBuild documents in separate
@@ -333,7 +352,7 @@ and reset the checkout between cases.
 
 | Variation | Expected observation |
 | --- | --- |
-| Query the [recorded](../../../apm.lock.yaml) Copilot hook and its [source](../../../protect-inputs/src/protect-inputs/.apm/hooks/originals.json) | Only the installed hook is a `deployment`. The authored file belongs to `protect-inputs`. |
+| Query the [recorded](../../../apm.lock.yaml) Copilot hook and its [source](../../../protect-inputs/src/protect-inputs/.apm/hooks/originals.json) | Only the installed hook is a `deployment`. The authored file belongs to `protect-inputs`. With no instructions the hook has empty guidance. Add root and `.github/` instructions; both apply in that order. |
 | Query an ignored, locked manifest and its recorded `SKILL.md`, then edit each file and repeat | First report `deployment`. After each edit report `incomplete` for that file without a source owner. Verification still passes while the files remain ignored and untracked. |
 | Repeat with a deployment under a registered component. Add a byte-identical `SKILL.md` beside the deployed directory at an unrecorded path. | The matched file has no source owner. The unrecorded file follows its enclosing component. |
 | Put a byte-identical bundle at a second tracked path inside the deployment directory | Inspect the new manifest independently. Report the missing registration for an authored bundle even when [APM audit passes](../../verification/native-discovery.md#apm). |

@@ -9,8 +9,10 @@ from pathlib import Path
 import pytest
 
 from scripts.ci import build_info
+from verification.worktrees import copy_catalog_modules
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
+DOTNET = shutil.which("dotnet") or "dotnet"
 CATALOG = """amends "verification/catalog/Catalog.pkl"
 components {
     ["Orders"] {
@@ -53,10 +55,7 @@ def assembly(tmp_path_factory: pytest.TempPathFactory) -> Path:
 @pytest.fixture
 def checkout(git_worktree: Path) -> Path:
     root = git_worktree
-    export = Path("verification/catalog")
-    (root / export).mkdir(parents=True)
-    for name in ("Catalog.pkl", "Export.pkl"):
-        shutil.copyfile(ROOT / export / name, root / export / name)
+    copy_catalog_modules(root)
     (root / "repoCatalog.pkl").write_text(CATALOG)
     (root / ".gitignore").write_text("generated/\n")
     (root / "Orders/generated").mkdir(parents=True)
@@ -69,9 +68,7 @@ def checkout(git_worktree: Path) -> Path:
 
 
 def run_eng(assembly: Path, caller: Path, *args: str, status: str = "ok"):
-    result = subprocess.run(
-        ["dotnet", assembly, *args], cwd=caller, capture_output=True
-    )
+    result = subprocess.run([DOTNET, assembly, *args], cwd=caller, capture_output=True)
     assert result.returncode == (0 if status == "ok" else 1), (
         result.stderr or result.stdout
     ).decode("utf-8", errors="replace")
@@ -83,6 +80,10 @@ def run_eng(assembly: Path, caller: Path, *args: str, status: str = "ok"):
 
 def test_repository_catalog(assembly: Path) -> None:
     assert run_eng(assembly, ROOT, *VERIFY) == {"status": "ok", "diagnostics": []}
+    for test in Path(__file__).parent.glob("test_*.py"):
+        context = run_eng(assembly, ROOT, "context", str(test))["context"]
+        assert context["owner"]["id"] == "eng"
+        assert context["tests"] == "eng/tests"
 
 
 def test_documented_context(assembly: Path) -> None:
@@ -112,15 +113,35 @@ def check_workspace_roles(assembly: Path, root: Path) -> None:
     authored = run_eng(assembly, root, "context", hook)["context"]
     assert authored["role"] == "owned"
     assert authored["owner"]["id"] == "protect-inputs"
+
+    # Control optional guidance independently of the checkout's local
+    # instructions. Never change the contents of an installed bundle.
+    for directory in (".", ".agents", ".agents/skills", ".github", ".github/hooks"):
+        (root / directory / "AGENTS.md").unlink(missing_ok=True)
     for path, role in (
         ("apm.yml", "configuration"),
         ("pyproject.toml", "configuration"),
         (".agents/skills/review-adr/apm.yml", "deployment"),
         (".agents/skills/review-adr/SKILL.md", "deployment"),
+        (".agents/skills/review-docs/apm.yml", "deployment"),
+        (".agents/skills/review-docs/SKILL.md", "deployment"),
         (".github/hooks/protect-inputs-originals.json", "deployment"),
     ):
         context = run_eng(assembly, root, "context", path)["context"]
         assert context == {"path": path, "role": role, "guidance": []}
+
+    (root / "AGENTS.md").touch()
+    (root / ".github/AGENTS.md").touch()
+    for path, role, guides in (
+        ("apm.yml", "configuration", ["AGENTS.md"]),
+        (
+            ".github/hooks/protect-inputs-originals.json",
+            "deployment",
+            ["AGENTS.md", ".github/AGENTS.md"],
+        ),
+    ):
+        context = run_eng(assembly, root, "context", path)["context"]
+        assert context == {"path": path, "role": role, "guidance": guides}
 
 
 @pytest.mark.apm
@@ -128,22 +149,22 @@ def test_deployment_records(
     assembly: Path, apm_workspace: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = apm_workspace
-    for path in (
-        "repoCatalog.pkl",
-        "pyproject.toml",
-        "verification/catalog/Catalog.pkl",
-        "verification/catalog/Export.pkl",
-        "eng/src/eng.csproj",
-        "eng/tests/Eng.Tests/Eng.Tests.csproj",
-    ):
-        (root / path).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / path, root / path)
-
-    # After the frozen install, eng has only the lock and checkout as evidence.
+    # Preserve the normal Git and Pkl installations. Only isolate a command
+    # if it shares a directory with APM. Launch dotnet by its original path.
     search = os.environ["PATH"].split(os.pathsep)
-    monkeypatch.setenv(
-        "PATH", os.pathsep.join(p for p in search if not shutil.which("apm", path=p))
-    )
+    clean = [p for p in search if not shutil.which("apm", path=p)]
+    tools = root.parent / "cli tools"
+    for name in ("git", "pkl"):
+        executable = shutil.which(name)
+        assert executable is not None
+        if shutil.which(name, path=os.pathsep.join(clean)) != executable:
+            tools.mkdir(exist_ok=True)
+            target = tools / Path(executable).name
+            if os.name == "nt":
+                shutil.copy2(executable, target)
+            else:
+                target.symlink_to(executable)
+    monkeypatch.setenv("PATH", os.pathsep.join([str(tools), *clean]))
     assert shutil.which("apm") is None
     run_eng(assembly, root, *VERIFY)
     check_workspace_roles(assembly, root)

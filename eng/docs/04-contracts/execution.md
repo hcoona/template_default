@@ -88,6 +88,6 @@ mise exec -- dotnet tool install eng --version 0.1.0 --source ../eng-install/fee
 mise exec -- ../eng-install/tools/eng verify catalog
 ```
 
-The [delivery test](../../../verification/test_eng_delivery.py) isolates
+The [delivery test](../../tests/test_eng_delivery.py) isolates
 the installation cache as well. It compares installed libraries with the
 package and checks both versions of a validation rule.

@@ -27,6 +27,7 @@ LocalStep ==
 \* Every PR needs independent review, including one with no input changes.
 Independent(key, r) == r.trusted /\ r.independent /\ r.pair = key
 CriteriaCovered(diff, r) == diff.criteria => r.criteriaChecked
+OrdinaryCovered(diff, r) == diff.ordinary \subseteq r.paths
 
 ReviewStep ==
     LET key == Data.key
@@ -39,7 +40,7 @@ ReviewStep ==
                 IF diff.key = key /\ diff.complete THEN "review" ELSE "reject"
          [] phase = "review" ->
                 IF ~Independent(key, r) \/ ~CriteriaCovered(diff, r) \/
-                    ~(Affected(d) \subseteq Reviewed(key, r)) THEN "reject"
+                    ~OrdinaryCovered(diff, r) \/ ~(Affected(d) \subseteq Reviewed(key, r)) THEN "reject"
                 ELSE IF judgment # {} THEN "confirm"
                 ELSE IF Satisfied(key, diff, r, absent) THEN "ready" ELSE "reject"
          [] phase = "confirm" ->

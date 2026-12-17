@@ -76,15 +76,17 @@ case names and outcomes before and after, including skipped cases.
 ## GROUP-005
 
 Check [discovery and policy selection](../03-requirements/groups.md#group-005).
-Start each variation with a group that runs a Node.js workspace. Its
-client exposes a public library and an internal command. The group also
-contains an application with an internal build helper.
+Start each variation with a private Node.js workspace that explicitly
+lists its members and has no independent package entry point. The
+group's client exposes a public library and an internal command. Its
+application has a registered internal build helper in a separate
+subdirectory. Only the client and application have primary projects.
 
 ### Discovery
 
 | Variation | Expected observation |
 | --- | --- |
-| Give the workspace a package name and the helper its own build project | Register two primary projects and one helper. Only the client and application have Component IDs. The workspace only consumes them. |
+| Give the workspace a package name | Keep the two primary registrations and one helper registration. Only the client and application have Component IDs. The workspace only consumes them. |
 | Place a scoped Node.js package in a directory named `Client` | The Component ID retains its scope. It contributes no extra group. |
 | Remove the application's primary project file but leave the helper | Report the missing file. The helper cannot supply a replacement identity. |
 | Give two components the Python project names `order.parser` and `Order_Parser` | Reject the collision after normalization even across different groups. |

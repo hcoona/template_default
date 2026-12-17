@@ -102,6 +102,79 @@ public class BoundaryTests
     }
 
     [TestMethod]
+    public async Task MistakenProjectClaimCannotBreakSuiteRoundTrip()
+    {
+        var ws = new Workspace();
+        ws.Catalog.Components["Orders"] = new("Orders.csproj", ["tests"], []);
+        ws.Add("Orders/Orders.csproj", "<Project />");
+        ws.Add("Orders/tests/README.md", "");
+        var owner = (await ws.Run("Orders")).Context!;
+        Assert.AreEqual("Orders/tests", owner.Tests);
+        Assert.AreEqual(owner.Owner, (await ws.Run(owner.Tests)).Context?.Owner);
+        Assert.AreEqual(owner.Owner, (await ws.Run("Orders/tests/README.md")).Context?.Owner);
+        Assert.AreEqual("invalid-declaration", (await ws.Run(null)).Diagnostics.Single().Code);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task TestPlacementUsesTheResolvedSuite(bool ignoreCase)
+    {
+        var ws = new Workspace(ignoreCase);
+        ws.Catalog.Components["Orders"] = new("Orders.csproj", ["Tests/Unit.csproj"], []);
+        ws.Add("Orders/Orders.csproj", "<Project />");
+        ws.Add("Orders/Tests/Unit.csproj", "<Project Sdk='MSTest.Sdk'/>");
+        ws.Add("Orders/Tests/README.md", "");
+        if (!ignoreCase)
+        {
+            ws.MakeDirectory("Orders/tests");
+        }
+
+        var expected = ignoreCase ? "Orders/Tests" : "Orders/tests";
+        Assert.AreEqual(expected, (await ws.Run("Orders")).Context?.Tests);
+        foreach (var query in new string?[] { "Orders/Tests/Unit.csproj", null })
+        {
+            var result = await ws.Run(query);
+            Assert.AreEqual(ignoreCase ? "ok" : "failed", result.Status);
+            if (!ignoreCase)
+            {
+                Assert.AreEqual("misplaced-project", result.Diagnostics.Single().Code);
+            }
+            else if (query != null)
+            {
+                Assert.Contains("Orders/Tests/README.md", result.Context!.Guidance);
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CompetingOwnersAtOneRootDoNotMoveProjects(bool reverse)
+    {
+        var ws = new Workspace();
+        var groups = new Dictionary<string, Group>
+        {
+            ["A"] = new(new() { ["B/C"] = new("One.csproj", [], []) }, []),
+            ["A/B"] = new(new() { ["C"] = new("Two.csproj", [], []) }, []),
+        };
+        foreach (var (path, group) in reverse ? groups.Reverse() : groups.AsEnumerable())
+        {
+            ws.Catalog.Groups[path] = group;
+        }
+        ws.Add("A/B/C/One.csproj", "<Project />");
+        ws.Add("A/B/C/Two.csproj", "<Project />");
+        foreach (var query in new string?[] { "A/B/C/One.csproj", "A/B/C/Two.csproj", null })
+        {
+            var result = await ws.Run(query);
+            Assert.AreEqual("failed", result.Status);
+            Assert.IsNull(result.Context);
+            Assert.IsTrue(result.Diagnostics.Any(d => d.Code == "root-conflict"));
+            Assert.IsFalse(result.Diagnostics.Any(d => d.Code == "misplaced-project"));
+        }
+    }
+
+    [TestMethod]
     public async Task CaseSensitiveSiblingsStayDistinct()
     {
         var ws = new Workspace();

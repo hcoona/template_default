@@ -16,14 +16,18 @@ Complete(work, exits, records) ==
     /\ work # {}
     /\ \A i \in work \cup exits : Conclusive(ItemResults(records, i))
 
+\* Extra results in the current attempt indicate selection drift. Keep
+\* verifiable failures even when the suite also has a coverage gap.
+ExpectedItemsOnly(items, records) == \A r \in records : r.item \in items
+
 Summary(request, check, observations) ==
     LET wanted == Subject(request, check)
         work == request.work[check]
         exits == request.exits[check]
         items == work \cup exits
-        records == {r \in observations : r.item \in items /\ ForCheck(wanted, r)}
+        records == {r \in observations : ForCheck(wanted, r)}
         failed == \E r \in records : r.located /\ r.outcome = "failed"
-        complete == Complete(work, exits, records)
+        complete == ExpectedItemsOnly(items, records) /\ Complete(work, exits, records)
     IN [subject |-> wanted, located |-> \E r \in records : r.located,
         complete |-> complete,
         outcome |-> IF failed THEN "failed" ELSE IF complete THEN "passed" ELSE "inconclusive"]

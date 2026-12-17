@@ -21,7 +21,8 @@ internal sealed class Registrations
     public IReadOnlyList<Scope> Scopes { get; }
     public ILookup<RepoPath, Registration> Projects { get; }
     public ILookup<string, Scope> RootsIgnoringCase { get; }
-    private readonly ILookup<RepoPath, Scope> roots;
+    public ILookup<RepoPath, Scope> Roots { get; }
+    public IEnumerable<RepoPath> PrimaryFiles => Projects.Where(g => g.Any(p => p.Primary)).Select(g => g.Key);
 
     public Registrations(Catalog catalog)
     {
@@ -54,14 +55,25 @@ internal sealed class Registrations
         }
 
         Scopes = scopes;
-        roots = scopes.ToLookup(s => s.Root);
+        Roots = scopes.ToLookup(s => s.Root);
         RootsIgnoringCase = scopes.ToLookup(s => s.Root.Value, StringComparer.OrdinalIgnoreCase);
         Projects = projects.ToLookup(p => p.File);
     }
 
-    public Scope? Boundary(RepoPath directory) =>
-        directory.Ancestors().SelectMany(p => roots[p]).FirstOrDefault();
+    // The deepest root is a location, even when two owners claim it.
+    public RepoPath? Boundary(RepoPath directory)
+    {
+        foreach (var path in directory.Ancestors())
+        {
+            if (Roots.Contains(path))
+            {
+                return path;
+            }
+        }
+
+        return null;
+    }
 
     public IEnumerable<Scope> Parents(Scope child) =>
-        child.Root.Parent.Ancestors().SelectMany(p => roots[p]);
+        child.Root.Parent.Ancestors().SelectMany(p => Roots[p]);
 }
