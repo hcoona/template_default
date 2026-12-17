@@ -13,6 +13,12 @@ and each deliberately faulty configuration to violate the expected
 invariant, action property or temporal property. The [command protocol](../eng/verification/README.md#command-protocol)
 checks both the result and eventual completion.
 
+The pytest runner gives each JVM its own temporary directory. In
+[TLA+ Tools 1.7.4](https://github.com/tlaplus/tlaplus/blob/v1.7.4/tlatools/org.lamport.tlatools/src/util/SimpleFilenameToStream.java#L223-L224),
+standard modules such as `Sequences.tla` can be [deleted by another process](https://github.com/tlaplus/tlaplus/issues/378)
+even with a separate state directory. For parallel manual runs, set
+`-Djava.io.tmpdir` to a different existing directory for each JVM.
+
 ## CI evidence
 
 Run `mise exec -- uv run --locked pytest -m tlc -k CheckCIEvidence`.

@@ -204,6 +204,8 @@ def test_tlc(
         [
             "java",
             "-XX:+UseParallelGC",
+            # TLA+ Tools 1.7.4 shares module files outside -metadir (tlaplus/tlaplus#378).
+            f"-Djava.io.tmpdir={tmp_path}",
             "-DTLA-Library=../specs",
             "-cp",
             str(tla_jar),
