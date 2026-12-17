@@ -24,6 +24,22 @@ with its owner in [repoCatalog.pkl](repoCatalog.pkl).
 Use the [documentation guide](docs/README.md) to find the original inputs,
 current rules and decisions behind the design.
 
+## Starting a new repository
+
+Start from a known commit, not a copy of the working directory. For example,
+from this template, export committed files to a new archive outside the
+checkout:
+
+```sh
+git archive -o ../template.tar HEAD -- . ':(exclude,glob)**/docs/00-human-input/**'
+```
+
+Extract into an empty checkout. Keep the template's original inputs upstream:
+point inherited citations at the exact source commit, retaining file names,
+fragments and authorship. Set the repository name in the README and the
+consumer name in `apm.yml`. Check the applicable licenses before reuse.
+Run the checks below before adding the first project.
+
 ## Local checks
 
 From the repository root, review the configuration and run these commands
@@ -33,12 +49,15 @@ with [mise](https://mise.jdx.dev/) installed.
 mise trust mise.toml
 mise install --locked apm dotnet hk pkl python shfmt uv
 mise exec -- uv sync --locked
-mise exec -- hk install --mise
 mise exec -- hk check --all
 ```
 
-The hooks check staged files and the commit message. To check a saved
-message, run `mise exec -- hk run commit-msg <file>`. See
+In a dedicated clone, install the commit hooks with `mise exec -- hk install --mise`.
+Linked worktrees normally share a hooks directory. Inspect
+`git rev-parse --git-path hooks` and any `core.hooksPath` setting first.
+Don't replace another checkout's hooks. To run the checks without installing
+them, use `mise exec -- hk run pre-commit` on a fully staged selection and
+`mise exec -- hk run commit-msg <file>` on the proposed message. See
 [repository checks](docs/01-governance/repository-checks.md) for coverage
 and the parts that still need review.
 
