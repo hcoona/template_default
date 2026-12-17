@@ -34,8 +34,32 @@ each give four. Nineteen report cases and three outcomes for a second
 check give `(6 + 5 + 4 + 4) × 19 × 3 = 1,083` snapshots.
 
 The model takes history and suite completeness, input identity and the
-current attempt as given. It cannot establish which commits a host exposes or
-whether a test actually ran. Check these observations against the
+current attempt as given. The [protocol](#ci-protocol) checks how to
+derive suite completeness from individual observations.
+
+## CI protocol
+
+Run `mise exec -- uv run --locked pytest -m tlc -k CheckCIProtocol`.
+[CIProtocol](../specs/CIProtocol.tla) collects the observations available
+by the end of an attempt. [CheckCIProtocol](CheckCIProtocol.tla) varies a
+model suite with two cases and a separate process exit. The other checks
+each have one record covering their work and exit. The expected failures
+and gaps are specified by scenario, independently of collection and
+the [coverage comparison](../docs/04-contracts/ci.md#coverage).
+
+| Property | Observation | Deliberate errors |
+| --- | --- | --- |
+| `WaitForReports` | Assessment waits for all observations that arrive before closure. | [CIIgnorePending](CIIgnorePending.cfg) can assess before receiving them. |
+| `ExactResult` | The verdict agrees with [`Assess`](../specs/CIEvidence.tla) on the expected facts for the current request. | [CICountResults](CICountResults.cfg) lets a duplicate replace a missing case. [CIIgnoreExit](CIIgnoreExit.cfg) accepts missing completion. [CIAllowEmpty](CIAllowEmpty.cfg) accepts an exit alone. [CISameNumber](CISameNumber.cfg) combines the first attempts of two runs. |
+| `Refines` | A caller observes a change of request and one assessment at [use](../docs/02-architecture/ci.md#from-observations-to-a-verdict). Collection and preparation are internal. | [CIUseStale](CIUseStale.cfg) uses a prepared verdict after the request changes. |
+| `Completion` | Under weak fairness the caller eventually gets a verdict, including on incomplete evidence. | [CIStall](CIStall.cfg) stops after preparation. |
+
+The [ordinary configuration](CheckCIProtocol.cfg) covers 4,502 states
+across 18 scenarios. Reports can arrive in any order. The request can
+change once before use, including between preparation and use. The
+model assumes finite delivery, a known end to collection and a current
+request at use. It cannot establish those conditions for a host,
+identify missing Git history or prove a test ran. Exercise the
 [acceptance cases](../docs/06-acceptance/ci.md) when integrating CI.
 
 ## Original input protection

@@ -11,6 +11,11 @@
 - [Original input protection](input-protection.md) separates local
   submission checks from review of a candidate revision.
 
+## Proposals
+
+- [CI verification](ci.md) describes how to combine existing checks
+  and when a result still applies to the selected candidate.
+
 ## Decision rationale
 
 Use the [ADR index](adr/README.md#index) to find the status, rationale

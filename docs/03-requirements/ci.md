@@ -27,8 +27,9 @@ verification for high-risk changes. One example is [path traversal](../../eng/do
 
 Run the full automated suite on Linux for each candidate. This costs
 more than selecting tests by change and avoids relying on an unverified
-mapping from changed files to affected tests. The requirements below
-describe the proposal. CI integration remains open.
+mapping from changed files to affected tests. The proposed
+[responsibilities](../02-architecture/ci.md) and [contracts](../04-contracts/ci.md)
+support the requirements below. CI integration remains open.
 
 ## CI-001
 
@@ -49,7 +50,8 @@ and absent from the target history. A temporary merge created for testing
 supplies the candidate revision. Its generated message adds no obligation.
 Distinguish an empty range from incomplete history.
 
-Establish the full selection for each suite before using its results.
+Establish the full, nonempty selection for each required suite before
+using its results. Check both case outcomes and process completion.
 A successful subset cannot speak for the whole suite. When checking in
 parts, account for each expected case. Duplicates cannot fill omissions.
 
@@ -75,6 +77,7 @@ Retrying one [required check](#ci-001) replaces the attempt that counts
 for the entire check. Even the first attempts of two separate runs
 must be distinguishable. A late report cannot reverse that choice.
 Other checks with unchanged subjects and inputs retain their results.
+Reassess if the request changes before the verdict is used.
 
 ## CI-003
 

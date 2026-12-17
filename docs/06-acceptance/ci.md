@@ -17,6 +17,7 @@ that the reported observations are accurate.
 | Establish that no commits need message checks, then make the history unavailable | Only the known empty set can satisfy message coverage without reports. The file and test checks still apply in both cases. |
 | Omit the native suite while the packaged CLI tests pass | Report the missing suite even if all reported tests passed. |
 | Run just the ordinary CI model with passing results | The other required TLC cases remain uncovered. Verify against the candidate's full selection. |
+| Select zero tests for a required suite and supply a successful exit | Report the coverage gap. Repeat with a known empty commit range and a full suite to check the distinction. |
 | Split a suite into two parts. Run the first part twice and lose the second | Report the omitted cases even if the total count matches. With both parts present the order and repeated report have no effect. |
 | Remove an expected counterexample from the suite and change the criteria in the same PR | Run the candidate's suite. Independent review must examine the lost coverage even if CI reports success. |
 
@@ -30,6 +31,7 @@ that the reported observations are accurate.
 | Lose the identity of a tool input or the reference to a result | Report the affected gap even if the remaining metadata agrees. |
 | Start a retry of a failing suite. Deliver the earlier failure after the retry passes | The retry determines the outcome. Reverse the two outcomes and require failure. While the retry is pending neither old result suffices. |
 | Two runs each label the model suite as attempt 1. Only the old run covered the last part | The new run still lacks that part. Keep the independent file check if it was never retried and its inputs still match. |
+| Start a retry, change the candidate or add a newly identified commit after assessment and just before [use](../02-architecture/ci.md#from-observations-to-a-verdict) | Reassess against the live request. Expect a gap for the retried suite, all checks on the new revision or the additional message respectively, until matching evidence arrives. |
 
 ## CI-003
 
@@ -37,6 +39,7 @@ that the reported observations are accurate.
 | --- | --- |
 | Every required result passes, including the expected counterexamples | Automated verification passes. Review and any additional Windows checks retain their own status. |
 | A required test is skipped, cancelled or inconclusive | Report its gap in each case. A successful surrounding process cannot fill it. |
+| Deliver every passing case before the runner exits | Wait for completion. A missing exit leaves a gap when collection ends. A failed exit establishes a failure. |
 | A suite fails and another never reports | Show both the failure and the missing result. |
 | One case fails while its sibling passes, then remove the sibling's result | The complete run has a failure only. The partial run has both a failure and a gap. |
 | The same attempt reports both success and failure | Preserve the failure and flag the conflict. Delivery order cannot resolve it. |
