@@ -69,7 +69,7 @@ An existence flag loses the distinction between a missing file and
 inaccessible storage. Test the [observable command outcomes](../docs/06-acceptance/first-version.md#local-answer-and-checkout-verdict)
 on each supported host independently of its exact exception types.
 
-## Native manifest readers
+## File format parsers
 
 To exercise the [project split](../docs/05-design/first-version.md#projects-and-dependencies),
 create an isolated `net11.0` tool and a referencing MSTest executable.

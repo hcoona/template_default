@@ -77,6 +77,13 @@ Its [shared use](../../docs/01-governance/repository-checks.md#repository-script
 explains its purpose. The version query alone cannot distinguish that
 use from an application run from source.
 
+In a copy of the root configuration and lockfile, run
+[`uv workspace metadata`](https://docs.astral.sh/uv/reference/cli/#uv-workspace-metadata)
+with `--locked --offline --no-python-downloads --no-build --output-version 1`.
+The result lists `repository-automation` as a virtual workspace member.
+That observation requires a lockfile. Discovery also covers declarations
+without a lockfile.
+
 Copy the root configuration to `Tools/pyproject.toml` in an empty
 checkout. Add `sample.py` with a callable `main` and a script entry
 `sample = "sample:main"` under `[project.scripts]`. Both version queries
@@ -112,6 +119,16 @@ The [workspace test](../../verification/test_apm.py) installs the local
 packages from the [frozen lock](../../apm.lock.yaml). The two deployed
 skill manifests match the authored files byte for byte. The hook
 package deploys configuration without an additional project manifest.
+
+With APM 0.42.0 in a disposable installation, run
+`apm view --file .agents/skills/review-adr/SKILL.md`. Append a line to
+that deployed file and repeat. The text changed from a matching digest
+to a modified file. Both calls exited 0. The command rejected
+`--format json`. [`apm audit --ci --format json`](https://microsoft.github.io/apm/reference/cli/audit/)
+reported the modified path and exited 1 after checking the installation.
+For [a local query](../docs/02-architecture/ownership.md#where-the-commands-diverge)
+that can run without an installation, compare the queried bytes with
+the digest at their exact path in the lockfile.
 
 The following probes used APM 0.40.3. Repeat in a disposable copy of
 the workspace with no Git remote.

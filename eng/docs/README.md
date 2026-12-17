@@ -59,6 +59,10 @@ to keep using an installed `eng` across commits and build or install it
 only when needed. [ENG-004](03-requirements/first-version.md#eng-004)
 distinguishes changes to the tool from changes to the files it reads.
 
+Agent summary of the 2026-12-17 review. The maintainer prefers each
+ecosystem's own interfaces for interpreting manifests and lockfiles
+when available. See [reader selection](05-design/first-version.md#choosing-a-manifest-or-lockfile-reader).
+
 ## Current work
 
 The [development workflow](../../docs/01-governance/traceability.md#from-intent-to-acceptance)
@@ -75,7 +79,7 @@ The [L5 protocol](02-architecture/command-protocol.md) combines these
 contracts for one invocation. Its [interaction checks](../verification/README.md#command-protocol)
 build on the [outcome checks](../verification/README.md#command-results).
 The [L6 design](05-design/first-version.md) maps the protocol to
-C# projects, data and operations. Its [isolated reader and process probes](../verification/catalog-inputs.md#native-manifest-readers)
+C# projects, data and operations. Its [isolated reader and process probes](../verification/catalog-inputs.md#file-format-parsers)
 inform the design. The table pairs each guarantee with an example test.
 See the [test guide](../tests/README.md) for the wider suite and platform
 limits. Acceptance scenarios also include manual checks.

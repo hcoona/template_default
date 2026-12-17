@@ -23,7 +23,7 @@ The application needs two parser packages. Use [Tomlyn](https://www.nuget.org/pa
 Keep [MSTest](https://www.nuget.org/packages/MSTest) `4.*` in the test project.
 Commit each project's `packages.lock.json` and use
 [locked restore](https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files#restore-behavior-with-lock-file)
-for checks. The [probe](../../verification/catalog-inputs.md#native-manifest-readers)
+for checks. The [probe](../../verification/catalog-inputs.md#file-format-parsers)
 exercises this combination. Keep the [version policy](../../../docs/00-human-input/2026-12-14_03_dependency-version-management.md)
 when updating the locks.
 
@@ -76,6 +76,22 @@ its bytes only after validating the new route to the resolved path.
   separately as a name, a confirmed lack of an ID or an unknown claim.
   Only the last makes [`CompleteClaims`](../../specs/CatalogInputs.tla)
   false after an accepted export.
+
+### Choosing a manifest or lockfile reader
+
+Start with the fact the command needs. Prefer an ecosystem's read-only
+API or structured command output when it supplies that fact within the
+[execution contract](../04-contracts/execution.md). Keep inspection local
+to the permitted paths. Do not execute project code, restore dependencies
+or change the checkout to obtain an answer.
+
+For example, a list of installed packages cannot establish whether one
+deployed file still matches its locked digest. When an interface leaves
+a gap, document it and read only the fields needed for that observation.
+Compare the result with [native tools](../../verification/native-discovery.md)
+on controlled inputs. XML, JSON, TOML and YAML parsers establish syntax.
+The [classification rules](../04-contracts/project-inspection.md#classification-and-identity)
+determine how the repository uses the evidence.
 
 ### Reading the checkout
 
