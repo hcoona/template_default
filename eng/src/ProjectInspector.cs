@@ -187,16 +187,51 @@ internal static partial class ProjectInspector
             ? Configuration : Uncertain(path);
     }
 
-    internal static YamlMappingNode Yaml(byte[] bytes)
+    internal static YamlMappingNode Yaml(byte[] bytes) => Yaml(Decode(bytes));
+
+    private static YamlMappingNode Yaml(string text)
     {
         var stream = new YamlStream();
-        stream.Load(new StringReader(Decode(bytes)));
+        stream.Load(new StringReader(text));
         if (stream.Documents.Count != 1 || stream.Documents[0].RootNode is not YamlMappingNode root)
         {
             throw new InvalidDataException("Expected one YAML mapping.");
         }
 
         return root;
+    }
+
+    // APM accepts plain Markdown in an agent source directory. Explicit
+    // front matter can instead describe a document, even in a .agent.md file.
+    internal static bool IsAgent(byte[] bytes)
+    {
+        using var lines = new StringReader(Decode(bytes));
+        if (lines.ReadLine()?.TrimEnd() != "---")
+        {
+            return true;
+        }
+
+        var header = new StringBuilder();
+        while (lines.ReadLine() is { } line)
+        {
+            if (line.TrimEnd() == "---")
+            {
+                var text = header.ToString();
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    return true;
+                }
+
+                var fields = Yaml(text).Children;
+                return fields.Count == 0 || fields.Keys.OfType<YamlScalarNode>().Any(key =>
+                    key.Value is "allowed-tools" or "argument-hint" or "color" or "description"
+                        or "input" or "mcp_servers" or "model" or "name" or "tools");
+            }
+
+            header.AppendLine(line);
+        }
+
+        return true;
     }
 
     // YamlScalarNode.Value exposes the text even for nulls and numbers.

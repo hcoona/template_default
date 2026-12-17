@@ -305,6 +305,7 @@ runs and that the checkout remains unchanged.
 | A private workspace root that only lists members, then the same root with its own exported library | The first lookup reports workspace configuration without an owner. The second requires a project registration and returns its owner once registered. Member registrations stay independent. |
 | A package with an exported entry point but no name | Project. A primary registration fails the separate identity check. |
 | An APM dependency consumer that also defines an authored skill bundle | Project. The consumer settings do not hide the package. |
+| Give a consumer a nested `.apm/instructions/team/check.instructions.md`, an agent under `.apm/agents/team/` or a root `hooks/check.json`, one at a time | Each requires registration. Repeat with only a recorded deployment at that path. A matching copy adds no project and a digest mismatch leaves the evidence unresolved. |
 | A deployed APM manifest byte-identical to the source, then an additional authored copy outside the deployment | Only the recorded deployment is a copy. Check the authored bundle independently. |
 
 As a control, put valid and malformed MSBuild documents in separate

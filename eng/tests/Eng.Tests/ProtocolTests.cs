@@ -246,6 +246,66 @@ public class ProtocolTests
     }
 
     [TestMethod]
+    [DataRow("hooks/check.json")]
+    [DataRow(".apm/hooks/check.json")]
+    [DataRow("check.agent.md")]
+    [DataRow("check.prompt.md")]
+    [DataRow("check.instructions.md")]
+    [DataRow(".apm/agents/check.md")]
+    [DataRow(".apm/agents/team/check.agent.md")]
+    [DataRow(".apm/instructions/team/check.instructions.md")]
+    public async Task AuthoredPrimitiveRequiresRegistration(string relative)
+    {
+        const string manifest = "Package/apm.yml";
+        var ws = new Workspace();
+        ws.Add(manifest, "name: tools\ntargets: [copilot]");
+        var path = $"Package/{relative}";
+        var content = relative.EndsWith(".json", StringComparison.Ordinal) ? "{}" : "---\ndescription: Check\n---\nCheck";
+        ws.Add(path, content);
+        Assert.AreEqual("unregistered-project", (await ws.Run(null)).Diagnostics.Single().Code);
+        Assert.IsTrue((await ws.Run(manifest)).Diagnostics.Any(d => d.Code == "unregistered-project"));
+
+        ws.Catalog.Components["Package"] = new("apm.yml", [], []);
+        Assert.AreEqual("ok", (await ws.Run(null)).Status);
+        Assert.AreEqual("tools", (await ws.Run(manifest)).Context?.Owner?.Id);
+
+        ws.Catalog.Components.Clear();
+        ws.Add("apm.lock.yaml", "deployments:\n" + Record(path, content));
+        Assert.AreEqual("configuration", (await ws.Run(manifest)).Context?.Role);
+        ws.Add(path, "changed");
+        Assert.AreEqual("unresolved-evidence", (await ws.Run(null)).Diagnostics.Single().Code);
+    }
+
+    [TestMethod]
+    public async Task AgentDocumentsAndNestedHookDataAreNotPrimitives()
+    {
+        var ws = new Workspace();
+        ws.Add("apm.yml", "name: tools\ndependencies: {}");
+        ws.Add(".apm/agents/notes.md", "---\ntitle: Notes\n---\nRead me");
+        ws.Add(".apm/agents/notes.agent.md", "---\ntitle: Notes\n---\nRead me");
+        ws.Add("hooks/data/example.json", "{}");
+        ws.Add("docs/check.instructions.md", "Example");
+        Assert.AreEqual("configuration", (await ws.Run("apm.yml")).Context?.Role);
+        ws.Add(".apm/agents/plain.md", "Review all changes.");
+        Assert.AreEqual("unregistered-project", (await ws.Run(null)).Diagnostics.Single().Code);
+    }
+
+    [TestMethod]
+    public async Task NestedPrimitiveEvidenceRequiresAccessibleDirectories()
+    {
+        var ws = new Workspace();
+        ws.Add("apm.yml", "name: tools\ndependencies: {}");
+        const string folder = ".apm/instructions/team";
+        ws.Add(folder + "/check.instructions.md", "Check");
+        ws.Denied.Add(folder);
+        Assert.AreEqual("incomplete", (await ws.Run(null)).Status);
+        ws.Denied.Clear();
+        ws.Links.Add(folder);
+        Assert.AreEqual("incomplete", (await ws.Run("apm.yml")).Status);
+        Assert.IsFalse(ws.Visits.Any(p => p.StartsWith(folder + "/", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public async Task EmptyPrimitiveDirectoryIsNotAnAuthoredBundle()
     {
         var ws = new Workspace();

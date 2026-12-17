@@ -75,9 +75,8 @@ internal sealed class Deployments
     // marker in the lock says nothing about unrecorded children.
     public bool HasBundle(Paths paths, RepoPath parent)
     {
-        bool Authored(RepoPath path)
+        bool Authored(Location file, bool agent = false)
         {
-            var file = paths.Resolve(path);
             if (file.Missing || file.Directory)
             {
                 return false;
@@ -90,7 +89,7 @@ internal sealed class Deployments
 
             if (!Contains(file.Path))
             {
-                return true;
+                return !agent || ProjectInspector.IsAgent(paths.Read(file));
             }
 
             if (Match(file.Path, paths.Read(file))?.Error is { } mismatch)
@@ -101,20 +100,54 @@ internal sealed class Deployments
             return false;
         }
 
-        if (Authored(parent.Join("SKILL.md")))
+        bool HasPrimitive(RepoPath folder, string suffix, bool recursive = false, bool agent = false)
         {
-            return true;
+            var pending = new Stack<RepoPath>();
+            pending.Push(folder);
+            while (pending.TryPop(out var directory))
+            {
+                foreach (var path in paths.Children(directory))
+                {
+                    var matches = path.Name.EndsWith(suffix, StringComparison.Ordinal);
+                    if (!recursive && !matches)
+                    {
+                        continue;
+                    }
+
+                    var file = paths.Resolve(path);
+                    if (file.Error is { } error)
+                    {
+                        throw new IOException(error.Message);
+                    }
+
+                    if (recursive && file.Directory)
+                    {
+                        pending.Push(file.Path);
+                    }
+                    else if (matches && Authored(file, agent))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         var primitives = parent.Join(".apm");
-        foreach (var (folder, suffix) in new[] { ("instructions", ".instructions.md"), ("agents", ".agent.md"),
-            ("prompts", ".prompt.md"), ("hooks", ".json") })
+        // APM can compile nested instructions locally even when installing
+        // the package would not copy them into another workspace.
+        if (Authored(paths.Resolve(parent.Join("SKILL.md")))
+            || HasPrimitive(parent, ".agent.md", agent: true)
+            || HasPrimitive(parent, ".prompt.md")
+            || HasPrimitive(parent, ".instructions.md")
+            || HasPrimitive(parent.Join("hooks"), ".json")
+            || HasPrimitive(primitives.Join("hooks"), ".json")
+            || HasPrimitive(primitives.Join("prompts"), ".prompt.md")
+            || HasPrimitive(primitives.Join("instructions"), ".instructions.md", recursive: true)
+            || HasPrimitive(primitives.Join("agents"), ".md", recursive: true, agent: true))
         {
-            if (paths.Children(primitives.Join(folder))
-                .Any(p => p.Name.EndsWith(suffix, StringComparison.Ordinal) && Authored(p)))
-            {
-                return true;
-            }
+            return true;
         }
 
         foreach (var skill in paths.Children(primitives.Join("skills")).Concat(paths.Children(parent.Join("skills"))))
@@ -125,7 +158,7 @@ internal sealed class Deployments
                 throw new IOException(error.Message);
             }
 
-            if (location.Directory && Authored(skill.Join("SKILL.md")))
+            if (location.Directory && Authored(paths.Resolve(skill.Join("SKILL.md"))))
             {
                 return true;
             }

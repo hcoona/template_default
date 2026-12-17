@@ -87,7 +87,7 @@ internal sealed class Checkout(string root, string caller, RunProcess run, IFile
                 {
                     bundle = Lock.HasBundle(paths, path.Parent);
                 }
-                catch (Exception ex) when (Paths.IsAccessError(ex) || ex is InvalidDataException)
+                catch (Exception ex) when (Paths.IsAccessError(ex) || ex is InvalidDataException or YamlDotNet.Core.YamlException)
                 {
                     return Inspection.Failed(new("unresolved-evidence", $"Cannot establish the APM bundle. {ex.Message}", path.Value));
                 }

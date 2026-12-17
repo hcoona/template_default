@@ -34,9 +34,15 @@ a possible ID cannot be ruled out, record uncertainty. Never borrow a
 name from the directory, an additional project or a parent component.
 
 For APM bundles, check the sibling `SKILL.md`, [skill collections](https://microsoft.github.io/apm/reference/package-types/)
-and [typed primitives](https://microsoft.github.io/apm/producer/write-primitives/)
-under `.apm/` for skills, instructions, agents, prompts and hooks.
-An empty directory alone supplies no evidence of an authored bundle.
+and authored [primitives](https://microsoft.github.io/apm/producer/write-primitives/).
+Check the package root for `*.agent.md`, `*.instructions.md` and `*.prompt.md`,
+and both [hook directories](https://github.com/microsoft/apm/blob/v0.42.0/src/apm_cli/integration/hook_integrator.py)
+for direct JSON files. Under `.apm/`, check direct prompts and descend
+through `instructions/` and `agents/` only. Local compilation can use
+nested instructions even when installation deploys no copy.
+Apply APM's [agent declaration rules](https://github.com/microsoft/apm/blob/v0.42.0/src/apm_cli/install/primitive_classification.py)
+to Markdown in the agent tree and root agent files. Empty directories,
+document-only front matter and verified deployments supply no bundle evidence.
 
 ## Registration and diagnostics
 
