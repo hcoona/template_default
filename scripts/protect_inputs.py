@@ -166,12 +166,15 @@ def command_words(args: list[dict[str, Any]]) -> list[str | None]:
     if words and Path(words[0] or "").name == "sed":
         # In sed -i"$suffix" only the backup suffix is dynamic.
         for index, arg in enumerate(args[1:], 1):
-            if words[index] is None:
-                match arg["Parts"][0]:
-                    case {"Type": "Lit", "Value": prefix} if prefix.startswith(
-                        ("-i", "--in-place=")
-                    ):
-                        words[index] = "-i"
+            if words[index] is not None:
+                continue
+            first = arg["Parts"][0]
+            if first["Type"] == "DblQuoted" and first.get("Parts"):
+                first = first["Parts"][0]
+            if first["Type"] == "Lit" and first.get("Value", "").startswith(
+                ("-i", "--in-place=")
+            ):
+                words[index] = "-i"
     return words
 
 

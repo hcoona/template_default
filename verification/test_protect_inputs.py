@@ -122,6 +122,8 @@ def test_aliases(tmp_path: Path) -> None:
         f"sed -i '' 's/old/new/' {NOTE}",
         f'sed -i"$ext" -e s/a/b/g {NOTE}',
         f'sed --in-place="$ext" s/a/b/g {NOTE}',
+        f'sed "-i$ext" -e s/a/b/g {NOTE}',
+        f'sed "--in-place=$ext" s/a/b/g {NOTE}',
         "cd docs/00-human-input || exit 1; echo x > note.md",
         f"tee<README.md {NOTE}",
         f"tee<<<hello {NOTE}",
