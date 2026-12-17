@@ -7,12 +7,12 @@ at `Orders/Rules/` and a `tests/` directory at each of the three scopes.
 Check both the files entering the product and the cases selected for
 each test run.
 
-Run the [SDK, archive and collection checks](test_component_layout.py) and
+Run the [SDK, archive and collection checks](../tests/test_component_layout.py) and
 the [APM installation test](../review-adr/tests/test_install.py) from the
 repository root after [setup](../README.md#local-checks).
 
 ```sh
-mise exec -- uv run --locked pytest verification/test_component_layout.py review-adr/tests/test_install.py
+mise exec -- uv run --locked pytest tests/test_component_layout.py review-adr/tests/test_install.py
 ```
 
 The commands below describe additional experiments in disposable
@@ -39,7 +39,7 @@ explain which files enter the compile list.
 
 ### Shared properties and package versions
 
-The [MSBuild test](test_component_layout.py) copies [one template](fixtures/Project.csproj.in)
+The [MSBuild test](../tests/test_component_layout.py) copies [one template](../tests/fixtures/Project.csproj.in)
 to six `.csproj` paths in a temporary directory. It evaluates each project
 without restoring packages. All inherit nullable checking and central package
 management. The library updates one package version and enables XML
@@ -68,7 +68,7 @@ compiled as a dependency.
 
 Use a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/)
 with members `Orders` and `Orders/Rules`. Give each a `pyproject.toml`
-and a module under `src/`. The [archive test](test_component_layout.py)
+and a module under `src/`. The [archive test](../tests/test_component_layout.py)
 uses the [uv build backend](https://docs.astral.sh/uv/concepts/build-backend/)
 to build the parent offline. The wheel and source distribution include
 the parent module and omit its tests, private notes and the child.
@@ -91,13 +91,13 @@ In a clean environment, selecting only
 `--package orders` omitted the workspace's pytest dependency. Passing
 `Orders` to pytest collected both parent and child cases.
 
-The [nested suite check](test_component_layout.py) moves the independent
+The [nested suite check](../tests/test_component_layout.py) moves the independent
 `Rules` component from `Orders/Rules/` to `Orders/tests/Rules/`. The same
 explicit selection of `Orders/tests/` now collects both cases, even with
 distinct package manifests. Keep independent components outside the
 [owner's local test tree](../docs/03-requirements/groups.md#group-004).
 
-The [collection test](test_component_layout.py) removes the parent's
+The [collection test](../tests/test_component_layout.py) removes the parent's
 `tests/`. With only `testpaths` configured, pytest warned and searched
 recursively, collecting the child's case. An explicit missing path
 failed without collecting that case. When there is no local suite,

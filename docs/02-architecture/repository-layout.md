@@ -8,6 +8,12 @@ locate files. The primary project supplies the [Component ID](../01-governance/c
 
 ```text
 repoCatalog.pkl
+scripts/
+tests/
+    fixtures/
+    test_scripts.py
+verification/
+    catalog/
 review-adr/
     src/review-adr/
         apm.yml
@@ -20,6 +26,10 @@ eng/
     tests/Eng.Tests/Eng.Tests.csproj
     verification/
 ```
+
+At the repository root, [tests/](../../tests/README.md) holds the repository
+suite, its fixtures and shared pytest plugins. [Verification inputs](../../verification/README.md)
+stay in `verification/` beside `specs/`, as they do in `eng/`.
 
 The [skill bundle](apm-packages.md#source-and-consumer) and the tests
 of `review-adr` share an owner. Only the bundle goes to consumers.
@@ -61,7 +71,7 @@ A test file such as `review-adr/tests/test_install.py`
 has no project declaration of its own. It belongs to the local
 suite without a separate registration. The [discovery rule](../03-requirements/groups.md#discovery)
 also distinguishes projects from configuration and fixtures.
-For a sample manifest, keep a [template](../../verification/fixtures/Project.csproj.in)
+For a sample manifest, keep a [template](../../tests/fixtures/Project.csproj.in)
 in the suite and give it the native filename in a temporary directory.
 The [discovery check](../../eng/docs/03-requirements/first-version.md#copies-and-fixtures)
 checks native filenames even under `tests/fixtures/`.

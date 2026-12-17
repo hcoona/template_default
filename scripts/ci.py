@@ -121,7 +121,7 @@ def messages(root: Path, path: Path, commits: list[str], verdict: Verdict) -> No
 
 def pytest_suites(root: Path, work: Path, verdict: Verdict) -> None:
     # Collect once without a marker filter. Neither worker defines its own scope.
-    command = [sys.executable, "-m", "pytest", "-p", "verification.ci_pytest", "-q"]
+    command = [sys.executable, "-m", "pytest", "-p", "tests.ci_pytest", "-q"]
     env = {**os.environ, "PYTEST_ADDOPTS": "", "CI_ENG_LOG": str(work / "eng.log")}
     selection = work / "selection.json"
     collection = subprocess.run(

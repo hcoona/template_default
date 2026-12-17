@@ -102,23 +102,26 @@ def test_forbidden_script(name: str, content: str, tmp_path: Path) -> None:
 def test_shared_pytest_rules_follow_testpaths(tmp_path: Path, pattern: str) -> None:
     subprocess.run(["git", "init", "-q", tmp_path], check=True)
     (tmp_path / "pyproject.toml").write_text(
-        f'[tool.pytest]\ntestpaths = ["verification", "{pattern}"]\n'
+        f'[tool.pytest]\ntestpaths = ["tests", "{pattern}"]\n'
     )
-    tests = tmp_path / "eng/tests"
-    tests.mkdir(parents=True)
-    (tests / "Unit.cs").touch()
-    (tests / "test_cli.py").write_text("def test_app(): pass\n")
-    policy.check(tmp_path)
-    (tests / "runner.py").write_text("print('wrong entry')\n")
-    with pytest.raises(ValueError, match="runner.py"):
+    for directory in ("tests", "eng/tests"):
+        tests = tmp_path / directory
+        tests.mkdir(parents=True)
+        (tests / "Unit.cs").touch()
+        (tests / "test_cli.py").write_text("def test_app(): pass\n")
         policy.check(tmp_path)
+        runner = tests / "runner.py"
+        runner.write_text("print('wrong entry')\n")
+        with pytest.raises(ValueError, match="runner.py"):
+            policy.check(tmp_path)
+        runner.unlink()
 
 
 def test_script_scope(tmp_path: Path) -> None:
     subprocess.run(["git", "init", "-q", tmp_path], check=True)
     for name in (
         "scripts/adr_index.py",
-        "verification/test_checks.py",
+        "verification/helper.py",
         "verification/catalog/Catalog.pkl",
         "verification/catalog/Export.pkl",
         "repoCatalog.pkl",

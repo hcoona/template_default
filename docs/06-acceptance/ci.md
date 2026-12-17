@@ -42,7 +42,7 @@ that the reported observations are accurate.
 | A required test is skipped, cancelled or inconclusive | Report its gap in each case. A successful surrounding process cannot fill it. |
 | Misspell one configured test root while another supplies passing repository and model tests | Report the missing root. Neither suite can compensate. |
 | Filter out every test during discovery | Record the failed selection and preserve the known omitted IDs. |
-| Skip a module during pytest collection or filter out a case during full discovery | Identify the [missing module or case](../../verification/test_ci.py) even when both remaining suites pass. Splitting the discovered cases by marker for execution leaves no gap. |
+| Skip a module during pytest collection or filter out a case during full discovery | Identify the [missing module or case](../../tests/test_ci.py) even when both remaining suites pass. Splitting the discovered cases by marker for execution leaves no gap. |
 | Report all expected cases and exits plus one additional case for the same attempt | Flag a selection gap. If the extra case failed, retain the failure too. A duplicate pass for a selected case adds no gap. |
 | Split a suite across two processes and report every passing case and only the first exit | Report the missing second exit. Supply it with a failure and expect a failure without a gap. Repeat with two successful exits. |
 | Deliver every passing case before the runner exits | Wait for completion. A missing exit leaves a gap when collection ends. A failed exit establishes a failure. |

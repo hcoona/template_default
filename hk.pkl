@@ -3,7 +3,7 @@ amends "hk:/Config.pkl"
 import "hk:/Builtins.pkl"
 
 local script = List("uv", "run", "--locked", "--no-dev", "-m", "scripts")
-local pythonFiles = List("scripts/**/*.py", "verification/**/*.py",
+local pythonFiles = List("scripts/**/*.py", "tests/**/*.py",
     "eng/tests/**/*.py", "review-adr/tests/**/*.py", "pyproject.toml", "uv.lock")
 
 local fileChecks = new Mapping<String, Step> {

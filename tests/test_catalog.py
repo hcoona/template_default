@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from verification.worktrees import copy_catalog_modules
+from tests.worktrees import copy_catalog_modules
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "verification/catalog"

@@ -7,12 +7,12 @@ same type declarations.
 
 ## Typed export
 
-Run the [hook](../../hk.pkl) on the checkout and the [regression cases](../test_catalog.py)
+Run the [hook](../../hk.pkl) on the checkout and the [regression cases](../../tests/test_catalog.py)
 in temporary checkouts from the repository root.
 
 ```sh
 mise exec -- hk check --all --step catalog-schema
-mise exec -- uv run --locked pytest verification/test_catalog.py
+mise exec -- uv run --locked pytest tests/test_catalog.py
 ```
 
 [Export.pkl](Export.pkl) imports the whole catalog with the
@@ -47,7 +47,7 @@ mise exec -- pkl eval -f json verification/catalog/example.pkl
 
 Expect one standalone component and four members of `Checkout`. The five
 primary projects designate the files to inspect for Component IDs.
-The [schema tests](../test_catalog.py) check the four additional projects
+The [schema tests](../../tests/test_catalog.py) check the four additional projects
 owned by `Orders` and the group project owned by `Checkout` in the
 [registration example](../../docs/06-acceptance/groups.md#project-registrations).
 Only the client has both a public library and an internal application.
@@ -74,7 +74,7 @@ The relative path constraint alone cannot establish filesystem containment.
 
 ## Evaluation and inspection
 
-The [Pkl tests](../test_catalog.py) exercise the
+The [Pkl tests](../../tests/test_catalog.py) exercise the
 [catalog contract](../../eng/docs/04-contracts/catalog-evaluation.md)
 with temporary modules that amend the schema.
 

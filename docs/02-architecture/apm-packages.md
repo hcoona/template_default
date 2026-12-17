@@ -68,7 +68,7 @@ refresh the local snapshot, review the lockfile diff and run
 `mise exec -- apm audit --ci`. Commit the source and lockfile together.
 When changing a package or upgrading APM, run
 `mise exec -- uv run --locked pytest -m apm`. This checks the
-[workspace deployments](../../verification/test_apm.py) against their
+[workspace deployments](../../tests/test_apm.py) against their
 sources and exercises a [second consumer](../../review-adr/tests/test_install.py).
 
 ## Second workspace

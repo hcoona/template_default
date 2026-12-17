@@ -1,5 +1,9 @@
 # Repository verification
 
+This directory maps requirements to model configurations, counterexamples
+and reproducible checks. See [repository tests](../tests/README.md) for
+the pytest suites and shared fixtures.
+
 ## Run from the repository root
 
 ```sh
@@ -7,7 +11,7 @@ mise install --locked python uv java github:tlaplus/tlaplus
 mise exec -- uv run --locked pytest -m tlc
 ```
 
-The [TLC tests](test_ownership.py) record the expected state count or
+The [TLC tests](../tests/test_ownership.py) record the expected state count or
 violation for each configuration. Ordinary runs must exhaust the state
 space. Faulty variants must violate the specified invariant, action
 property or temporal property. The [command protocol](../eng/verification/README.md#command-protocol)
@@ -117,8 +121,8 @@ a citation that changed speakers during a move.
 
 ### Agent hooks
 
-Run `mise exec -- uv run --locked pytest verification/test_protect_inputs.py verification/test_apm.py`.
-The [event tests](test_protect_inputs.py) exercise [`check`](../scripts/protect_inputs.py)
+Run `mise exec -- uv run --locked pytest tests/test_protect_inputs.py tests/test_apm.py`.
+The [event tests](../tests/test_protect_inputs.py) exercise [`check`](../scripts/protect_inputs.py)
 with synthetic paths and tool arguments. They check host-specific
 decisions, path aliases, mixed patches, directory removals and moves.
 For `ExactMove`, `test_preserve_selection_and_reject_overwrite` checks
@@ -126,7 +130,7 @@ that `unsafe_rename` rejects an occupied destination and the staged
 and unstaged contents survive. A permitted operation still needs a
 [comparison of the stored files](../docs/04-contracts/original-inputs.md#move-mapping).
 
-The [installation test](test_apm.py) checks the deployed
+The [installation test](../tests/test_apm.py) checks the deployed
 tool filters and commands from the [hook declaration](../protect-inputs/src/protect-inputs/.apm/hooks/originals.json)
 after a frozen install.
 

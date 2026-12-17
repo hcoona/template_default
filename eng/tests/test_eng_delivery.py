@@ -10,10 +10,10 @@ from zipfile import ZipFile
 
 import pytest
 
-from verification.worktrees import copy_catalog_modules, copy_working_files
+from tests.worktrees import copy_catalog_modules, copy_working_files
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURES = ROOT / "verification/fixtures"
+FIXTURES = ROOT / "tests/fixtures"
 PROJECT = Path("eng/src/Probe.csproj")
 PROGRAM = PROJECT.with_name("Program.cs")
 APP = "eng.exe" if os.name == "nt" else "eng"

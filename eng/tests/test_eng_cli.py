@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from scripts.ci import build_info
-from verification.worktrees import copy_catalog_modules
+from tests.worktrees import copy_catalog_modules
 
 ROOT = Path(__file__).resolve().parents[2]
 DOTNET = shutil.which("dotnet") or "dotnet"

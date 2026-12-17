@@ -2,7 +2,7 @@
 
 [CatalogOwnership](../specs/CatalogOwnership.tla) describes discovery,
 verification and lookups on one stable checkout. [ContextPaths](../specs/ContextPaths.tla)
-applies ownership to path queries. See the [pytest parameters](../../verification/test_ownership.py)
+applies ownership to path queries. See the [pytest parameters](../../tests/test_ownership.py)
 for each configuration's expected state count or violation.
 
 ## Path queries
@@ -335,7 +335,7 @@ Run `mise exec -- uv run --locked pytest eng/tests/test_eng_delivery.py`.
 The [tests](../tests/test_eng_delivery.py) use a local package
 source and temporary Git worktrees. The first installation of `eng`
 comes from the checkout itself. The edited producer uses a
-[working copy](../../verification/worktrees.py) that includes nested
+[working copy](../../tests/worktrees.py) that includes nested
 sources, shared build configuration and non-ignored additions. The copy
 omits original inputs, ignored build outputs and Git metadata; it does
 not establish a match for builds that depend on those inputs.

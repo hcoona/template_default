@@ -122,7 +122,7 @@ same private flag despite different uses.
 
 ## APM
 
-The [workspace test](../../verification/test_apm.py) installs the local
+The [workspace test](../../tests/test_apm.py) installs the local
 packages from the [frozen lock](../../apm.lock.yaml). The two deployed
 skill manifests match the authored files byte for byte. The hook
 package deploys configuration without an additional project manifest.

@@ -125,8 +125,8 @@ commands and the purpose of new modules manually.
 
 Changes to the Python checks or their dependency files also run Ruff
 lint and format checks and Pyrefly. See [pyproject.toml](../../pyproject.toml)
-for the paths covered. Run the [command tests](../../verification/test_scripts.py)
-with `mise exec -- uv run --locked pytest verification/test_scripts.py`.
+for the paths covered. Run the [command tests](../../tests/test_scripts.py)
+with `mise exec -- uv run --locked pytest tests/test_scripts.py`.
 
 The [index check](../../scripts/adr_index.py) compares the
 [repository ADR index](../02-architecture/adr/README.md#index) with the

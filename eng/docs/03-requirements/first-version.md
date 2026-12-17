@@ -266,7 +266,7 @@ An ignored deployment need not exist for catalog verification. Apply
 the same matching rule when querying an installed file directly. See the
 [deployment cases](../06-acceptance/first-version.md#deployment-records).
 
-Keep test inputs such as [`Project.csproj.in`](../../../verification/fixtures/Project.csproj.in)
+Keep test inputs such as [`Project.csproj.in`](../../../tests/fixtures/Project.csproj.in)
 outside the four native filename patterns. A suite can create the
 native file in a temporary directory. Reviewers check how the suite
 uses its data. A file named `Orders.csproj` in `tests/fixtures/` still

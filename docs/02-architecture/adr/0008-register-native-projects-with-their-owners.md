@@ -78,7 +78,7 @@ and review of ambiguous cases.
 
 ## Confirmation
 
-Run the [schema tests](../../../verification/test_catalog.py) and
+Run the [schema tests](../../../tests/test_catalog.py) and
 [ownership checks](../../../eng/verification/README.md#declaration-discovery).
 Try the [CLI cases](../../../eng/docs/06-acceptance/first-version.md#project-ownership)
 with the helper registration removed and with a group test claimed by

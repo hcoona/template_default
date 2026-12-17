@@ -33,7 +33,7 @@ establish a failure and leave the tests it prevented uncovered.
 | --- | --- |
 | Files | The candidate checkout, [shared checks](../01-governance/repository-checks.md#before-a-commit) applicable to its files and the result of `hk check --all`. |
 | Message | The source commit ID, its complete message and the candidate's [`commit-msg` result](../01-governance/repository-checks.md#commit-messages). A hook exemption requires the hook to have evaluated that message. |
-| Repository tests and models | The full pytest selection for each suite and its completed cases. Include parameter identities, especially the [TLC configurations](../../verification/test_ownership.py). |
+| Repository tests and models | The full pytest selection for each suite and its completed cases. Include parameter identities, especially the [TLC configurations](../../tests/test_ownership.py). |
 | Native tests | The [locked build and test run](../../eng/tests/README.md), including project, selected cases, outcomes and process exit. |
 
 A whole-suite runner can establish coverage directly when its evidence
