@@ -3,6 +3,7 @@ SKILL.md text eol=lf
 *.cfg text eol=lf
 *.cs text eol=auto
 *.csproj text eol=auto
+*.in text eol=auto
 *.json text eol=auto
 *.pkl text eol=lf
 *.py text eol=lf
