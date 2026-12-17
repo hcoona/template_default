@@ -29,7 +29,8 @@ Run the full automated suite on Linux for each candidate. This costs
 more than selecting tests by change and avoids relying on an unverified
 mapping from changed files to affected tests. The proposed
 [responsibilities](../02-architecture/ci.md) and [contracts](../04-contracts/ci.md)
-support the requirements below. CI integration remains open.
+support the requirements below. The [GitHub implementation](../05-design/ci.md)
+has separate [host acceptance cases](../06-acceptance/ci.md#github-integration).
 
 ## CI-001
 

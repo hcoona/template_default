@@ -1,8 +1,9 @@
 # Checking a pull request on GitHub
 
-This proposed implementation of the [CI protocol](../02-architecture/ci.md)
-uses one Linux job for this repository. The job runs all checks in one
-attempt. Retrying a single failed message costs another full run, but
+The [workflow](../../.github/workflows/ci.yml) implements the proposed
+[CI protocol](../02-architecture/ci.md) with one Linux job for this
+repository. The job runs all checks in one attempt. Retrying a single
+failed message costs another full run, but
 there is no need to select among reports from several jobs or attempts.
 The [per-check contract](../04-contracts/ci.md#request) still permits
 independent retries if the checks are split later.
@@ -18,7 +19,7 @@ build cache. Pin actions by [full commit ID](https://docs.github.com/en/actions/
 Use [checkout](https://github.com/actions/checkout) with full history
 and without persisted credentials. Keep the event's merge commit as
 the candidate. Use [mise](https://github.com/jdx/mise-action) to install
-the locked tools and run the [repository command](../01-governance/repository-checks.md#repository-scripts).
+the locked tools and run the [CI command](../../scripts/ci.py).
 Keep control flow in Python. Pass the following values as data.
 
 | Value | Source | Use |
@@ -39,7 +40,7 @@ in the same attempt.
 | --- | --- |
 | Files | Run the candidate's `hk check --all` once. |
 | Messages | Enumerate `git rev-list head ^base` over complete history. For each ID, read the bytes after the first blank line of the commit object and run the candidate's `hk run commit-msg` on a temporary file. Keep going after a bad message. |
-| Repository and models | Collect pytest node IDs before execution. Partition by the `tlc` marker and run both selections. Use [pytest reports](https://docs.pytest.org/en/stable/reference/reference.html#pytest.hookspec.pytest_runtest_logreport) to preserve parameter IDs, skipped cases and failures during setup or teardown. |
+| Repository and models | Collect pytest node IDs before execution. Partition by the `tlc` marker and run both selections. The [pytest plugin](../../verification/ci_pytest.py) records [reports](https://docs.pytest.org/en/stable/reference/reference.html#pytest.hookspec.pytest_runtest_logreport) for setup, call and teardown separately, preserving parameter IDs and skipped cases. |
 | Native | Use the [locked test build](../../eng/tests/README.md). Match the IDs from `--list-tests json` against `testId` in the [TRX report](https://learn.microsoft.com/en-us/dotnet/core/testing/microsoft-testing-platform-extensions-test-reports#visual-studio-test-reports-trx). Check this mapping again when changing MSTest. |
 
 Finish independent checks even after a failure. For example, shallow
@@ -49,6 +50,14 @@ Compare each required case and the process exit separately. Report the
 [failures and gaps](../03-requirements/ci.md#ci-003) in the log and exit
 successfully only for a complete pass. A job interrupted before assessment
 supplies no passing verdict.
+
+Exercise the [local cases](../../verification/test_ci.py) with
+`mise exec -- uv run --locked pytest verification/test_ci.py`.
+To replay a merge in a fresh checkout, install all tools with
+`mise install --locked` and run
+`mise exec -- uv run --locked -m scripts ci --base BASE --head HEAD --candidate MERGE --attempt LOCAL`.
+Substitute full object IDs and a distinct local run label. Keep the log.
+This exercises the command independently of [host acceptance](../06-acceptance/ci.md#github-integration).
 
 ## Using a run
 

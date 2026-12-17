@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from scripts.ci import record_build
+
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = """amends "verification/catalog/Catalog.pkl"
 components {
@@ -41,7 +43,9 @@ def assembly(tmp_path_factory: pytest.TempPathFactory) -> Path:
         cwd=ROOT,
         check=True,
     )
-    return output / "eng.dll"
+    entry = output / "eng.dll"
+    record_build(entry)
+    return entry
 
 
 @pytest.fixture

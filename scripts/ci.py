@@ -1,0 +1,234 @@
+"""Verify one PR merge on a fresh runner. Never read another attempt's reports."""
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from collections import defaultdict
+from collections.abc import Generator, Iterable
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
+
+
+@dataclass
+class Verdict:
+    failures: set[str] = field(default_factory=set)
+    gaps: set[str] = field(default_factory=set)
+
+    @contextmanager
+    def checking(self, name: str) -> Generator[None]:
+        """Unavailable evidence for one check must not hide another check."""
+        print(f"Checking {name}", flush=True)
+        try:
+            yield
+        except (
+            OSError,
+            ValueError,
+            subprocess.CalledProcessError,
+            ElementTree.ParseError,
+        ) as error:
+            print(f"{name}: {error}", flush=True)
+            self.gaps.add(name)
+            if isinstance(error, subprocess.CalledProcessError):
+                self.failures.add(name)
+
+    def exit(self, name: str, code: int) -> None:
+        print(f"{name} exited {code}", flush=True)
+        if code:
+            self.failures.add(name)
+        if code < 0:
+            self.gaps.add(name)
+
+    def coverage(
+        self, name: str, expected: list[str], observations: Iterable[tuple[str, str]]
+    ) -> None:
+        """CIProtocol.Summary for reports generated inside this attempt."""
+        wanted = set(expected)
+        if not wanted or len(wanted) != len(expected) or "" in wanted:
+            self.gaps.add(f"{name} selection")
+        outcomes: dict[str, set[str]] = defaultdict(set)
+        for item, status in observations:
+            outcomes[item].add(status)
+            if status == "failed":
+                self.failures.add(f"{name} {item}")
+        for item in wanted | outcomes.keys():
+            if item not in wanted or outcomes[item] not in ({"passed"}, {"failed"}):
+                self.gaps.add(f"{name} {item}")
+        print(
+            f"{name}: {len(wanted)} expected items, {len(outcomes)} reported",
+            flush=True,
+        )
+
+    def finish(self) -> int:
+        for label, items in (("Failures", self.failures), ("Gaps", self.gaps)):
+            print(f"{label}: {json.dumps(sorted(items))}")
+        return int(bool(self.failures or self.gaps))
+
+
+def git(root: Path, *args: str) -> bytes:
+    return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=root)
+
+
+def check_checkout(root: Path, candidate: str) -> None:
+    if git(root, "rev-parse", "HEAD").decode().strip() != candidate:
+        raise ValueError("HEAD does not match the requested merge commit.")
+    if git(root, "status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("The checkout has local changes.")
+
+
+def incoming(root: Path, base: str, head: str) -> list[str]:
+    header = git(root, "cat-file", "commit", "HEAD").split(b"\n\n", 1)[0]
+    parents = [
+        line[7:].decode("ascii")
+        for line in header.split(b"\n")
+        if line.startswith(b"parent ")
+    ]
+    if parents != [base, head]:
+        raise ValueError("The merge parents do not match the requested base and head.")
+    if git(root, "rev-parse", "--is-shallow-repository").strip() != b"false":
+        raise ValueError("Full history is required for message coverage.")
+    return git(root, "rev-list", head, f"^{base}", "--").decode("ascii").splitlines()
+
+
+def messages(root: Path, path: Path, commits: list[str], verdict: Verdict) -> None:
+    print(f"Incoming commits: {len(commits)}")
+    for commit in commits:
+        label = f"message {commit}"
+        with verdict.checking(label):
+            raw = git(root, "cat-file", "commit", commit)
+            path.write_bytes(raw.partition(b"\n\n")[2])
+            hook = subprocess.run(["hk", "run", "commit-msg", path], cwd=root)
+            verdict.exit(label, hook.returncode)
+
+
+def pytest_suites(root: Path, work: Path, verdict: Verdict) -> None:
+    # Collect once without a marker filter. Neither worker defines its own scope.
+    command = [sys.executable, "-m", "pytest", "-p", "verification.ci_pytest", "-q"]
+    env = {**os.environ, "PYTEST_ADDOPTS": ""}
+    selection = work / "selection.json"
+    subprocess.run(
+        [*command, "--collect-only"],
+        cwd=root,
+        check=True,
+        env={**env, "CI_PYTEST_REPORT": str(selection)},
+    )
+    cases = json.loads(selection.read_bytes())
+    for name, marker in (("repository", "not tlc"), ("models", "tlc")):
+        with verdict.checking(name):
+            expected = [node for node, suite in cases if suite == name]
+            print(f"{name}: {len(expected)} tests selected", flush=True)
+            report = work / f"{name}.jsonl"
+            tests = subprocess.run(
+                [*command, "-m", marker, "-rP"],
+                cwd=root,
+                env={**env, "CI_PYTEST_REPORT": str(report)},
+            )
+            verdict.exit(name, tests.returncode)
+            with report.open(encoding="utf-8") as stream:
+                verdict.coverage(
+                    name,
+                    [
+                        f"{node} {phase}"
+                        for node in expected
+                        for phase in ("setup", "call", "teardown")
+                    ],
+                    (
+                        (f"{node} {phase}", status)
+                        for node, phase, status in map(json.loads, stream)
+                    ),
+                )
+
+
+def record_build(assembly: Path) -> None:
+    print(f"Running dotnet {assembly}")
+    for path in sorted(assembly.parent.iterdir()):
+        if path.suffix in {".dll", ".json"}:
+            with path.open("rb") as stream:
+                print(hashlib.file_digest(stream, "sha256").hexdigest(), path.name)
+
+
+def native(root: Path, work: Path, verdict: Verdict) -> None:
+    subprocess.run(
+        [
+            "dotnet",
+            "build",
+            "eng/tests/Eng.Tests/Eng.Tests.csproj",
+            "-c",
+            "Release",
+            "-p:RestoreLockedMode=true",
+            "--artifacts-path",
+            work,
+        ],
+        cwd=root,
+        check=True,
+    )
+    assembly = work / "bin/Eng.Tests/release/Eng.Tests.dll"
+    record_build(assembly)
+    command = ["dotnet", assembly]
+    discovery = json.loads(
+        subprocess.check_output([*command, "--list-tests", "json"], cwd=root)
+    )
+    if not isinstance(discovery, dict) or discovery.get("schemaVersion") != 1:
+        raise ValueError("Unsupported MSTest discovery schema.")
+    cases = discovery.get("tests")
+    if not isinstance(cases, list) or not all(
+        isinstance(case, dict) and isinstance(case.get("uid"), str) for case in cases
+    ):
+        raise ValueError("Missing MSTest discovery IDs.")
+    expected = [case["uid"] for case in cases]
+    for case in cases:
+        print("Native test", case["uid"], case.get("displayName", ""))
+    tests = subprocess.run(
+        [
+            *command,
+            "--results-directory",
+            work,
+            "--report-trx",
+            "--report-trx-filename",
+            "tests.trx",
+        ],
+        cwd=root,
+    )
+    verdict.exit("native", tests.returncode)
+    results = ElementTree.parse(work / "tests.trx").iterfind(
+        "./{*}Results/{*}UnitTestResult"
+    )
+    verdict.coverage(
+        "native",
+        expected,
+        ((case.get("testId", ""), case.get("outcome", "").lower()) for case in results),
+    )
+
+
+def check(root: Path, base: str, head: str, candidate: str, attempt: str) -> int:
+    if not attempt.strip():
+        raise ValueError("Missing run and attempt reference.")
+    print(
+        f"Attempt {attempt}\nBase {base}\nHead {head}\nCandidate {candidate}",
+        flush=True,
+    )
+    check_checkout(root, candidate)
+    verdict = Verdict()
+    with TemporaryDirectory() as directory:
+        work = Path(directory)
+        with verdict.checking("tools"):
+            subprocess.run(
+                ["mise", "ls", "--project", "--no-truncate"], cwd=root, check=True
+            )
+        with verdict.checking("files"):
+            verdict.exit(
+                "files", subprocess.run(["hk", "check", "--all"], cwd=root).returncode
+            )
+        with verdict.checking("message scope"):
+            messages(root, work / "message", incoming(root, base, head), verdict)
+        with verdict.checking("pytest selection"):
+            pytest_suites(root, work, verdict)
+        with verdict.checking("native"):
+            native(root, work / "native", verdict)
+        with verdict.checking("final checkout"):
+            check_checkout(root, candidate)
+    return verdict.finish()

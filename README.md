@@ -49,7 +49,8 @@ Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script,
 [component layout](verification/component-layout.md) and APM tests.
 Install the [TLC tools](verification/README.md) to include the model checks
 with `mise exec -- uv run --locked pytest`. Run the [native .NET tests](eng/tests/README.md)
-separately.
+separately. The [PR workflow](.github/workflows/ci.yml) runs the
+[combined checks](docs/05-design/ci.md) on a Linux merge checkout.
 
 ## Agent setup
 
@@ -64,4 +65,4 @@ and `$review-adr` to examine an architectural decision and its tradeoffs.
 Use [eng](eng/docs/README.md) to look up a path's owner and guidance or
 [verify the catalog](docs/02-architecture/repository-layout.md#checking-the-catalog).
 Both commands run locally. See [building and installation](eng/docs/04-contracts/execution.md)
-and [tests](eng/tests/README.md). CI integration is still open.
+and [tests](eng/tests/README.md).
