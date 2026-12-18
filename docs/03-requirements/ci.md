@@ -1,5 +1,7 @@
 # CI verification evidence
 
+Basis: [Shared checks and local tools](../00-human-input/2026-12-14_02_initial-tools-choices.md#2026-12-14-wave-1), Wave 1. The evidence protocol below is an engineering interpretation.
+
 A contributor sees that the files passed their checks. Did the first
 commit message pass too? Did the tests run against the proposed merge
 or only the branch tip? A reviewer needs to answer both questions

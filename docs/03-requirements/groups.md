@@ -1,5 +1,7 @@
 # Groups
 
+Basis: [Group requirements](../00-human-input/2026-12-14_04_directory-structure-project-group.md#2026-12-14-wave-1) and the membership decisions below.
+
 A group gives related components a scope in which to state and
 verify shared behavior. A reviewer should be able to identify whose
 promise is under test even if the implementation moves between components.

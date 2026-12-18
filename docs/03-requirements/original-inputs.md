@@ -1,5 +1,7 @@
 # Original input protection
 
+Basis: [Initial idea](../00-human-input/2026-12-14_01_initial-idea.md#2026-12-14-wave-1), items 2 and 4, with the maintainer clarifications below.
+
 An agent can help a human submit a source document without acquiring
 permission to edit it. A reviewer needs to see what changed, who said
 what and which decisions still require a human.

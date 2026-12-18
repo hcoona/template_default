@@ -3,6 +3,7 @@ version: 0.1.0
 targets: [copilot, codex, antigravity]
 dependencies:
     apm:
+        - path: ./develop-behavior/src/develop-behavior
         - path: ./protect-inputs/src/protect-inputs
         - path: ./review-adr/src/review-adr
         - path: ./review-docs/src/review-docs
