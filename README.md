@@ -10,18 +10,20 @@ Trace each guarantee through testing, acceptance and maintenance.
 
 ## Key Ideas
 
-For any rule, a reviewer should be able to find [who proposed it](docs/01-governance/traceability.md#a-mixed-conversation),
-[why it was adopted](docs/02-architecture/adr/README.md) and
-[which revision was verified](docs/01-governance/traceability.md#following-a-change).
+For any rule, a reviewer should be able to find [who proposed it](repo/docs/01-governance/traceability.md#a-mixed-conversation),
+[why it was adopted](repo/docs/02-architecture/adr/README.md) and
+[which revision was verified](repo/docs/01-governance/traceability.md#following-a-change).
 
 ## Repository design
 
-A [component](docs/01-governance/component-classification.md) owns its
+A [component](repo/docs/01-governance/component-classification.md) owns its
 requirements and support commitments. It can use several projects to
 build and test them. A group can own tests shared by several components.
-[Register each project](docs/02-architecture/repository-layout.md#registration)
-with its owner in [repoCatalog.pkl](repoCatalog.pkl).
-Use the [documentation guide](docs/README.md) to find the original inputs,
+[Register each project](repo/docs/02-architecture/repository-layout.md#registration)
+with its owner in [repo/repoCatalog.pkl](repo/repoCatalog.pkl).
+Keep repository assets under `repo/` and independent children
+in their parent's [scopes/ slot](repo/docs/02-architecture/repository-layout.md#physical-layout).
+Use the [documentation guide](repo/docs/README.md) to find the original inputs,
 current rules and decisions behind the design.
 
 ## Starting a new repository
@@ -58,41 +60,42 @@ Linked worktrees normally share a hooks directory. Inspect
 Don't replace another checkout's hooks. To run the checks without installing
 them, use `mise exec -- hk run pre-commit` on a fully staged selection and
 `mise exec -- hk run commit-msg <file>` on the proposed message. See
-[repository checks](docs/01-governance/repository-checks.md) for coverage
+[repository checks](repo/docs/01-governance/repository-checks.md) for coverage
 and the parts that still need review.
 
-Use `mise exec -- uv run --locked -m scripts --help` for
-[repository commands](docs/01-governance/repository-checks.md#repository-scripts).
+Use `mise exec -- uv run --locked -m repo.scripts --help` for
+[repository commands](repo/docs/01-governance/repository-checks.md#repository-scripts).
 Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script,
-[catalog and CLI](verification/catalog/README.md#checking-the-current-repository),
-[component layout](verification/component-layout.md) and APM tests.
-Install the [TLC tools](verification/README.md) to include the model checks
+[catalog and CLI](repo/verification/catalog/README.md#checking-the-current-repository),
+[component layout](repo/verification/component-layout.md) and APM tests.
+Install the [TLC tools](repo/verification/README.md) to include the model checks
 with `mise exec -- uv run --locked pytest`. For CI's complete Python
-selection, including [isolated suites](tests/README.md#isolated-python-projects),
-use `mise exec -- uv run --locked -m scripts test-python`. Run the
-[native .NET suites](tests/README.md#native-net-suites) separately with
-`mise exec -- uv run --locked -m scripts test-dotnet`. The [PR workflow](.github/workflows/ci.yml) runs the
-[combined checks](docs/05-design/ci.md) on a Linux merge checkout.
+selection, including [isolated suites](repo/tests/README.md#isolated-python-projects),
+use `mise exec -- uv run --locked -m repo.scripts test-python`. Run the
+[native .NET suites](repo/tests/README.md#native-net-suites) separately with
+`mise exec -- uv run --locked -m repo.scripts test-dotnet`. The [PR workflow](.github/workflows/ci.yml) runs the
+[combined checks](repo/docs/05-design/ci.md) on a Linux merge checkout.
 
 ## Agent setup
 
 After [local setup](#local-checks), run `mise exec -- apm install --frozen`
-from the repository root. [Review and enable the hooks](docs/02-architecture/apm-packages.md#agent-setup)
-for your CLI before relying on [original input protection](docs/01-governance/repository-checks.md#agent-write-checks).
-Start a behavior change with [`$develop-behavior`](develop-behavior/docs/README.md).
-Follow the [example from ENG-001 to the C# command](eng/verification/README.md#guidance-oracle).
-Use `mise exec -- uv run --locked -m scripts check-acceptance --json`
+from the repository root. [Review and enable the hooks](repo/docs/02-architecture/apm-packages.md#agent-setup)
+for your CLI before relying on [original input protection](repo/docs/01-governance/repository-checks.md#agent-write-checks).
+Start a behavior change with [`$develop-behavior`](scopes/develop-behavior/docs/README.md).
+Follow the [example from ENG-001 to the C# command](scopes/eng/verification/README.md#guidance-oracle).
+Use `mise exec -- uv run --locked -m repo.scripts check-acceptance --json`
 to inspect what is mapped, not what actually passed.
 
 Use `$review-docs` to check whether readers can follow the current guidance
 and `$review-adr` to examine an architectural decision and its tradeoffs.
-Use [`$review-verification`](review-verification/docs/README.md) for
+Use [`$review-verification`](scopes/review-verification/docs/README.md) for
 independent review of a change's guarantees and coverage. Start with
-[local review and completion checks](docs/01-governance/repository-checks.md#feedback-during-development).
+[local review and completion checks](repo/docs/01-governance/repository-checks.md#feedback-during-development).
 
 ## Engineering CLI
 
-Use [eng](eng/docs/README.md) to look up a path's owner and guidance or
-[verify the catalog](docs/02-architecture/repository-layout.md#checking-the-catalog).
-Both commands run locally. See [building and installation](eng/docs/04-contracts/execution.md)
-and [tests](eng/tests/README.md).
+Use [eng](scopes/eng/docs/README.md) to look up a path's owner and guidance or
+[verify the catalog](repo/docs/02-architecture/repository-layout.md#checking-the-catalog).
+Use `eng verify layout` to check placement as well as registration.
+These commands run locally. See [building and installation](scopes/eng/docs/04-contracts/execution.md)
+and [tests](scopes/eng/tests/README.md).

@@ -26,7 +26,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: >-
-          mise exec -- uv run --locked -m scripts ci
+          mise exec -- uv run --locked -m repo.scripts ci
           --base "$PR_BASE" --head "$PR_HEAD" --candidate "$GITHUB_SHA"
           --attempt "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
           --report "$RUNNER_TEMP/ci-evidence.json"

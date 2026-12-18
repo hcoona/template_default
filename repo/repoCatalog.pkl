@@ -1,0 +1,29 @@
+amends "verification/catalog/Catalog.pkl"
+
+components {
+    ["scopes/eng"] {
+        primaryProject = "src/eng.csproj"
+        additionalProjects { "tests/Eng.Tests/Eng.Tests.csproj" }
+        contracts { ["app"] = "private" }
+    }
+    ["scopes/develop-behavior"] {
+        primaryProject = "src/develop-behavior/apm.yml"
+        contracts { ["apm"] = "private" }
+    }
+    ["scopes/protect-inputs"] {
+        primaryProject = "src/protect-inputs/apm.yml"
+        contracts { ["apm"] = "private" }
+    }
+    ["scopes/review-adr"] {
+        primaryProject = "src/review-adr/apm.yml"
+        contracts { ["apm"] = "private" }
+    }
+    ["scopes/review-verification"] {
+        primaryProject = "src/review-verification/apm.yml"
+        contracts { ["apm"] = "private" }
+    }
+    ["scopes/review-docs"] {
+        primaryProject = "src/review-docs/apm.yml"
+        contracts { ["apm"] = "private" }
+    }
+}

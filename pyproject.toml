@@ -15,7 +15,7 @@ dev = [
 ]
 
 [tool.ruff]
-include = ["scripts/**/*.py", "tests/**/*.py", "eng/tests/**/*.py", "review-adr/tests/**/*.py"]
+include = ["repo/scripts/**/*.py", "repo/tests/**/*.py", "scopes/eng/tests/**/*.py", "scopes/review-adr/tests/**/*.py"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
@@ -23,13 +23,13 @@ select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
 [tool.pyrefly]
 search-path = ["."]
 disable-search-path-heuristics = true
-project-includes = ["scripts/**/*.py", "tests/**/*.py", "eng/tests/**/*.py", "review-adr/tests/**/*.py"]
+project-includes = ["repo/scripts/**/*.py", "repo/tests/**/*.py", "scopes/eng/tests/**/*.py", "scopes/review-adr/tests/**/*.py"]
 
 [tool.pytest]
 pythonpath = ["."]
 tmp_path_retention_policy = "failed"
-testpaths = ["tests", "eng/tests", "review-adr/tests"]
-addopts = ["-p", "tests.worktrees", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+testpaths = ["repo/tests", "scopes/eng/tests", "scopes/review-adr/tests"]
+addopts = ["-p", "repo.tests.worktrees", "--strict-markers", "--strict-config", "--import-mode=importlib"]
 markers = [
     "apm: exercise APM installation in temporary Git repositories",
     "tlc: check finite models and deliberate counterexamples with TLC",

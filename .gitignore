@@ -16,8 +16,8 @@ apm_modules/
 /.agents/skills/review-adr/
 /.agents/skills/review-docs/
 /.agents/skills/review-verification/
-/eng/src/bin/
-/eng/src/obj/
-/eng/tests/*/bin/
-/eng/tests/*/obj/
-/eng/tests/*/TestResults/
+/scopes/eng/src/bin/
+/scopes/eng/src/obj/
+/scopes/eng/tests/*/bin/
+/scopes/eng/tests/*/obj/
+/scopes/eng/tests/*/TestResults/
