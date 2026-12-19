@@ -6,6 +6,7 @@ Omit `repo/tests/` to include the component suites listed in
 
 | What to check | Tests |
 | --- | --- |
+| [Checkout bootstrap](../docs/04-contracts/bootstrap.md) | [Selection oracle and real task](test_bootstrap.py) |
 | Repository commands and CI reporting | [Hook commands](test_scripts.py) and [CI evidence](test_ci.py) |
 | Original input protection | [Hook decisions](test_protect_inputs.py) and [APM installation](test_apm.py) |
 | Project registration and test isolation | [Catalog schema](test_catalog.py) and [component layout](test_component_layout.py) |
