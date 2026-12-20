@@ -8,6 +8,7 @@ Omit `repo/tests/` to include the component suites listed in
 | --- | --- |
 | [Checkout bootstrap](../docs/04-contracts/bootstrap.md) | [Selection oracle and real task](test_bootstrap.py) |
 | Repository commands and CI reporting | [Hook commands](test_scripts.py) and [CI evidence](test_ci.py) |
+| Agent completion | [Host events](test_agent_feedback.py), [frozen bindings](test_apm.py) and [correlation](../../scopes/eng/tests/test_completion.py) |
 | Original input protection | [Hook decisions](test_protect_inputs.py) and [APM installation](test_apm.py) |
 | Project registration and test isolation | [Catalog schema](test_catalog.py) and [component layout](test_component_layout.py) |
 | Finite models and expected counterexamples | [TLC runner](tlc.py) and [cases](test_ownership.py) for both [repository](../verification/README.md) and [eng](../../scopes/eng/verification/README.md) configurations |
