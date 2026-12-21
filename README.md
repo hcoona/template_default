@@ -40,7 +40,9 @@ Extract into an empty checkout. Keep the template's original inputs upstream:
 point inherited citations at the exact source commit, retaining file names,
 fragments and authorship. Set the repository name in the README and the
 consumer name in `apm.yml`. Check the applicable licenses before reuse.
-Run the checks below before adding the first project.
+Run the file and commit checks below and commit the reviewed baseline
+before adding the first project. Revision-dependent checks, including
+the planning tests in the pytest suite, need an existing `HEAD`.
 
 ## Local checks
 
