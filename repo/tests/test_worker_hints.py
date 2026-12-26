@@ -98,6 +98,24 @@ def test_hint_boundary(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sink: st
     assert session["finish"] is None and session["returned"] == 1
 
 
+def test_hint_sample_rounds_down(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    # At size 65 the first 63 samples stay on ranks 1..63. Only the
+    # last step spans two ranks, skipping 64 instead of a middle rank.
+    nodes = [f"case-{i}" for i in range(65)]
+    plugin = worker(tmp_path, nodes)
+    write = Mock()
+    monkeypatch.setattr(ci_pytest, "os", SimpleNamespace(write=write))
+    for node in nodes:
+        for phase in ("setup", "teardown"):
+            plugin.pytest_runtest_logreport(event(node, phase))
+    assert write.call_count == 128
+    assert [call.args for call in write.call_args_list] == [
+        (2, message(TICKET, phase, rank, nodes))
+        for rank in [*range(1, 64), 65]
+        for phase in ("setup", "teardown")
+    ]
+
+
 def test_hint_requires_assignment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     plugin = ci_pytest.Execution(TICKET, tmp_path / "phases.jsonl")
     write = Mock()
