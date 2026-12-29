@@ -75,11 +75,11 @@ the task can build its CLI even when the catalog is invalid.
 
 Use `mise exec -- uv run --locked -m repo.scripts --help` for
 [repository commands](repo/docs/01-governance/repository-checks.md#repository-scripts).
-Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script,
+Run `mise exec -- uv run --locked --all-packages pytest -m "not tlc"` for the script,
 [catalog and CLI](repo/verification/catalog/README.md#checking-the-current-repository),
 [component layout](repo/verification/component-layout.md) and APM tests.
 Install the [TLC tools](repo/verification/README.md) to include the model checks
-with `mise exec -- uv run --locked pytest`. For CI's complete Python
+with `mise exec -- uv run --locked --all-packages pytest`. For CI's complete Python
 selection, including [isolated suites](repo/tests/README.md#isolated-python-projects),
 use `mise exec -- uv run --locked --all-packages -m repo.scripts test-python`. Run the
 [native .NET suites](repo/tests/README.md#native-net-suites) separately with

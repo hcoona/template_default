@@ -520,6 +520,7 @@ def worker_environment() -> dict[str, str]:
         "CI_PYTEST_WORK",
         "CI_PYTEST_PYTHON",
         "CI_PYTEST_UNRESOLVED",
+        "CI_WORKSPACE_RECOVERY",
         "PYTEST_CURRENT_TEST",
     ):
         env.pop(name, None)
@@ -727,6 +728,8 @@ def pytest_suites(
     configs = sources(root, ":(glob)**/verification/*.cfg")
     unresolved: set[Path] = set()
     plan = pytest_plan(root, unresolved=unresolved)
+    if os.environ.get("CI_WORKSPACE_RECOVERY"):
+        verdict.gaps.add("Python workspace preparation")
     verdict.expansion.python = {
         "" if project == root else project.relative_to(root).as_posix(): sorted(
             p.relative_to(root).as_posix() for p in modules
@@ -789,7 +792,22 @@ def pytest_project(
         env.pop("VIRTUAL_ENV", None)
         env["UV_PROJECT_ENVIRONMENT"] = str(work / "venv")
         env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2])
-        if (checkout / "pyproject.toml").exists():
+        if recovery := os.environ.get("CI_WORKSPACE_RECOVERY"):
+            # The common graph is broken. Retain failures from known suites
+            # without issuing a qualifying order for an unverified member.
+            verdict.gaps.add(f"pytest workspace {label}")
+            tool = None
+            env.pop("UV_PROJECT_ENVIRONMENT")
+            command = [
+                "uv",
+                "run",
+                "--no-project",
+                "--isolated",
+                "--with-requirements",
+                recovery,
+                "python",
+            ]
+        elif (checkout / "pyproject.toml").exists():
             if not (checkout / "uv.lock").is_file() or (root / "uv.lock").exists():
                 raise ValueError(f"Expected only the root workspace lock for {label}.")
             with (root / "pyproject.toml").open("rb") as stream:
@@ -804,12 +822,12 @@ def pytest_project(
             )
             if os.fsdecode(resolved).removesuffix("\n") != str(root):
                 raise ValueError(f"Different workspace member for {label}.")
+            command = ["uv", "run", "--locked", *target, "python"]
         else:
             # Standalone verification fixtures without a workspace.
             if not (root / "uv.lock").is_file():
                 raise ValueError(f"Missing test lockfile: {label}/uv.lock")
-            target = ["--project", "."]
-        command = ["uv", "run", "--locked", *target, "python"]
+            command = ["uv", "run", "--locked", "--project", ".", "python"]
     else:
         command = [sys.executable]
     command.extend(["-m", "pytest", "-p", "repo.tests.ci_pytest", "-q"])

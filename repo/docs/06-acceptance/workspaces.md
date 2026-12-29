@@ -22,6 +22,14 @@ a fresh environment, native case and successful completion. Remove
 the member while retaining the project and a valid root lock. Require
 a selection gap even if another package or a local lock is available.
 
+In [test_workspace_bootstrap_failure](../../tests/test_workspaces.py),
+break a registered test manifest after locking the whole workspace.
+Exercise the real sync failure and [diagnostic launch](../05-design/ci.md).
+Keep the unresolved path and the failed shared case, observe the other
+suite's attendance and require an incomplete result. The damaged
+project must never run. This applies the existing
+[CI failure boundary](ci.md#ci-002) before collection.
+
 ## WORKSPACE-003
 
 Refines [WORKSPACE-003](../03-requirements/workspaces.md#workspace-003) via [Dependency changes](../02-architecture/workspaces.md): compare the effective graph for every affected consumer with the intended update.

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from repo.tests.worktrees import ROOT, copy_catalog_modules
+from repo.tests.worktrees import ROOT, copy_catalog_modules, copy_working_files
 
 GENERATOR = Path("repo/verification/catalog/Workspaces.pkl")
 NODE = "pnpm-workspace.yaml"
@@ -172,3 +172,84 @@ jointContracts {
     catalog.write_text(catalog.read_text().replace('"demo/pyproject.toml"; ', ""))
     render(checkout, checkout)
     assert "scopes/Widget/demo" not in manifest.read_text()
+
+
+def test_workspace_bootstrap_failure(git_worktree: Path, tmp_path: Path) -> None:
+    """A broken member cannot silence independent tests or qualify recovery."""
+    root = git_worktree
+    copy_working_files(ROOT, root, "repo/scripts", "repo/tests/ci_pytest.py")
+    (root / PYTHON).write_text(
+        '[project]\nname="tools"\nversion="1"\nrequires-python="==3.15.*"\n'
+        '[tool.uv.workspace]\nmembers = ["good/tests", "bad/tests"]\n'
+    )
+    # Supply the caller's pytest offline without assuming a populated resolver cache.
+    (root / "sitecustomize.py").write_text(
+        f"import sys\nsys.path.append({str(Path(pytest.__file__).parents[1])!r})\n"
+    )
+    (root / "pytest.ini").write_text(
+        "[pytest]\nmarkers = tlc\ntestpaths = repo/tests\n"
+    )
+    (root / "repo/tests/test_root.py").write_text(
+        "import pytest\ndef test_shared(): assert False, 'shared fault'\n"
+        "@pytest.mark.tlc\ndef test_model(): pass\n"
+    )
+    for member in ("good", "bad"):
+        directory = root / member / "tests"
+        directory.mkdir(parents=True)
+        (directory / PYTHON).write_text(
+            f'[project]\nname="{member}"\nversion="1"\nrequires-python=">=3.12"\n'
+            '[tool.pytest]\ntestpaths=["."]\n'
+        )
+        (directory / "test_case.py").write_text(
+            'from pathlib import Path\ndef test_case(): Path("attended").touch()\n'
+        )
+    env = {**os.environ, "UV_OFFLINE": "1", "PYTHONPATH": str(root)}
+    env.pop("VIRTUAL_ENV", None)
+    subprocess.run(["uv", "lock"], cwd=root, env=env, check=True)
+    (root / "bad/tests" / PYTHON).write_text("[project\n")
+    assert (
+        subprocess.run(
+            ["uv", "sync", "--locked", "--all-packages"], cwd=root, env=env
+        ).returncode
+        != 0
+    )
+    recovered = tmp_path / "diagnostic-requirements.txt"
+    subprocess.run(
+        [
+            "uv",
+            "export",
+            "--frozen",
+            "--all-packages",
+            "--no-emit-workspace",
+            "--quiet",
+            "--output-file",
+            recovered,
+        ],
+        cwd=root,
+        env=env,
+        check=True,
+    )
+    result = subprocess.run(
+        [
+            "uv",
+            "run",
+            "--no-project",
+            "--isolated",
+            "--with-requirements",
+            recovered,
+            "-m",
+            "repo.scripts",
+            "test-python",
+        ],
+        cwd=root,
+        env={**env, "CI_WORKSPACE_RECOVERY": str(recovered)},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert "Python workspace preparation" in result.stdout, result.stdout
+    assert "shared fault" in result.stdout
+    assert "pytest selection bad/tests/pyproject.toml" in result.stdout
+    assert (root / "good/tests/attended").is_file(), result.stdout
+    assert not (root / "bad/tests/attended").exists()

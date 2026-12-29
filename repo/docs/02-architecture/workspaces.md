@@ -42,7 +42,11 @@ projects. The sorted directories of registered `pyproject.toml` and
 `package.json` files supply uv and pnpm membership respectively.
 Ruff and Pyrefly select Python files under each member's `src/`,
 test projects under `tests/`, repository scripts and shared suites.
-Review nonstandard source trees before adopting them. Root tooling
+Review nonstandard source trees before adopting them. For a nested test project depending on its enclosing
+product, put `uv.sources.widget = { workspace = true }` under the root
+`[tool]` table and list `widget` in the test project's dependencies.
+The intervening product manifest can prevent uv from discovering the
+workspace when the source mapping lives in the nested manifest. Root tooling
 is already included by its ecosystem. Avoid nested workspace declarations.
 
 The comparison renders to temporary storage, checks for drift, and compares
