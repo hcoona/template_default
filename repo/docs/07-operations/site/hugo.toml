@@ -11,6 +11,10 @@ endLevel = 3
 [markup.highlight]
 style = "github-dark"
 
+[httpCache.cache.for]
+includes = ["https://cdn.jsdelivr.net/npm/mermaid@*/dist/mermaid.min.js"]
+excludes = []
+
 [params]
 repository = "https://github.com/hcoona/template_default"
 branch = "main"

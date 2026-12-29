@@ -1,0 +1,13 @@
+{{- /* Pin the classic browser bundle from the npm release so file:// works. */ -}}
+{{- $url := "https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js" -}}
+{{- $checksum := "bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5" -}}
+{{- with resources.GetRemote $url -}}
+  {{- if ne (crypto.SHA256 .Content) $checksum -}}
+    {{- errorf "Unexpected SHA-256 for %s" $url -}}
+  {{- end -}}
+  {{- $bundle := resources.Copy "vendor/mermaid.min.js" . -}}
+  <script src="{{ $bundle.RelPermalink }}" defer></script>
+  <script src="/diagrams.js" defer></script>
+{{- else -}}
+  {{- errorf "Could not fetch %s" $url -}}
+{{- end -}}

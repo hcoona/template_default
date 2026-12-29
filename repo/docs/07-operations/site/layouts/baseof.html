@@ -44,6 +44,7 @@
     </div>
   </header>
   {{ block "main" . }}{{ end }}
+  {{ if .Store.Get "mermaid" }}{{ partialCached "mermaid.html" site }}{{ end }}
   <dialog id="search" aria-label="{{ cond $zh "搜索文档" "Search documentation" }}">
     <div class="query">
       {{ partial "icon.html" "search" }}

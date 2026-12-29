@@ -10,3 +10,9 @@ the right section and return to the original. Remove that target ID in
 a disposable output copy. Merely producing the same page count must
 not satisfy the link check. In the browser, search for an ID and Chinese
 prose, open a result, switch languages and try a narrow screen.
+
+Count Mermaid fences in the conversation export and its translation.
+Each must have a diagram with accessible source and a local renderer.
+Open the built pages offline and verify that every flowchart and sequence
+diagram has visible nodes or participants and connecting arrows. A page
+showing only highlighted Mermaid code fails this check.

@@ -22,6 +22,10 @@ class Page(HTMLParser):
         self.links: set[str] = set()
         self.ids: set[str] = set()
         self.alternate = ""
+        self.diagrams = 0
+        self.diagram_sources: list[str] = []
+        self.in_diagram_source = False
+        self.scripts: set[str] = set()
         self.feed(path.read_text(encoding="utf-8"))
         self.close()
 
@@ -29,6 +33,13 @@ class Page(HTMLParser):
         data = dict(attrs)
         if tag == "article":
             self.source = data.get("data-source") or ""
+        if tag == "figure" and "data-mermaid" in data:
+            self.diagrams += 1
+        if tag == "code" and "data-mermaid-source" in data:
+            self.in_diagram_source = True
+            self.diagram_sources.append("")
+        if tag == "script" and (src := data.get("src")):
+            self.scripts.add(src)
         if anchor := data.get("id"):
             assert anchor not in self.ids, (self.source, anchor)
             self.ids.add(anchor)
@@ -36,6 +47,14 @@ class Page(HTMLParser):
             self.links.add(link)
             if tag == "a" and "hreflang" in data:
                 self.alternate = link
+
+    def handle_data(self, data: str):
+        if self.in_diagram_source:
+            self.diagram_sources[-1] += data
+
+    def handle_endtag(self, tag: str):
+        if tag == "code":
+            self.in_diagram_source = False
 
 
 def local_path(path: Path, link: str) -> Path:
@@ -82,6 +101,24 @@ def test_documentation_site(tmp_path: Path):
     )
     assert all((ROOT / name).read_bytes() == data for name, data in sources.items())
     check_links(pages)
+    for page in pages.values():
+        text = sources[page.source].decode() if page.source else ""
+        if page.source.endswith(".json"):
+            text = "\n".join(m["text"] for m in json.loads(text)["messages"])
+        fences = re.findall(
+            r"(?ms)^[ \t]*(`{3,}|~{3,})mermaid[ \t]*\r?\n(.*?)^[ \t]*\1[ \t]*\r?$", text
+        )
+        assert page.diagrams == len(fences), page.source
+        assert [source.strip() for source in page.diagram_sources] == [
+            body.strip().replace("\r\n", "\n") for _, body in fences
+        ], page.source
+        scripts = {Path(src).name for src in page.scripts}
+        assert all(
+            not urlsplit(src).scheme and not urlsplit(src).netloc
+            for src in page.scripts
+        )
+        assert ("mermaid.min.js" in scripts) == bool(fences)
+        assert ("diagrams.js" in scripts) == bool(fences)
     for home, chinese in (("index.html", True), ("en.html", False)):
         start = tmp_path / home
         library = {

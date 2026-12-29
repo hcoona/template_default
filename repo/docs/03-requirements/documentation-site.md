@@ -9,4 +9,6 @@ must be able to find the repository and component documentation and follow
 its internal references, including section links. Preserve access to the
 source counterpart of each translation. Include the root overview, test
 guides, verification notes and exported conversation. Search must work
-from the built files. Generating pages must leave the source documents intact.
+from the built files. Render fenced Mermaid diagrams in both languages
+offline and keep their source available. Generating pages must leave
+the source documents intact.

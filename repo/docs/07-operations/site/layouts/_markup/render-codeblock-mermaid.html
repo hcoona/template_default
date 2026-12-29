@@ -1,0 +1,14 @@
+{{- .Page.Store.Set "mermaid" true -}}
+{{- $zh := eq .Page.Params.language "zh" -}}
+<figure data-mermaid>
+  <div class="diagram-pan" hidden>
+    <button type="button" aria-pressed="false" aria-label="{{ cond $zh "切换图表大小" "Toggle diagram size" }}">
+      <img alt="{{ cond $zh "Mermaid 图表" "Mermaid diagram" }}">
+      <span class="diagram-hint" aria-hidden="true">{{ cond $zh "点击放大" "Zoom in" }}</span>
+    </button>
+  </div>
+  <details open>
+    <summary>{{ cond $zh "查看 Mermaid 源码" "Mermaid source" }}</summary>
+    <div class="highlight"><pre tabindex="0"><code data-mermaid-source>{{ .Inner | htmlEscape | safeHTML }}</code></pre></div>
+  </details>
+</figure>
