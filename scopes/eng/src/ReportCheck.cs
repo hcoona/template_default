@@ -7,50 +7,18 @@ internal sealed record JobReference(string State, AssessmentRequest? Request = n
     int? Exit = null, bool? ScopeKnown = null, bool? Passed = null, string[]? Failures = null, string[]? Gaps = null,
     int? Processes = null, Dictionary<string, int>? Selections = null);
 
-internal sealed record ReviewReference(string State, string? Reference = null);
-
-// The caller selects the attempt BEFORE execution and observes publication
-// separately. A directory has four fixed slots, never executable paths.
-internal sealed record AgentEvidence(byte[]? Request, byte[]? Report, byte[]? Delivery, byte[]? Review)
+// The caller identifies the attempt and delivery independently of the publication.
+internal sealed record ReportCheck(string Path, AssessmentRequest Request, int Exit, string Sha256)
 {
-    private sealed record Publication(string Sha256, int Exit);
-    private sealed record ReviewNote(string Base, string Head, string ReportSha256, string Outcome, string Reference);
-    private sealed record Receipt(bool Admitted, int Exit, AssessmentOrder Order, AttemptDecision Decision);
-
-    public static AgentEvidence? Read(string root, string? directory)
+    public static ReportCheck? Parse(string[] args) => args switch
     {
-        if (directory == null) return null;
-        try
-        {
-            AgentFiles.CheckDirectory(root, directory);
-        }
-        catch (Exception ex) when (AgentFiles.Unavailable(ex))
-        {
-            return new([], [], [], []);
-        }
+        ["verify", "report", var path, "--base", var basis, "--head", var head,
+            "--candidate", var merge, "--attempt", var attempt, "--exit", var exit, "--sha256", var digest]
+            when exit is "0" or "1" => new(path, new(basis, head, merge, attempt), exit == "0" ? 0 : 1, digest),
+        _ => null,
+    };
 
-        byte[]? ReadFile(string name, int limit = 65536)
-        {
-            try
-            {
-                return AgentFiles.Read(Path.Join(directory, name + ".json"), limit);
-            }
-            catch (FileNotFoundException)
-            {
-                return null;
-            }
-            catch (Exception ex) when (AgentFiles.Unavailable(ex))
-            {
-                return [];
-            }
-        }
-
-        return new(ReadFile("request"), ReadFile("report", 32 * 1024 * 1024),
-            ReadFile("delivery"), ReadFile("review"));
-    }
-
-    private static string Stamp(byte[]? bytes) => bytes == null ? "-" : EvidenceJson.Digest(bytes);
-    public string Key => AgentFiles.Key(Stamp(Request), Stamp(Report), Stamp(Delivery), Stamp(Review));
+    private sealed record Receipt(bool Admitted, int Exit, AssessmentOrder Order, AttemptDecision Decision);
 
     // The normalized job publishes the original JSON values plus these
     // three fields. Do not reserialize nested values (including escapes).
@@ -109,44 +77,23 @@ internal sealed record AgentEvidence(byte[]? Request, byte[]? Report, byte[]? De
     {
         try
         {
-            var request = SnapshotJson.Decode<AssessmentRequest>(Request);
-            var delivery = SnapshotJson.Decode<Publication>(Delivery);
-            Require(Report is { Length: > 0 } && Report[^1] == '\n' && Stamp(Report) == delivery.Sha256);
-            using var doc = JsonDocument.Parse(Report!, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            Require(!string.IsNullOrEmpty(Path));
+            var bytes = AgentFiles.Read(Path, 32 * 1024 * 1024);
+            Require(bytes[^1] == '\n' && EvidenceJson.Digest(bytes) == Sha256);
+            using var doc = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = false });
             var data = doc.RootElement;
-            var receipt = Published(data, delivery.Exit);
+            var receipt = Published(data, Exit);
             var decision = receipt.Decision;
-            if (request != decision.Request || !await git.CoversAsync(basis, work, receipt.Order)
-                || !request.Matches(data.Field("impact").Field("subject"), merge: true)
+            if (Request != decision.Request || !await git.CoversAsync(basis, work, receipt.Order)
+                || !Request.Matches(data.Field("impact").Field("subject"), merge: true)
                 || !JsonElement.DeepEquals(data.Field("plan"), Result.Element(current.Plan))
                 || !JsonElement.DeepEquals(data.Field("trace"), Result.Element(current.Trace)))
             {
                 return new("stale");
             }
             var counts = data.Field("selected").Fields().ToDictionary(p => p.Key, p => p.Value.GetArrayLength());
-            return new("matched", request, delivery.Sha256, delivery.Exit, decision.ScopeKnown, decision.Passed,
+            return new("matched", Request, Sha256, Exit, decision.ScopeKnown, decision.Passed,
                 decision.Failures, decision.Gaps, data.Field("exits").Keys().Count, counts);
-        }
-        catch (Exception ex) when (AgentFiles.Unavailable(ex))
-        {
-            return new("unavailable");
-        }
-    }
-
-    public ReviewReference InspectReview(JobReference job)
-    {
-        if (job.Request == null) return new("unbound");
-        if (Review == null) return new("missing");
-        try
-        {
-            var note = SnapshotJson.Decode<ReviewNote>(Review);
-            Require(note.Outcome is "reviewed" or "open" && !string.IsNullOrWhiteSpace(note.Reference)
-                && note.Reference.Length <= 512 && !note.Reference.Any(char.IsControl));
-            if (note.Base != job.Request.Base || note.Head != job.Request.Head || note.ReportSha256 != job.Sha256)
-            {
-                return new("stale");
-            }
-            return new(note.Outcome == "open" ? "open" : "referenced", note.Reference);
         }
         catch (Exception ex) when (AgentFiles.Unavailable(ex))
         {

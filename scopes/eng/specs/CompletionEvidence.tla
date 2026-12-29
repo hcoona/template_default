@@ -6,25 +6,17 @@ EXTENDS CIEvidence
 SameAttempt(p) == Matches(p.wanted, p.report)
 SameWork(p) == p.clean /\ p.merge /\ p.current
 Delivered(p) == p.receipt /\ p.bytes /\ p.exit
-ReviewMatches(p) == p.reviewPair /\ p.reviewDigest
 Job(p) ==
-    IF ~p.selected THEN "missing"
+    IF ~p.selected THEN "not-observed"
     ELSE IF ~Delivered(p) THEN "unavailable"
     ELSE IF ~SameAttempt(p) \/ ~SameWork(p) THEN "stale"
     ELSE "matched"
-Review(p) ==
-    IF Job(p) # "matched" THEN "unbound"
-    ELSE IF ~p.review THEN "missing"
-    ELSE IF ~ReviewMatches(p) THEN "stale"
-    ELSE IF p.concerns THEN "open"
-    ELSE "referenced"
 
-\* A quiet handoff means no further prompt. It cannot grant approval.
-Quiet(matched, passed, reviewed) == matched /\ passed /\ reviewed
+\* A complete local answer makes no claim about verification.
+QueryOK(selected,matched,passed) == ~selected \/ (matched /\ passed)
 Describe(p) ==
     LET matched == Job(p) = "matched"
-    IN [job |-> Job(p), review |-> Review(p),
-        quiet |-> Quiet(matched,p.report.passed,Review(p) = "referenced"),
+    IN [job |-> Job(p), ok |-> QueryOK(p.selected,matched,p.report.passed),
         failure |-> matched /\ p.report.failure,
         gap |-> matched /\ p.report.gap]
 ===========================================================================

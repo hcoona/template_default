@@ -585,13 +585,13 @@ assessment does not run concurrently with them.
 ## Completion feedback
 
 [CompletionOracle](CompletionOracle.tla) observes the
-[correlation contract](../docs/04-contracts/completion.md) in 58 distinct
-states: 18 profiles, including a selectable later attempt or edit
-before use, yield 20 terminal observations. Under weak fairness and
+[correlation contract](../docs/04-contracts/completion.md) in 49 distinct
+states across 15 profiles. Allowing a later attempt or edit before
+use yields 17 terminal observations. Under weak fairness and
 terminating reads require `Eventually` and `ExactStatus`. Treating an
 old attempt as current, ignoring checkout differences, trusting only
-exit or borrowing a review of another report violates `ExactStatus`
-(`AdoptRetry`, `TrustSource`, `TrustJobExit`, `BorrowReview`).
+exit or requiring a publication for local facts violates `ExactStatus`
+(`AdoptRetry`, `TrustSource`, `TrustJobExit`, `RequirePublication`).
 
 Compare [actual status](../tests/test_completion.py) with the terminal
 tuples. This is a bounded observation of supplied evidence, not an

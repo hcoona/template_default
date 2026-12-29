@@ -8,11 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from repo.tests.agent_case import prepare, publish
 from repo.tests.tlc import expect_invariant, expect_states, run_tlc
 from repo.tests.worktrees import ROOT
 from scopes.eng.tests.test_impact import commit, git
-from scopes.eng.tests.test_trace import ENG
 
 
 def event(root, client, session, *, start=False, active=False, turn="1"):
@@ -99,18 +97,15 @@ def history(root, tool, home, kind):
     cache = home / "cache"
     extra = {}
     file = root / "VERBATIM"
-    if kind in ("review", "recorded"):
-        request, plan = prepare(root, tool)
-        slot = publish(root, tool, home / "case", request, plan)
-        git(root, "switch", "-q", "--detach", request["head"])
-        if kind == "review":
-            (slot / "review.json").unlink()
-        extra = {"ENG_AGENT_BASE": request["base"], "ENG_AGENT_HANDOFF": str(slot)}
-    else:
-        file.write_text("A")
-        commit(root)
-        if kind == "existing":
-            file.write_text("C")
+    file.write_text("A")
+    commit(root)
+    if kind in ("pinned", "restored"):
+        extra = {"ENG_AGENT_BASE": git(root, "rev-parse", "HEAD")}
+        file.write_text("B")
+        if kind == "pinned":
+            commit(root)
+    if kind == "existing":
+        file.write_text("C")
 
     def invoke(**changes):
         return control(root, tool, cache, client, kind, extra=extra, **changes)
@@ -124,7 +119,9 @@ def history(root, tool, home, kind):
         file.write_text("C")
         return out + [invoke()]
     assert not invoke(start=True)
-    if kind in ("idle", "recorded", "review"):
+    if kind == "restored":
+        git(root, "restore", file.name)
+    if kind in ("idle", "pinned", "restored"):
         return [invoke()]
     if kind == "existing":
         out = [invoke()]
@@ -171,14 +168,13 @@ def test_feedback_oracle(tmp_path: Path, eng_assembly: Path):
             tmp_path,
             "FeedbackOracle",
             "FeedbackOracle",
-            participants=(ENG,),
             trace=trace,
         ),
         54,
         branches=1,
     )
     remaining = set(
-        "idle existing commit message index untracked duplicate resumed missing hidden active cancelled sameTurn review recorded".split()
+        "idle existing commit message index untracked duplicate resumed missing hidden active cancelled sameTurn pinned restored".split()
     )
     for row in trace.read_text().splitlines():
         kind, replies = json.loads(row.replace("<<", "[").replace(">>", "]"))
@@ -206,7 +202,7 @@ def test_feedback_oracle(tmp_path: Path, eng_assembly: Path):
 )
 def test_feedback_mutant(tmp_path: Path, fault: str):
     expect_invariant(
-        run_tlc(ROOT / "repo", tmp_path, "FeedbackOracle", fault, participants=(ENG,)),
+        run_tlc(ROOT / "repo", tmp_path, "FeedbackOracle", fault),
         "ExactFeedback",
     )
 
@@ -286,17 +282,16 @@ def test_foreign_anchor(tmp_path: Path, git_worktree: Path, eng_assembly: Path):
     assert control(other, eng_assembly, cache, "copilot", "first") == 1
 
 
-def test_missing_scope(tmp_path: Path, git_worktree: Path, eng_assembly: Path):
+def test_changed_session(tmp_path: Path, git_worktree: Path, eng_assembly: Path):
     root = git_worktree
     file = root / "file"
     file.write_text("old")
     commit(root)
     cache = tmp_path / "state"
     assert not control(root, eng_assembly, cache, "copilot", "scope", start=True)
-    extra = {"ENG_AGENT_HANDOFF": str(tmp_path / "unavailable")}
     file.write_text("new")
-    assert control(root, eng_assembly, cache, "copilot", "scope", extra=extra) == 1
-    assert control(root, eng_assembly, cache, "copilot", "scope", extra=extra) == 0
+    assert control(root, eng_assembly, cache, "copilot", "scope") == 1
+    assert control(root, eng_assembly, cache, "copilot", "scope") == 0
     assert (
         control(root, eng_assembly, cache, "copilot", "scope", stopReason="cancelled")
         == 0
@@ -371,31 +366,24 @@ def test_mixed_signals(
     assert not cache.exists()
 
 
-@pytest.mark.parametrize("state", ["unavailable", "stale", "scope"])
-def test_unobserved_counts(
-    tmp_path: Path, git_worktree: Path, eng_assembly: Path, state: str
+def test_reminder_reports_only_local_work(
+    tmp_path: Path, git_worktree: Path, eng_assembly: Path
 ):
     root = git_worktree
-    request, plan = prepare(root, eng_assembly)
-    slot = publish(root, eng_assembly, tmp_path / "proof", request, plan)
-    git(root, "switch", "-q", "--detach", request["head"])
-    if state == "unavailable":
-        (slot / "delivery.json").unlink()
-    elif state == "stale":
-        (root / "repo/tests/new").touch()
-    else:
-        # The same file outside the layout prevents even planning.
-        (root / "new").touch()
-    env = {"ENG_AGENT_HANDOFF": str(slot), "ENG_AGENT_BASE": request["base"]}
+    file = root / "file"
+    file.write_text("before")
+    commit(root)
+    base = git(root, "rev-parse", "HEAD")
     cache = tmp_path / "state"
-    assert not control(root, eng_assembly, cache, "copilot", "x", start=True, extra=env)
-    output = hook(root, eng_assembly, cache, event(root, "copilot", "x"), extra=env)
+    assert not control(root, eng_assembly, cache, "copilot", "x", start=True)
+    file.write_text("after")
+    output = hook(root, eng_assembly, cache, event(root, "copilot", "x"))
     reason = json.loads(output.stdout)["reason"]
-    if state == "scope":
-        assert "Cannot confirm" in reason
-    else:
-        assert state in reason and "not observed" in reason
-    assert "failures:" not in reason and "gaps:" not in reason
+    assert f"agent status --base {base}" in reason
+    assert "independent review" in reason
+    assert (
+        "No job" not in reason and "failures:" not in reason and "gaps:" not in reason
+    )
 
 
 @pytest.mark.parametrize("source", ["resume", "compact"])

@@ -420,15 +420,15 @@ host eventually observes any loss; it is not a timeout guarantee.
 
 [FeedbackOracle](FeedbackOracle.tla) explores 15 finite sessions,
 54 distinct states, with one worktree, repeated deliveries, at most
-three observed work states and two named turns. `ExactFeedback`
+three observed work states, explicit comparisons and two named turns. `ExactFeedback`
 compares the sequence of requests to continue. `Terminates` assumes
 weak fairness for processing a finite sequence, not that the host
 will deliver a response. `RebaseOnResume`, `RepeatContinuation`,
 `RepeatNotice`, `IgnoreTurn` and `IgnoreWork` violate `ExactFeedback`.
 
 Use [session tests](../tests/test_agent_feedback.py) to compare real
-commands with the history tuples. Compare [status](../../scopes/eng/verification/README.md#completion-feedback)
-with an independently selected passing and failing job. Preserve old
+commands with the history tuples. Check local status with pending changes, then [verify reports](../../scopes/eng/verification/README.md#completion-feedback)
+for independently selected passing and failing jobs. Preserve old
 manual obligations and check the specific failed call and process
 exits rather than test totals.
 

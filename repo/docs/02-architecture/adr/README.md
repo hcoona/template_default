@@ -20,6 +20,7 @@ details with the code or the relevant design.
 | [ADR-0014](0014-engineering-authority.md) | Centralize engineering policy interpretation in eng | Accepted | [Separate callers and authority](../engineering-platform.md#where-to-add-behavior) | [Test: block a second script command surface](../../06-acceptance/engineering-platform.md#platform-001) |
 | [ADR-0015](0015-use-recursive-scope-slots.md) | Use recursive scope slots and a repository asset directory | Accepted | [Place direct children and repository assets](../repository-layout.md#physical-layout) | [Test: reject a synchronized classification layer](../../06-acceptance/layout.md#layout-001) |
 | [ADR-0016](0016-coordinate-native-workspaces.md) | Coordinate native workspaces through the catalog | Accepted | [Maintain repository workspaces](../workspaces.md#membership) | [Test: detect stale workspace selections](../../06-acceptance/workspaces.md#workspace-001) |
+| [ADR-0017](0017-separate-agent-coordination.md) | Separate engineering observations from agent coordination | Accepted | [Agent feedback boundary](../engineering-platform.md#agent-feedback-boundary) | [Test: distinguish a local answer from missing requested evidence](../../../../scopes/eng/docs/06-acceptance/completion.md#eng-015) |
 
 <details>
 <summary>Superseded decisions</summary>

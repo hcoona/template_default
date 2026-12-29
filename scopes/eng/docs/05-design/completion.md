@@ -1,42 +1,31 @@
-# Reading a completion handoff
+# Inspecting work and a publication
 
-A developer with a matching tool can ask [what remains](../04-contracts/completion.md)
-even without an agent. [CompletionEvidence](../../specs/CompletionEvidence.tla)
-models correlation at use, not the production of an
-[assessment](assessment.md). An automated verdict is an input, not the
-conclusion of a second coverage algorithm.
+[ENG-015](../03-requirements/completion.md#eng-015) has two operations.
+Both start with the same Git observation. [CompletionEvidence](../../specs/CompletionEvidence.tla)
+models their visible result under stable, readable inputs. I/O and decoding
+are preparation. With eventual I/O and fair steps the query terminates.
 
-1. Pin the base and current checkout using the same Git observations as
-   [planning](planning.md). A changed commit, dirty index or working
-   edit cannot disappear just because the net file diff is empty. Use
-   the union of net changes and pending paths from one full plan and
-   trace. Project the work and manual routes without
-   promoting potential impact into a test selection.
-2. Read the independent selection, publication record and delivery.
-   File reads and decoding are unobservable preparation. Match the
-   observed job exit and report digest. Require admission, the same
-   invocation and request, the original order and evidence seals,
-   compatible outcome, summaries and findings. The collection summary
-   must match the original sealed findings, not just agree with the
-   final totals. A retained gap cannot conceal a removed failure. Never reopen paths
-   named inside the report, infer the denominator from observed cases,
-   call `assess` again or borrow a missing response. `Delivered`
-   abstracts these integrity checks.
-3. For `SameAttempt` and `SameWork`, compare the live selection and
-   current clean source with the published subject, local merge parents,
-   tree and full plan and trace. A failure or gap of a correlated job
-   remains visible even if review is missing. Retain the original
-   decision, not a derived pass for this worktree. No result here
-   extends coverage to a different build, profile or revision.
-4. `ReviewMatches` requires the exact pair and publication. It cannot
-   authenticate the coordinator or determine what a reviewer read.
-   `Describe` commits the observation at the final comparison. A late
-   retry or edit invalidates the earlier observation. This assumes stable
-   ordinary Git and private inputs during a read; it is not a filesystem
-   transaction or protection against a writer replacing both controls
-   and evidence. Use a new query after a change.
+1. Pin the base and observe HEAD, index and visible files. Reuse the full
+   plan and trace. Combine net changes and pending paths by name. An empty
+   commit can change the comparison without changing any path.
+2. For local status, `selected` is false. A successful observation describes
+   that work even when dirty. The command has no execution or review input.
+3. For report verification, `selected` is true even if the file is missing.
+   The caller supplies the intended request and independent delivery facts.
+   `Delivered` checks the bytes, exit, admission, invocation, order, evidence
+   and summary consistency. Preserve sealed collection findings even if
+   every summary removed the same failure. Keep the original assessment.
+4. `SameAttempt` compares the requested revision tuple and attempt with
+   the publication. `SameWork` requires a clean matching source checkout,
+   the exact merge parents and tree, commit set, full plan and trace.
+   An intervening edit, new commit or different selected retry makes a
+   formerly matching report stale. Reissue the command on any change to
+   the selection. A failed or incomplete matched report retains its findings.
+5. `Describe` commits the answer after rechecking the comparison. A missing
+   plan or unstable checkout prevents a complete answer to either operation.
+   A report cannot fill those gaps. Assume stable files, trusted storage and
+   independently chosen inputs throughout a call.
 
-[Host calls](../../../../repo/docs/05-design/agent-feedback.md) can tell
-without planning that no handoff was supplied. Only the explicit status
-query or a selected handoff needs full qualification. Neither a prompt
-nor its absence decides correctness.
+[Session feedback](../../../../repo/docs/05-design/agent-feedback.md)
+uses only the local Git observation. Callers retain responsibility for
+the review and for checking whether external conditions have changed.

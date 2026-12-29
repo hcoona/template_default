@@ -37,18 +37,16 @@ commit counts even with no dirty files.
 
 By default, leave an unchanged starting state alone, even if it was
 dirty. Set `ENG_AGENT_BASE` to the agreed **full commit ID** before
-starting the host to include work already in progress. For a supervised
-job, optionally select the [external handoff](../../../scopes/eng/docs/04-contracts/completion.md#optional-handoff)
-with `ENG_AGENT_HANDOFF`. These are explicit opt-ins to inspecting the
-existing range. Keep the session settings stable. Do not infer a base
-from the report or select an attempt by arrival order.
+starting the host to include work already in progress. Keep the session settings
+stable. Inspect any [CI report](../../../scopes/eng/docs/04-contracts/completion.md#check-a-ci-report)
+separately. The hook observes the local comparison only.
 
-Allow one corrective prompt for a distinct changed state with outstanding
-work, or one for an uncertain comparison in a session. Suppress
+Allow one corrective prompt for a distinct changed state, or one for an
+uncertain comparison in a session. Suppress
 continuations and repeated prompts, including repeated turn IDs when
 available. Do not insist on another attempt. Report actual observations,
 unavailable checks and manual work if the gap cannot be closed.
-A changed state after a reminder may still need verification; the
+A changed state after a reminder may still need verification. The
 [manual query](../../../scopes/eng/docs/04-contracts/completion.md) is
 authoritative for the local observation, not a cached prompt.
 
@@ -70,7 +68,7 @@ Do not continue an inactive, cancelled, subagent, repeated or ambiguous
 event. Reject mixed lifecycle indicators before session access. In particular,
 Antigravity starts do not carry the other clients' `source` field;
 never treat a mixed resume as a fresh baseline.
-Give failure and gap counts only for a matching observed decision. A neutral output, activation failure, unsupported host, timeout,
+The reminder makes no claim about checks or review. A neutral output, activation failure, unsupported host, timeout,
 interruption, unreadable event or unavailable launcher supplies **no**
 verification. The host controls actual invocation and delivery. Review
 the [protocol and limits](../05-design/agent-feedback.md) and [client checks](../../verification/README.md#agent-completion).

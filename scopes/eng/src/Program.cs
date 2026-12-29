@@ -11,20 +11,23 @@ internal static class Program
             return await AgentHook.RunAsync(args[2] == "start");
         }
 
-        var status = args is ["agent", "status", "--base", _] or ["agent", "status", "--base", _, "--handoff", _];
+        var status = args is ["agent", "status", "--base", _];
+        var report = ReportCheck.Parse(args);
         var execute = args is ["execute", "pytest" or "node" or "dotnet" or "ruby"] or ["assess"];
         var planning = PlanRequest.Parse(args);
         var trace = planning != null || args is ["verify", "trace"] or ["trace", _];
         var layout = args is ["verify", "layout"];
         var includeScopes = layout || args is ["verify", "catalog", "--include-scopes"];
-        if (!status && !execute && !trace && !includeScopes && args is not (["context", _] or ["verify", "catalog"]))
+        if (!status && report == null && !execute && !trace && !includeScopes && args is not (["context", _] or ["verify", "catalog"]))
         {
             const string usage = "Usage: eng context <path> | eng verify catalog [--include-scopes] | eng verify layout"
                 + " | eng verify trace | eng trace <path> | eng impact --snapshot"
                 + " | eng impact --base REV [--prior-stdin] | eng plan --base REV [--prior-stdin]"
                 + " | eng plan --base BASE --head HEAD --candidate MERGE --attempt LABEL"
                 + " | eng execute pytest | eng execute node | eng execute dotnet | eng execute ruby | eng assess"
-                + " | eng agent status --base REV [--handoff DIR] | eng agent hook start | eng agent hook stop";
+                + " | eng agent status --base REV | eng agent hook start | eng agent hook stop"
+                + " | eng verify report FILE --base BASE --head HEAD --candidate MERGE --attempt LABEL"
+                + " --exit CODE --sha256 DIGEST";
             if (args is ["--help"] or ["-h"])
             {
                 Console.WriteLine(usage);
@@ -38,7 +41,8 @@ internal static class Program
         // A sealed native order does not interpret catalog declarations.
         var result = args switch
         {
-            _ when status => await AgentStatus.RunAsync(args[3], args.Length == 6 ? args[5] : null),
+            _ when status => await AgentStatus.RunAsync(args[3]),
+            _ when report != null => await AgentStatus.RunAsync(report.Request.Base, report),
             ["assess"] => await AssessmentCommand.RunAsync(Console.OpenStandardInput()),
             ["execute", "pytest"] => await PytestExecution.RunAsync(Console.OpenStandardInput()),
             ["execute", "node"] => await NodeExecution.RunAsync(Console.OpenStandardInput()),
