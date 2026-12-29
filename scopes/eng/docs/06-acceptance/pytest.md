@@ -18,7 +18,9 @@ TLA+: [Publish](../../specs/WorkerBatch.tla) → [ExactBatch](../../verification
   Require separate channels, at most two active processes, the ordered
   shared tool consumers and the same complete selection. Exercise a
   failed neighbor, missing executable, long output, installed tool,
-  mismatched order and locked isolated project. Block one launch and
+  mismatched order and locked isolated project. For a [workspace member](../../../../repo/docs/06-acceptance/workspaces.md#workspace-002),
+  substitute the parent package in the order and require rejection.
+  Block one launch and
   fail the log destination in the same run. Retain the other two exits.
 - Compare the [job evidence](../../../../repo/docs/06-acceptance/engineering-platform.md#platform-005);
   CLI execution success does not discharge a manual obligation.

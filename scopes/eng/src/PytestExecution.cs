@@ -6,7 +6,8 @@ namespace Eng;
 internal sealed record PytestRuntime(string Directory, string Executable, string Prefix, string Python,
     string Pytest, string Plugin, string? EnrollmentHash = null);
 internal sealed record PytestOrder(string Checkout, string Project, string Candidate, string Attempt,
-    string Invocation, string Tool, string AssemblyHash, PytestRuntime Runtime, Dictionary<string, string[]> Assignments);
+    string Invocation, string Tool, string AssemblyHash, PytestRuntime Runtime, Dictionary<string, string[]> Assignments,
+    string? Package = null);
 internal sealed record PytestDiscovery(string Invocation, PytestRuntime Runtime, string[][] Cases, string[] Modules,
     string[] Gaps, int Finish, int Returned);
 internal sealed record PytestBatch(PytestOrder Order, WorkerObservation[] Workers);
@@ -76,9 +77,29 @@ internal static class PytestExecution
             || string.IsNullOrWhiteSpace(runtime.Python) || string.IsNullOrWhiteSpace(runtime.Pytest)
             || (shared ? runtime.Executable != Environment.GetEnvironmentVariable("CI_PYTEST_PYTHON")
                 : runtime.Prefix != Environment.GetEnvironmentVariable("UV_PROJECT_ENVIRONMENT")
-                    || !File.Exists("uv.lock") || Environment.GetEnvironmentVariable("VIRTUAL_ENV") != null))
+                    || Environment.GetEnvironmentVariable("VIRTUAL_ENV") != null))
         {
             throw new InvalidDataException("Different pytest project or environment.");
+        }
+
+        if (!shared && File.Exists(Path.Join(order.Checkout, "pyproject.toml")))
+        {
+            if (string.IsNullOrWhiteSpace(order.Package) || Path.Exists("uv.lock")
+                || !File.Exists(Path.Join(order.Checkout, "uv.lock")))
+            {
+                throw new InvalidDataException("Expected a root-locked pytest workspace member.");
+            }
+            var member = await ProcessRunner.RunAsync(order.Checkout, "uv", "workspace", "dir",
+                "--project", order.Checkout, "--package", order.Package);
+            if (member.ExitCode != 0 || System.Text.Encoding.UTF8.GetString(member.Output)
+                != Environment.CurrentDirectory + "\n")
+            {
+                throw new InvalidDataException("Different pytest workspace member.");
+            }
+        }
+        else if (order.Package != null || (!shared && !File.Exists("uv.lock")))
+        {
+            throw new InvalidDataException("Unexpected package or missing pytest lock.");
         }
 
         // Local test-python can run with pending edits. A merge request must
@@ -206,7 +227,10 @@ internal static class PytestExecution
         };
         if (isolated)
         {
-            foreach (var arg in new[] { "run", "--locked", "--project", ".", "python" })
+            string[] target = order.Package == null ? ["--project", "."]
+                : ["--project", order.Checkout, "--package", order.Package];
+            string[] command = ["run", "--locked", .. target, "python"];
+            foreach (var arg in command)
             {
                 start.ArgumentList.Add(arg);
             }

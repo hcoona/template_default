@@ -81,7 +81,7 @@ TLA+: [Summary](../../specs/CIProtocol.tla) → [ExactResult](../../verification
 | Every required result passes, including the expected counterexamples | Automated verification passes. Review and any additional Windows checks retain their own status. |
 | [One subtest passes and another fails](../../tests/test_ci.py), then repeat with a skipped sibling or a missing parent | The complete mixed run fails without a gap. Each incomplete variation preserves the failure and adds a gap. Passing children cannot supply the parent phase. |
 | A required test is skipped, cancelled or inconclusive | Report its gap in each case. A successful surrounding process cannot fill it. |
-| Give an owner a locked pytest project under `tests/` and remove the lock | Mark the isolated selection incomplete. A [duplicate collection by the root](../../tests/test_ci.py) cannot supply the missing scoped results. |
+| Give an owner a pytest project under `tests/` and remove the root lock or [omit the member](workspaces.md#workspace-002) | Mark the isolated selection incomplete. A [duplicate collection by the root](../../tests/test_ci.py) cannot supply the missing scoped results. |
 | Break an isolated manifest beside a failed shared test and another locked project | Identify the unresolved manifest, retain the shared failure and finish the other project. |
 | Add a member test and a group test without updating pytest configuration | [Identify both missing modules](../../tests/test_ci.py) even if all configured roots pass. Include both suites and check that both gaps close. |
 | Misspell one configured test root while another supplies passing repository and model tests | Report the missing root. Neither suite can compensate. |

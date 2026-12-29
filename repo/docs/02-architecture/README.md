@@ -8,6 +8,8 @@
 
 - [Repository layout](repository-layout.md) covers registration, component
   identity, nested components and owner-local tests.
+- [Root workspaces](workspaces.md) covers generated membership, shared
+  tool settings and dependency updates across consumers.
 - [Documentation layout](documentation-layout.md) maps documents, executable
   models, verification inputs and templates to their owning scope.
 - [APM packages](apm-packages.md) shows how to install and update the

@@ -1,6 +1,6 @@
 # Repository tests
 
-Run `mise exec -- uv run --locked pytest repo/tests/` from the repository root.
+Run `mise exec -- uv run --locked --all-packages pytest repo/tests/` from the repository root.
 Omit `repo/tests/` to include the component suites listed in
 [pyproject.toml](../../pyproject.toml).
 
@@ -53,11 +53,10 @@ obligation has a reason and still needs separate review.
 ## Adding a pytest suite
 
 For a suite sharing the root environment, add the owner's test root
-to `tool.pytest.testpaths` in
-[pyproject.toml](../../pyproject.toml). Include the sources in the environment
-and update the lint and type-check selections. Registration alone doesn't
-run tests. Compare the expected IDs with
-`mise exec -- uv run --locked pytest --collect-only -q` from the root.
+to `sharedSuites` and [regenerate the settings](../docs/02-architecture/workspaces.md#membership).
+This selects loose tests for pytest, Ruff and Pyrefly. Compare expected IDs
+with `mise exec -- uv run --locked --all-packages pytest --collect-only -q`
+from the root.
 
 Under any `tests/` directory, reserve `test_*.py` and `*_test.py` for
 modules that contribute at least one collected case. CI reports each missing
@@ -67,20 +66,17 @@ Manual suites and helpers do not need placeholder tests.
 
 ## Isolated Python projects
 
-If a product needs a different Python version or dependency set, keep
-its native tests in an independently locked project at
-`<owner>/tests/pyproject.toml`. Declare `[project]`, its interpreter and
-test dependencies, and `[tool.pytest]` with the test paths. Register this
-manifest under the owner. Commit an adjacent `uv.lock`. Keep it out of
-the shared uv workspace and out of the root pytest selection. Use Python
-3.11 or later for `tomllib` and lock a compatible pytest 9 with its
-pluggy dependency: the plugin observes `pytest.SubtestReport` and whole
-hook calls. Recheck those interfaces on upgrades. The project
-is for native tests, not a second environment for repository automation.
+For a private test environment, register `<owner>/tests/pyproject.toml`
+with a named `[project]`, compatible interpreter and test dependencies
+and `[tool.pytest]` with explicit test paths. Include pytest 9 and its
+compatible pluggy dependency. Recheck `pytest.SubtestReport` and whole
+hook observations on upgrades. [Regenerate membership](../docs/02-architecture/workspaces.md#membership)
+and commit the root lock. Keep this suite out of `sharedSuites`.
+The CI driver selects it separately in a fresh environment.
 
-Run `mise exec -- uv run --locked -m repo.scripts test-python` at the repository
+Run `mise exec -- uv run --locked --all-packages -m repo.scripts test-python` at the repository
 root for all environments, or use
-`mise exec -- uv run --locked --project <owner>/tests -m pytest <owner>/tests`
+`mise exec -- uv run --locked --isolated --package <test-package> -m pytest <owner>/tests`
 for one. Check the component's documented prerequisites. CI discovers
 cases **before** execution in a fresh environment for each isolated project
 and checks modules against Git independently of pytest configuration.
@@ -126,7 +122,7 @@ No catalog or test selection follows from a model import.
 ## Node.js workspaces
 
 When adopting Node, pin Node and pnpm in the repository's mise configuration
-and lock. Select packages in the root `pnpm-workspace.yaml` and commit
+and lock. [Generate the root package list](../docs/02-architecture/workspaces.md#membership) and commit
 `pnpm-lock.yaml`. Keep generated output out of Git. A private workspace
 manifest for shared development tooling is not a component. Register the
 actual packages, including example consumers, in the owner catalog.
@@ -169,7 +165,7 @@ the test file path. CI requires each conventional
 A missing workspace, an excluded file, a duplicate case identifier or
 a skipped case cannot pass. Use non-test suffixes for fixture data.
 A workspace member without tests need not declare a dummy test command.
-Verify examples outside the root workspace separately.
+Include maintained examples. Model external consumers in disposable directories.
 
 Both callers use the selected [eng worker](../../scopes/eng/docs/04-contracts/node.md).
 For a local record add `--report /fresh/external/path.json` to

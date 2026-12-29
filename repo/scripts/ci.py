@@ -784,13 +784,32 @@ def pytest_project(
         # Never hide overlap with a valid project.
         env["CI_PYTEST_UNRESOLVED"] = json.dumps(sorted(map(str, unresolved)))
     invocation = uuid.uuid4().hex
+    package = None
     if label:
-        if not (root / "uv.lock").is_file():
-            raise ValueError(f"Missing test lockfile: {label}/uv.lock")
-        command = ["uv", "run", "--locked", "--project", ".", "python"]
         env.pop("VIRTUAL_ENV", None)
         env["UV_PROJECT_ENVIRONMENT"] = str(work / "venv")
         env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2])
+        if (checkout / "pyproject.toml").exists():
+            if not (checkout / "uv.lock").is_file() or (root / "uv.lock").exists():
+                raise ValueError(f"Expected only the root workspace lock for {label}.")
+            with (root / "pyproject.toml").open("rb") as stream:
+                metadata = tomllib.load(stream).get("project")
+            package = metadata.get("name") if isinstance(metadata, dict) else None
+            if not isinstance(package, str) or not package:
+                raise ValueError(f"Missing test package name: {label}")
+            # A product between the checkout and tests can stop uv's upward search.
+            target = ["--project", str(checkout), "--package", package]
+            resolved = subprocess.check_output(
+                ["uv", "workspace", "dir", *target], cwd=checkout, env=env
+            )
+            if os.fsdecode(resolved).removesuffix("\n") != str(root):
+                raise ValueError(f"Different workspace member for {label}.")
+        else:
+            # Standalone verification fixtures without a workspace.
+            if not (root / "uv.lock").is_file():
+                raise ValueError(f"Missing test lockfile: {label}/uv.lock")
+            target = ["--project", "."]
+        command = ["uv", "run", "--locked", *target, "python"]
     else:
         command = [sys.executable]
     command.extend(["-m", "pytest", "-p", "repo.tests.ci_pytest", "-q"])
@@ -859,6 +878,8 @@ def pytest_project(
         "runtime": runtime,
         "assignments": assignments,
     }
+    if package is not None:
+        order["package"] = package
     record: dict = {"order": order, "admitted": False}
     verdict.pytest_executions[project] = record
     ready = False

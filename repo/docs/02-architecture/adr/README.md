@@ -19,6 +19,7 @@ details with the code or the relevant design.
 | [ADR-0013](0013-separate-joint-contracts-from-groups.md) | Separate joint contracts from membership groups | Accepted | [Reserve membership for groups](../../03-requirements/joint-contracts.md#joint-001) | [Test: reject members and invalid references](../../06-acceptance/joint-contracts.md#joint-001) |
 | [ADR-0014](0014-engineering-authority.md) | Centralize engineering policy interpretation in eng | Accepted | [Separate callers and authority](../engineering-platform.md#where-to-add-behavior) | [Test: block a second script command surface](../../06-acceptance/engineering-platform.md#platform-001) |
 | [ADR-0015](0015-use-recursive-scope-slots.md) | Use recursive scope slots and a repository asset directory | Accepted | [Place direct children and repository assets](../repository-layout.md#physical-layout) | [Test: reject a synchronized classification layer](../../06-acceptance/layout.md#layout-001) |
+| [ADR-0016](0016-coordinate-native-workspaces.md) | Coordinate native workspaces through the catalog | Accepted | [Maintain repository workspaces](../workspaces.md#membership) | [Test: detect stale workspace selections](../../06-acceptance/workspaces.md#workspace-001) |
 
 <details>
 <summary>Superseded decisions</summary>

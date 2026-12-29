@@ -119,8 +119,13 @@ Otherwise a missing base ancestor could already contain those commits.
 
 [Plan](../../scripts/ci.py) pytest environments from the Git snapshot.
 For a project with pytest settings directly under an owner's `tests/`,
-require a separate lock and run collection and execution with the same
-temporary uv environment. Keep the shared test runner and scripts on
+use the [root workspace lock](../02-architecture/workspaces.md#membership)
+for both collection and execution in the same private uv environment.
+Select the root with `--project` and the declared name with `--package`.
+Compare `uv workspace dir` with the expected directory before collection.
+The [supervisor](../../../scopes/eng/docs/04-contracts/pytest.md#wire-fields)
+repeats the check before worker dispatch. Reject a second lock, an absent
+member or a package pointing to a sibling. Keep shared tests and scripts on
 the repository Python version. Match module paths to the nearest test
 project, and use the shared environment for the remaining modules.
 A failed collection doesn't cancel other environments. Keep modules
@@ -167,7 +172,7 @@ as a non-root Linux user on a filesystem supporting POSIX permissions.
 Permission tests skipped under root cannot establish a complete pass.
 Review and trust the [local configuration](../../../README.md#local-checks),
 install all tools with `mise install --locked` and run
-`mise exec -- uv run --locked -m repo.scripts ci --base BASE --head HEAD --candidate MERGE --attempt LOCAL`.
+`mise exec -- uv run --locked --all-packages -m repo.scripts ci --base BASE --head HEAD --candidate MERGE --attempt LOCAL`.
 Substitute full object IDs and a distinct local run label. Keep the log.
 This exercises the command independently of [host acceptance](../06-acceptance/ci.md#github-integration).
 

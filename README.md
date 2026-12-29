@@ -1,6 +1,6 @@
 # template_default
 
-A template for repositories with independent components and shared requirements.
+A template for polyglot monorepos with independent components and shared requirements.
 
 ## Overview
 
@@ -21,6 +21,8 @@ requirements and support commitments. It can use several projects to
 build and test them. A group can own tests shared by several components.
 [Register each project](repo/docs/02-architecture/repository-layout.md#registration)
 with its owner in [repo/repoCatalog.pkl](repo/repoCatalog.pkl).
+[Refresh the root workspaces](repo/docs/02-architecture/workspaces.md#membership)
+from those registrations. Each ecosystem resolves its own dependencies.
 Keep repository assets under `repo/` and independent children
 in their parent's [scopes/ slot](repo/docs/02-architecture/repository-layout.md#physical-layout).
 Use the [documentation guide](repo/docs/README.md) to find the original inputs,
@@ -79,7 +81,7 @@ Run `mise exec -- uv run --locked pytest -m "not tlc"` for the script,
 Install the [TLC tools](repo/verification/README.md) to include the model checks
 with `mise exec -- uv run --locked pytest`. For CI's complete Python
 selection, including [isolated suites](repo/tests/README.md#isolated-python-projects),
-use `mise exec -- uv run --locked -m repo.scripts test-python`. Run the
+use `mise exec -- uv run --locked --all-packages -m repo.scripts test-python`. Run the
 [native .NET suites](repo/tests/README.md#native-net-suites) separately with
 `mise exec -- uv run --locked -m repo.scripts test-dotnet`. The [PR workflow](.github/workflows/ci.yml) runs the
 [combined checks](repo/docs/05-design/ci.md) on a Linux merge checkout.

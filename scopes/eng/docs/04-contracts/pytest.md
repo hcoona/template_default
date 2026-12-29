@@ -2,7 +2,7 @@
 
 [ENG-010](../03-requirements/pytest.md#eng-010) is the native execution
 handoff, not another discovery or a command taking arbitrary arguments.
-For normal local use run `mise exec -- uv run --locked -m repo.scripts test-python`.
+For normal local use run `mise exec -- uv run --locked --all-packages -m repo.scripts test-python`.
 Full [CI](../../../../repo/docs/05-design/ci.md) uses the same adapter.
 Both select and check the direct tool first. Only use a trusted checkout,
 native environment and fresh private job storage. This is not a sandbox.
@@ -30,7 +30,7 @@ plugin observations with the execution.
 | `independent` | Optional, only explicit independent TLC cases. No CLI handoff. |
 | `models` | Remaining TLC cases or the entire model suite without a split. Second CLI consumer. |
 | `companion` | Optional, separately enrolled independent TLC cases. No CLI handoff. |
-| `isolated` | All cases in a separately locked pytest project. Runs alone. |
+| `isolated` | All cases in a locked test project with its own environment. Runs alone. |
 
 Shared work starts with `repository` and any `independent`. After
 both terminal observations, including handling of both output streams,
@@ -60,6 +60,12 @@ report to import. These internal names evolve with the matching checkout:
   the relative locked test project. Match the actual working directory.
   `candidate` must identify HEAD by full object ID in CI. Only the
   narrower development operation uses the literal `local`.
+- For an isolated suite in a checkout with a root Python manifest,
+  `package` is the workspace member name. Require the root lock and
+  reject an adjacent lock. Before dispatch, resolve the package from
+  the root with uv and match its directory to the selected project.
+  A standalone fixture without a root manifest still requires a local
+  lock and omits `package`. The shared suite always omits it.
 - `attempt` identifies the job. `invocation` is a fresh compact UUID
   per project collection. `tool` and `assemblyHash` identify the selected
   entry by absolute path and lowercase SHA-256 in addition to the caller's
