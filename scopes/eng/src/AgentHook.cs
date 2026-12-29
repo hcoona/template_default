@@ -92,7 +92,7 @@ internal sealed record AgentHook(string Host, string Session, string Turn, bool 
                 var cache = Environment.GetEnvironmentVariable("XDG_CACHE_HOME")
                     ?? Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache");
                 var directory = Path.Join(cache, "eng-feedback", key);
-                AgentFiles.CheckDirectory(root, directory, create: true);
+                AgentFiles.CreateCache(root, directory);
                 var origin = Path.Join(directory, "origin.json");
                 if (start)
                 {
@@ -100,7 +100,7 @@ internal sealed record AgentHook(string Host, string Session, string Turn, bool 
                 }
                 else
                 {
-                    reason = await hook.StopAsync(root, git, directory, origin, key);
+                    reason = await hook.StopAsync(git, directory, origin, key);
                 }
             }
 
@@ -146,12 +146,12 @@ internal sealed record AgentHook(string Host, string Session, string Turn, bool 
         }
     }
 
-    internal async Task<string?> StopAsync(string root, GitChanges git, string directory, string origin, string key)
+    internal async Task<string?> StopAsync(GitChanges git, string directory, string origin, string key)
     {
         var turn = Turn.Length == 0 ? null : Path.Join(directory, "turn-" + AgentFiles.Key(Turn));
         if (File.Exists(turn)) return null;
 
-        const string unknown = "Cannot confirm the session baseline or evidence. Check the agreed base manually.";
+        const string unknown = "Cannot confirm the session comparison. Check the agreed base manually.";
         var explanation = unknown;
         var marker = Path.Join(directory, "unknown");
         try
@@ -165,31 +165,11 @@ internal sealed record AgentHook(string Host, string Session, string Turn, bool 
             }
 
             var work = await git.ObserveAsync();
-            var folder = Environment.GetEnvironmentVariable(AgentStatus.Handoff);
-            if (folder == null && (ExplicitBase == null ? work.Stamp == anchor.Initial
-                    : work.Head == basis && !work.Dirty))
-            {
+            if (ExplicitBase == null ? work.Stamp == anchor.Initial : work.Head == basis && !work.Dirty)
                 return null;
-            }
 
-            var packet = AgentEvidence.Read(root, folder);
-            var stamp = AgentFiles.Key(work.Stamp, packet?.Key ?? "");
-            var changed = Path.Join(directory, "seen-" + stamp);
-            if (File.Exists(changed)) return null;
-            // No handoff is already enough to establish missing evidence.
-            // Do not pay for Pkl and full planning on every client event.
-            var detail = "No job or independent review supplied.";
-            if (packet != null)
-            {
-                var result = await AgentStatus.InspectAsync(root, git, basis, work, folder, packet);
-                if (result.Completion is not { } info) throw new InvalidDataException("Unknown scope.");
-                if (info.State == "recorded") return null;
-                var summary = info.Job is { State: "matched", Failures: { } failed, Gaps: { } gaps }
-                    ? $"failures: {failed.Length}; gaps: {gaps.Length}" : "outcome not observed";
-                detail = $"Job: {info.Job.State}; {summary}; review: {info.Review.State}.";
-            }
-            marker = changed;
-            explanation = $"{detail} Inspect: mise run --quiet --raw eng -- agent status --base {basis}.";
+            marker = Path.Join(directory, "seen-" + work.Stamp);
+            explanation = $"Inspect changes with mise run --quiet --raw eng -- agent status --base {basis}.";
         }
         catch (Exception ex) when (AgentFiles.Unavailable(ex))
         {

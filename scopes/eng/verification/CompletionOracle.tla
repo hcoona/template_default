@@ -2,9 +2,8 @@
 EXTENDS CompletionEvidence, TLC
 VARIABLES example, phase, live, read, answer
 vars == <<example,phase,live,read,answer>>
-Examples == {"recorded","missing","retry","edit","newHead","wrongBase",
-             "parents","tree","bytes","exit","receipt","noReview",
-             "reviewPair","reviewHash","open","failure","gap","both"}
+Examples == {"pass","local","missing","retry","edit","newHead","wrongBase",
+             "parents","tree","bytes","exit","receipt","failure","gap","both"}
 Order == [known |-> TRUE, attempt |-> "first"]
 First == [order |-> Order, clean |-> TRUE]
 Init ==
@@ -25,12 +24,10 @@ Advance ==
     /\ UNCHANGED <<example,phase,read,answer>>
 
 Present ==
-    LET p == [wanted |-> live.order, report |-> read, selected |-> example # "missing",
+    LET p == [wanted |-> live.order, report |-> read, selected |-> example # "local",
               clean |-> live.clean, current |-> example \notin {"newHead","wrongBase"},
-              merge |-> example \notin {"tree","parents"}, bytes |-> example # "bytes",
-              receipt |-> example # "receipt", exit |-> example # "exit",
-              review |-> example # "noReview", concerns |-> example = "open",
-              reviewPair |-> example # "reviewPair", reviewDigest |-> example # "reviewHash"]
+              merge |-> example \notin {"tree","parents"}, bytes |-> example \notin {"missing","bytes"},
+              receipt |-> example # "receipt", exit |-> example # "exit"]
     IN /\ phase = "read" /\ answer' = Describe(p) /\ phase' = "done"
        /\ UNCHANGED <<example,live,read>>
 Done == phase = "done"
@@ -39,27 +36,21 @@ Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
 Eventually == <>Done
 
 ExpectedJob ==
-    CASE example = "missing" -> "missing"
-      [] example \in {"bytes","exit","receipt"} -> "unavailable"
+    CASE example = "local" -> "not-observed"
+      [] example \in {"missing","bytes","exit","receipt"} -> "unavailable"
       [] live # First \/ example \in {"newHead","wrongBase","tree","parents"} -> "stale"
       [] OTHER -> "matched"
-ExpectedReview ==
-    CASE ExpectedJob # "matched" -> "unbound"
-      [] example = "noReview" -> "missing"
-      [] example = "open" -> "open"
-      [] example \in {"reviewPair","reviewHash"} -> "stale"
-      [] OTHER -> "referenced"
 ExactStatus ==
     Done =>
-        /\ answer.job = ExpectedJob /\ answer.review = ExpectedReview
-        /\ answer.quiet = (example \in {"recorded","edit","retry"} /\ live = First)
+        /\ answer.job = ExpectedJob
+        /\ answer.ok = (example \in {"pass","local","edit","retry"} /\ live = First)
         /\ answer.failure = (example \in {"failure","both"})
         /\ answer.gap = (example \in {"gap","both"})
 Bit(b) == IF b THEN 1 ELSE 0
-Emit == IF Done THEN PrintT(<<example,Bit(live # First),answer.job,answer.review,
-                             Bit(answer.quiet),Bit(answer.failure),Bit(answer.gap)>>)
+Emit == IF Done THEN PrintT(<<example,Bit(live # First),answer.job,
+                             Bit(answer.ok),Bit(answer.failure),Bit(answer.gap)>>)
         ELSE TRUE
 Ignore(p) == TRUE
 AcceptExit(p) == p.exit
-TrustPair(p) == p.reviewPair
+RequireJob(selected,matched,passed) == matched /\ passed
 ===========================================================================

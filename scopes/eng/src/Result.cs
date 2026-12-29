@@ -10,8 +10,8 @@ internal sealed record Diagnostic(string Code, string Message, string? Path = nu
         or "read-failed" or "invalid-declaration" or "unsupported-format" or "unresolved-evidence"
         or "test-root-unavailable" or "guidance-unavailable" or "trace-unavailable" or "planning-unavailable"
         or "execution-unavailable" or "pytest-incomplete" or "node-incomplete" or "dotnet-incomplete" or "ruby-incomplete"
-        or "assessment-unavailable" or "evidence-incomplete" or "completion-unavailable" or "review-incomplete"
-        or "job-missing" or "job-stale" or "job-unavailable";
+        or "assessment-unavailable" or "evidence-incomplete" or "completion-unavailable"
+        or "job-stale" or "job-unavailable";
 }
 
 internal sealed record OwnerInfo(string Kind, string Root, string? Id, string? PrimaryProject,

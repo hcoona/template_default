@@ -145,11 +145,12 @@ completion claim. A comparison against HEAD alone misses a commit
 made during the session. Planning sees no execution and assessment
 cannot see edits after publication. [PLATFORM-011](../03-requirements/engineering-platform.md#platform-011)
 therefore adds [bounded lifecycle feedback](../05-design/agent-feedback.md).
-The host supplies the event; the matching CLI observes the comparison,
-the independently selected publication and a separate review reference.
-The [manual query](../../../scopes/eng/docs/04-contracts/completion.md)
-works without host activation. This is not approval, another CI verdict
-or a requirement to execute a matrix at turn end.
+Under [ADR-0017](adr/0017-separate-agent-coordination.md), the host
+supplies events. The CLI observes changes and answers [local queries](../../../scopes/eng/docs/04-contracts/completion.md)
+with or without a host. A caller can separately [check a CI publication](../../../scopes/eng/docs/04-contracts/completion.md#check-a-ci-report)
+against independent expectations. The caller chooses how to delegate,
+checks review coverage against the final change and evidence, and
+decides what remains. No agent hierarchy or scheduler is required.
 
 ## Cutover
 

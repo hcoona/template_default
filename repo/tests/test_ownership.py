@@ -322,7 +322,7 @@ def test_model_inventory() -> None:
             "AdoptRetry",
             "TrustSource",
             "TrustJobExit",
-            "BorrowReview",
+            "RequirePublication",
         )
     )
     selected.extend(

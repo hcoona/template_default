@@ -1,9 +1,9 @@
 """Small real Git, plan, assessment and publication with synthetic native observations."""
 
 import json
-import os
 import shutil
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from repo.scripts import assessment, ci
@@ -77,15 +77,18 @@ components {
     return request, plan
 
 
-def save(folder: Path, name: str, value: dict):
-    (folder / (name + ".json")).write_bytes(assessment.encode(value) + b"\n")
+@dataclass
+class Publication:
+    path: Path
+    head: str
+    candidate: str
+    attempt: str
+    exit: int
+    digest: str
 
 
 def publish(root, tool, directory, request, planned, kind="pass"):
-    # Use the real single assessment, not a manually filled "passed" field.
-    slot = directory / "handoff"
-    slot.mkdir(mode=0o700, parents=True)
-    save(slot, "request", request)
+    # Observe the actual publication independently of the report contents.
     entry = directory / ci.ENG_ENTRY
     shutil.copytree(tool.parent, entry.parent)
     job = sample(
@@ -99,43 +102,42 @@ def publish(root, tool, directory, request, planned, kind="pass"):
     if kind in ("gap", "both"):
         job.gaps.add("missing observation")
     seal(job)
-    report = slot / "report.json"
+    report = directory / "ci-evidence.json"
     code = assessment.publish(
         root, directory, job, ci.build_info(entry), request, report
     )
     assert code == int(kind in ("failure", "gap", "both"))
     assert json.loads(report.read_bytes())["assessment"]["admitted"] is True
     digest = assessment.digest(report.read_bytes())
-    save(slot, "delivery", dict(exit=code, sha256=digest))
-    # Synthetic review reference exercises transport; no reviewer is inferred.
-    save(
-        slot,
-        "review",
-        dict(
-            base=request["base"],
-            head=request["head"],
-            reportSha256=digest,
-            outcome="reviewed",
-            reference="fixture-review",
-        ),
+    return Publication(
+        report, request["head"], request["candidate"], request["attempt"], code, digest
     )
-    return slot
 
 
-def query(root, tool, base, folder=None, *, installed=False):
+def query(root, tool, base, publication=None, *, installed=False):
     command = [tool] if installed else ["dotnet", tool]
-    env = os.environ.copy()
-    env.pop("ENG_AGENT_HANDOFF", None)
-    result = subprocess.run(
-        [
-            *command,
-            "agent",
-            "status",
+    if publication is None:
+        args = ["agent", "status", "--base", base]
+    else:
+        args = [
+            "verify",
+            "report",
+            publication.path,
             "--base",
             base,
-            *(["--handoff", folder] if folder else []),
-        ],
-        env=env,
+            "--head",
+            publication.head,
+            "--candidate",
+            publication.candidate,
+            "--attempt",
+            publication.attempt,
+            "--exit",
+            str(publication.exit),
+            "--sha256",
+            publication.digest,
+        ]
+    result = subprocess.run(
+        [*command, *args],
         cwd=root,
         capture_output=True,
         timeout=30,

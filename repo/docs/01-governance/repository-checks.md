@@ -63,7 +63,9 @@ narrow the suite.
   `mise exec -- uv run --locked -m repo.scripts check-acceptance`.
 - **Before claiming completion:** rerun the affected consumer and negative
   cases on the final inputs. Inspect [agent status](../../../scopes/eng/docs/04-contracts/completion.md)
-  against the agreed base. Give the revision, checks, observations and
+  against the agreed base. Its success describes local work only.
+  Match any [reported CI result](../../../scopes/eng/docs/04-contracts/completion.md#check-a-ci-report)
+  and independent review to the final revisions and attempt. Give the revision, checks, observations and
   unavailable work, including manual review. A local subset cannot attest
   to a merge candidate. Do not repeat a submitted job or change the
   user's files just to silence a reminder.

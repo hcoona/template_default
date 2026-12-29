@@ -198,6 +198,12 @@ not repeatedly interrupt for an unchanged starting edit, the same
 outstanding work or a forced continuation. Distinguish unknown scope
 from no change. Do not use the message text to infer work or intent.
 
+**Agent summary, 2026-12-29.** The maintainer agreed to separate local
+facts from coordination and migrate the internal callers together.
+Support developers, single agents and delegated work without prescribing
+roles, a scheduler or a record of approval. Callers select evidence and
+arrange review. Reminders must not infer whether either occurred.
+
 Use the [same local observation](../../../scopes/eng/docs/03-requirements/completion.md#eng-015)
 with or without a hook. Give actionable feedback without starting
 checks, expanding permissions, forcing a commit or retrying a lost

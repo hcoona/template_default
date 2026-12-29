@@ -173,7 +173,9 @@ gaps, retaining both as applicable. Only a complete automated pass is
 
 ## Completion feedback
 
-[Agent status](completion.md#reading-the-answer) uses this format.
+[Agent status](completion.md#reading-the-answer) reports a local comparison.
+[Report verification](completion.md#check-a-ci-report) also requires a
+matching automated pass. Both use this format.
 Only `eng agent hook start` and `eng agent hook stop` adapt to the
 [host response contract](../../../../repo/docs/04-contracts/agent-feedback.md#event-interface).
 Their exit 0 denotes a handled event even if the host is asked to

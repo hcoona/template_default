@@ -105,7 +105,7 @@ internal static class AgentFiles
     public static string Key(params string[] values) =>
         EvidenceJson.Digest(JsonSerializer.SerializeToUtf8Bytes(values));
 
-    public static void CheckDirectory(string root, string path, bool create = false)
+    public static void CreateCache(string root, string path)
     {
         if (!OperatingSystem.IsLinux() || !Path.IsPathFullyQualified(path)
             || Path.GetFullPath(path) != path || Path.TrimEndingDirectorySeparator(path) == root
@@ -113,16 +113,19 @@ internal static class AgentFiles
         {
             throw new InvalidDataException("Expected private external Linux storage.");
         }
-        var chain = new Stack<DirectoryInfo>();
-        for (var dir = new DirectoryInfo(path); dir != null; dir = dir.Parent) chain.Push(dir);
-        foreach (var dir in chain)
-        {
-            if (dir.LinkTarget != null) throw new InvalidDataException("Linked feedback directory.");
-        }
-        if (create) Directory.CreateDirectory(path, Private);
+        CheckParents(new DirectoryInfo(path));
+        Directory.CreateDirectory(path, Private);
         if (!Directory.Exists(path) || (File.GetUnixFileMode(path) & ~Private) != 0)
         {
             throw new InvalidDataException("Expected a private feedback directory.");
+        }
+    }
+
+    private static void CheckParents(DirectoryInfo? directory)
+    {
+        for (var dir = directory; dir != null; dir = dir.Parent)
+        {
+            if (dir.LinkTarget != null) throw new InvalidDataException("Linked directory.");
         }
     }
 
@@ -152,6 +155,7 @@ internal static class AgentFiles
     public static byte[] Read(string path, int limit = 65536)
     {
         var file = new FileInfo(path);
+        CheckParents(file.Directory);
         if (file.LinkTarget != null || file.Length <= 0 || file.Length > limit || !SingleFile(path))
         {
             throw new InvalidDataException("Invalid or oversized feedback file.");

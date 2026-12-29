@@ -298,9 +298,10 @@ TLA+: [Respond](../../specs/StopFeedback.tla) → [ExactFeedback](../../verifica
 
 Replay [session histories](../../tests/test_agent_feedback.py) including
 pre-existing work, same-path content or executable-bit edits, staging, new commits, duplicate
-delivery, missing or foreign anchors and a resume. A green result with
-no independent review reference still needs attention. Exercise host
-specific responses and suppression on continuation, cancellation and
+delivery, missing or foreign anchors and a resume. With an explicit base, include a
+pre-existing commit and suppress a reminder after returning to the
+clean base. Require a reminder to name the comparison without claiming
+missing checks or review. Exercise host-specific responses and suppression on continuation, cancellation and
 unsupported inputs. Mix cancellation or subagent indicators with a first stop; request no turn and create no state. Do not send event text or filenames back as prompts.
 
 Follow the [consumer procedure](../../verification/README.md#agent-completion)

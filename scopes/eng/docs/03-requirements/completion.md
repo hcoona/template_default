@@ -18,8 +18,10 @@ current source and comparison. Distinguish failed checks from gaps.
 Do not promote stale, incomplete or conflicting data, a workflow exit
 alone or another attempt to a current pass. No second assessment.
 
-Identify a matching review reference separately from job evidence;
-a reference cannot prove independence, adequacy, human confirmation
-or approval. Missing evidence means not observed, not necessarily
-not run. Support a [manual query](../04-contracts/completion.md) even
-if no host supports the event. See the [contrasts](../06-acceptance/completion.md#eng-015).
+The default query must succeed when it can describe local work, including
+pending edits, with no publication supplied. Report verification and review
+as unobserved. A separate, explicit report check can succeed only for a
+matching, complete automated pass. Preserve manual obligations in both
+operations. Callers arrange independent review and decide when work is
+complete. No observation here grants approval. See the
+[contrasts](../06-acceptance/completion.md#eng-015).

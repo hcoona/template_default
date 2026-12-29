@@ -5,11 +5,10 @@ First == [start |-> TRUE, stamp |-> "A",fresh |-> TRUE]
 Resume == [First EXCEPT !.stamp = "B", !.fresh = FALSE]
 StopAt(v) ==
     [start |-> FALSE, stamp |-> v, turn |-> "", explicit |-> FALSE,
-     eligible |-> TRUE,active |-> FALSE,matched |-> FALSE,
-     passed |-> FALSE,reviewed |-> FALSE]
+     eligible |-> TRUE, active |-> FALSE, pending |-> FALSE]
 B == StopAt("B")
 C == StopAt("C")
-Pinned == [B EXCEPT !.explicit = TRUE, !.matched = TRUE, !.passed = TRUE]
+Pinned == [StopAt("A") EXCEPT !.explicit = TRUE, !.pending = TRUE]
 Hist == [idle |-> <<First,StopAt("A")>>,
          existing |-> <<First,StopAt("A"),B>>,
          commit |-> <<First,B>>, message |-> <<First,B>>,
@@ -22,8 +21,8 @@ Hist == [idle |-> <<First,StopAt("A")>>,
          cancelled |-> <<First,[B EXCEPT !.eligible = FALSE]>>,
          sameTurn |-> <<First,[B EXCEPT !.turn = "1"],[C EXCEPT !.turn = "1"],
                        [C EXCEPT !.turn = "2"]>>,
-         review |-> <<First,Pinned>>,
-         recorded |-> <<First,[Pinned EXCEPT !.reviewed = TRUE]>>]
+         pinned |-> <<First,Pinned>>,
+         restored |-> <<First,[B EXCEPT !.explicit = TRUE]>>]
 Examples == DOMAIN Hist
 Input(s) == Hist[s]
 Expected(s) ==
@@ -31,7 +30,7 @@ Expected(s) ==
       [] s \in {"missing","active"} -> <<1,0>>
       [] s = "duplicate" -> <<1,0,1,0>>
       [] s = "sameTurn" -> <<1,0,1>>
-      [] s \in {"idle","cancelled","recorded"} -> <<0>>
+      [] s \in {"idle","cancelled","restored"} -> <<0>>
       [] OTHER -> <<1>>
 ExactFeedback == Done => replies = Expected(scenario)
 Terminates == <>Done

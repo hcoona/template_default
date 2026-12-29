@@ -17,13 +17,14 @@ not mistaken for the starting edit. A missing or damaged anchor means
 unknown, not the current HEAD. Use a private cache namespace keyed by
 worktree, host and session. Never store event text or transcript paths.
 
-On Stop, reject ineligible events before planning. An unchanged implicit
-session needs no lookup. With new work but no handoff, a current job
-is necessarily unobserved. For a supplied handoff use the
-[status operation](../../../scopes/eng/docs/05-design/completion.md);
-a matching decision and reference suppress another prompt, not manual
-obligations. Compare both the work and handoff identity when bounding
-repeated advice. An exclusive reservation precedes response publication.
+On Stop, reject ineligible events before planning. Compare the current
+work fingerprint with the initial one. With an explicit base, compare
+HEAD with that base and include pending files. Returning to a clean
+explicit base needs no reminder. An unknown comparison gets one bounded
+notice. Only the work fingerprint and turn identify repeated reminders.
+No job or review observation enters this decision. The caller can use
+[local status and report verification](../../../scopes/eng/docs/04-contracts/completion.md)
+independently of host events. An exclusive reservation precedes response publication.
 On interruption a prompt may be lost; no attempt is replayed. A missing
 reservation capability is not permission to send unbounded prompts.
 

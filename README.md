@@ -103,7 +103,8 @@ to follow an obligation. A declared or verified link is not a passed test.
 Before claiming completion, run
 `mise run --quiet --raw eng -- agent status --base REV` with the agreed
 base commit. [Status](scopes/eng/docs/04-contracts/completion.md) shows
-outstanding evidence and manual work. The optional [session and stop
+local changes and manual obligations. Check [CI evidence](scopes/eng/docs/04-contracts/completion.md#check-a-ci-report)
+and independent review separately. The optional [session and stop
 events](repo/docs/04-contracts/agent-feedback.md) can build the checkout
 CLI and request a follow-up turn. Neither the command nor the hook
 approves a change.

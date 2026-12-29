@@ -1,5 +1,5 @@
 ------------------------- MODULE StopFeedback -----------------------------
-EXTENDS CompletionEvidence, Sequences, Naturals
+EXTENDS Sequences, Naturals
 
 \* PLATFORM-011. One host/session/worktree. Events include any forced
 \* continuation. No assumption that a host will display or obey a reply.
@@ -18,15 +18,14 @@ Start ==
     /\ UNCHANGED <<scenario,noticed,turns,replies>>
 
 FirstStop(e) == e.eligible /\ ~e.active
-Changed(initial,e) == initial # e.stamp \/ e.explicit
+Changed(initial,e) == IF e.explicit THEN e.pending ELSE initial # e.stamp
 NewState(seen,v) == v \notin seen
 NewTurn(seen,t) == t = "" \/ t \notin seen
 Respond ==
     /\ ~Done /\ ~event.start
     /\ LET unknown == anchor = "absent" \/ event.stamp = "unknown"
            key == IF unknown THEN "unknown" ELSE event.stamp
-           needed == unknown \/ (Changed(anchor,event)
-                       /\ ~Quiet(event.matched,event.passed,event.reviewed))
+           needed == unknown \/ Changed(anchor,event)
            ask == FirstStop(event) /\ needed /\ NewState(noticed,key)
                      /\ NewTurn(turns,event.turn)
        IN /\ replies' = Append(replies,IF ask THEN 1 ELSE 0)
