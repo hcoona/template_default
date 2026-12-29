@@ -91,7 +91,9 @@ the fault directly. Report an unavailable run as a gap.
 
 **On a host** — Run [Mutation feedback](../../.github/workflows/mutation.yml)
 manually or call it from a downstream PR job. Pass a checkout-relative
-`directory` as above and `python: true` for Python. Use the Stryker
+`directory` as above and `python: true` for Python. For multiple .NET
+calls in one run, give each a distinct `artifact_key` such as `orders`
+or `billing` so the uploads have different names. Use the Stryker
 artifact or the mutmut job log for that revision. Keep the normal full
 verification job. A successful process can still report survivors.
 

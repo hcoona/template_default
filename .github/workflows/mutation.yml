@@ -16,6 +16,10 @@ on:
       directory:
         required: true
         type: string
+      artifact_key:
+        description: Unique artifact suffix when calling Stryker more than once per run
+        type: string
+        default: default
       python:
         type: boolean
         default: false
@@ -44,7 +48,7 @@ jobs:
         if: ${{ !inputs.python }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: stryker-${{ github.run_attempt }}-${{ strategy.job-index }}
+          name: stryker-${{ github.run_attempt }}-${{ inputs.artifact_key || 'default' }}
           path: ${{ runner.temp }}/stryker/**/mutation-report.json
           if-no-files-found: error
           retention-days: 14
