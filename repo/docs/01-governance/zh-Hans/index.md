@@ -17,6 +17,7 @@
 - [2026-12-14 工具选择](sources/2026-12-14_02_initial-tools-choices.md)
 - [2026-12-14 依赖版本管理](sources/2026-12-14_03_dependency-version-management.md)
 - [2026-12-14 目录结构与项目分组](sources/2026-12-14_04_directory-structure-project-group.md)
+- [2026-12-28 单仓库](sources/2026-12-28_01_monorepo.md)
 
 ### 治理
 

@@ -53,9 +53,11 @@ phrase	agent skill	智能体技能
 phrase	ai agent	AI 智能体
 phrase	build artifact	构建产物
 phrase	build number	构建号
+phrase	build process	构建流程
 phrase	candidate file	候选文件
 phrase	candidate revision	候选修订版
 phrase	case-sensitive path	区分大小写的路径
+phrase	centralized registry	集中式注册表
 phrase	check out a branch	检出分支
 phrase	checkout task	检出任务
 phrase	CI job	CI 作业
@@ -68,6 +70,8 @@ phrase	commit a transaction	提交事务
 phrase	component group	组件组
 phrase	current checkout	当前检出目录
 phrase	dependency group	依赖组
+phrase	dependency management	依赖管理
+phrase	diamond dependency	钻石依赖
 phrase	direct member	直接成员
 phrase	distributed system	分布式系统
 phrase	document index	文档索引
@@ -87,11 +91,14 @@ phrase	job attempt	作业尝试
 phrase	link destinations	链接目标
 phrase	model checker	模型检测器
 phrase	model-based testing	基于模型的测试
+phrase	monorepo	单仓库
 phrase	Node.js runtime	Node.js 运行时
 phrase	object property	对象属性
 phrase	package manifest	包声明文件
+phrase	polyglot monorepo	多语言单仓库
 phrase	primary project	主项目
 phrase	project catalog	项目总表
+phrase	project discovery	项目发现
 phrase	project id	项目 ID
 phrase	project inventory	项目枚举列表
 phrase	project owner	项目责任主体
