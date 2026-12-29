@@ -136,6 +136,7 @@
 - [Ruby 测试套件的执行过程](../../../../scopes/eng/docs/03-requirements/zh-Hans/ruby.md)
 - [已验证的作用域](../../../../scopes/eng/docs/03-requirements/zh-Hans/scopes.md)
 - [追踪变更](../../../../scopes/eng/docs/03-requirements/zh-Hans/trace.md)
+- [本地文档翻译](../../../../scopes/eng/docs/03-requirements/zh-Hans/translation.md)
 
 ### 契约
 
@@ -154,6 +155,7 @@
 - [RSpec 的执行与结束流程](../../../../scopes/eng/docs/04-contracts/zh-Hans/ruby.md)
 - [已验证的作用域视图](../../../../scopes/eng/docs/04-contracts/zh-Hans/scopes.md)
 - [决策与需求追溯](../../../../scopes/eng/docs/04-contracts/zh-Hans/trace.md)
+- [在本地翻译文档](../../../../scopes/eng/docs/04-contracts/zh-Hans/translation.md)
 
 ### 设计
 
@@ -180,6 +182,7 @@
 - [Ruby 验收](../../../../scopes/eng/docs/06-acceptance/zh-Hans/ruby.md)
 - [已通过作用域验收](../../../../scopes/eng/docs/06-acceptance/zh-Hans/scopes.md)
 - [追溯验收](../../../../scopes/eng/docs/06-acceptance/zh-Hans/trace.md)
+- [翻译检查](../../../../scopes/eng/docs/06-acceptance/zh-Hans/translation.md)
 
 ### 测试指南
 

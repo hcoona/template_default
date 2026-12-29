@@ -31,6 +31,9 @@ eng verify layout
 - app: [ENG-015](../../06-acceptance/zh-Hans/completion.md#eng-015) — [test_completion_oracle](../../../tests/test_completion.py)
 - app: [ENG-016](../../06-acceptance/zh-Hans/ruby.md#eng-016) — [test_ruby_oracle](../../../tests/test_ruby_execution.py)
 - app: [ENG-017](../../06-acceptance/zh-Hans/pytest.md#eng-017) — [test_companion_oracle](../../../tests/test_companion.py)
+- app: [ENG-018](../../06-acceptance/zh-Hans/translation.md#eng-018) — [test_local_translation](../../../tests/test_translation.py)
+
+有关本地文档的翻译，请参阅 [术语及模型工作流](../../04-contracts/zh-Hans/translation.md)。
 
 如需查看 [已验证的作用域视图](../../04-contracts/zh-Hans/scopes.md)，请使用 `eng verify catalog --include-scopes`。当前操作与计划功能的边界划分，请参阅 [CLI 设计](../../02-architecture/zh-Hans/platform.md)。
 
@@ -89,7 +92,8 @@ eng verify layout
 | [ENG-011 · Node](../../03-requirements/zh-Hans/node.md#eng-011) | [成员步骤](../../06-acceptance/zh-Hans/verification/README.md#node-steps) | [监督机制](../../05-design/zh-Hans/node.md) → [流程对比](../../../tests/test_node_execution.py) | [运行时与输出结果](../../06-acceptance/zh-Hans/node.md#eng-011) |
 | [ENG-012 · .NET](../../03-requirements/zh-Hans/dotnet.md#eng-012) | [测试目标](../../06-acceptance/zh-Hans/verification/README.md#dotnet-targets) | [监督机制](../../05-design/zh-Hans/dotnet.md) → [流程对比](../../../tests/test_dotnet_execution.py) | [内层构建与 TRX](../../06-acceptance/zh-Hans/dotnet.md#eng-012) |
 | [ENG-013 · 评估](../../03-requirements/zh-Hans/assessment.md#eng-013) | [执行尝试裁决](../../06-acceptance/zh-Hans/verification/README.md#assessment) | [决策](../../05-design/zh-Hans/assessment.md) → [用例与流程探针](../../../tests/test_assessment.py) | [完整证据](../../06-acceptance/zh-Hans/assessment.md#eng-013) |
-| [ENG-014 · 模型注册](../../03-requirements/zh-Hans/pytest.md#eng-014) | [网关](../../06-acceptance/zh-Hans/verification/README.md#model-enrollment) | [准入](../../05-design/zh-Hans/pytest.md#admission-refinement) → [orders](../../../tests/test_enrollment.py) | [授权](../../06-acceptance/zh-Hans/pytest.md#eng-014) |
+| [ENG-014 · 模型注册](../../03-requirements/zh-Hans/pytest.md#eng-014) | [网关](../../06-acceptance/zh-Hans/verification/README.md#model-enrollment) | [准入](../../05-design/zh-Hans/pytest.md#admission-refinement) → [执行指令](../../../tests/test_enrollment.py) | [授权](../../06-acceptance/zh-Hans/pytest.md#eng-014) |
 | [ENG-015 · 智能体状态](../../03-requirements/zh-Hans/completion.md#eng-015) | [当前证据](../../06-acceptance/zh-Hans/verification/README.md#completion-feedback) | [相关性](../../05-design/zh-Hans/completion.md) → [CLI 探针](../../../tests/test_completion.py) | [完成反馈](../../06-acceptance/zh-Hans/completion.md#eng-015) |
 | [ENG-016 · Ruby](../../03-requirements/zh-Hans/ruby.md#eng-016) | [测试套件](../../../specs/RubySuite.tla) | [执行](../../../src/RubyExecution.cs) → [原生观测](../../../tests/test_ruby_execution.py) | [出席与关闭](../../06-acceptance/zh-Hans/ruby.md#eng-016) |
-| [ENG-017 · 第二波攻势](../../03-requirements/zh-Hans/pytest.md#eng-017) | [这两对都](../../06-acceptance/zh-Hans/verification/README.md#second-wave) | [加入](../../05-design/zh-Hans/pytest.md#second-wave) → [worker](../../../tests/test_companion.py) 与 [裁决比较](../../../tests/test_companion_verdict.py) | [分别完成](../../06-acceptance/zh-Hans/pytest.md#eng-017) |
+| [ENG-017 · 第二批测试任务](../../03-requirements/zh-Hans/pytest.md#eng-017) | [这两对](../../06-acceptance/zh-Hans/verification/README.md#second-wave) | [Join](../../05-design/zh-Hans/pytest.md#second-wave) → [工作进程](../../../tests/test_companion.py) 与 [裁决比较](../../../tests/test_companion_verdict.py) | [独立完成](../../06-acceptance/zh-Hans/pytest.md#eng-017) |
+| [ENG-018 · 本地文档翻译](../../03-requirements/zh-Hans/translation.md#eng-018) | [映射](../../04-contracts/zh-Hans/translation.md#mapping) | [RunAsync](../../../src/Translation.cs) → [test_local_translation](../../../tests/test_translation.py) | [翻译检查](../../06-acceptance/zh-Hans/translation.md#eng-018) |

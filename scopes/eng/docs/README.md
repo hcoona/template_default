@@ -37,6 +37,9 @@ still carry useful findings.
 - app: [ENG-015](06-acceptance/completion.md#eng-015) — [test_completion_oracle](../tests/test_completion.py)
 - app: [ENG-016](06-acceptance/ruby.md#eng-016) — [test_ruby_oracle](../tests/test_ruby_execution.py)
 - app: [ENG-017](06-acceptance/pytest.md#eng-017) — [test_companion_oracle](../tests/test_companion.py)
+- app: [ENG-018](06-acceptance/translation.md#eng-018) — [test_local_translation](../tests/test_translation.py)
+
+For local documentation translation, see the [terminology and model workflow](04-contracts/translation.md).
 
 For a [verified scope view](04-contracts/scopes.md) use
 `eng verify catalog --include-scopes`. See the [CLI design](02-architecture/platform.md)
@@ -164,3 +167,4 @@ limits. Acceptance scenarios also include manual checks.
 | [ENG-015 · Agent status](03-requirements/completion.md#eng-015) | [Current evidence](../verification/README.md#completion-feedback) | [Correlation](05-design/completion.md) → [CLI probes](../tests/test_completion.py) | [Completion feedback](06-acceptance/completion.md#eng-015) |
 | [ENG-016 · Ruby](03-requirements/ruby.md#eng-016) | [Suite](../specs/RubySuite.tla) | [Execution](../src/RubyExecution.cs) → [native observations](../tests/test_ruby_execution.py) | [Attendance and closure](06-acceptance/ruby.md#eng-016) |
 | [ENG-017 · Second wave](03-requirements/pytest.md#eng-017) | [Both pairs](../verification/README.md#second-wave) | [Join](05-design/pytest.md#second-wave) → [worker](../tests/test_companion.py) and [verdict comparisons](../tests/test_companion_verdict.py) | [Separate completion](06-acceptance/pytest.md#eng-017) |
+| [ENG-018 · Local documentation translation](03-requirements/translation.md#eng-018) | [Mapping](04-contracts/translation.md#mapping) | [RunAsync](../src/Translation.cs) → [test_local_translation](../tests/test_translation.py) | [Translation checks](06-acceptance/translation.md#eng-018) |

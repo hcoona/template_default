@@ -46,3 +46,8 @@ files = ["{docs,tests,verification}/*.md", "{docs,tests,verification}/**/*.md", 
 source = "../../../../scopes"
 target = "assets/input/scopes"
 files = ["**/{docs,tests,verification}/*.md", "**/{docs,tests,verification}/**/*.md", "! **/node_modules/**", "! **/.venv/**", "! **/bin/**", "! **/obj/**"]
+
+[[module.mounts]]
+source = "../translation"
+target = "assets/translation"
+files = ["terms.tsv", "senses.tsv", "instructions.json"]

@@ -3,8 +3,15 @@
 {{- if and $url.Path (not $url.IsAbs) (not $url.Host) -}}
   {{- $file := path.Join (path.Dir .Page.Params.src) $url.Path -}}
   {{- $catalog := partialCached "catalog.html" site -}}
-  {{- with index $catalog.urls $file -}}
-    {{- $href = . -}}
+  {{- $page := index $catalog.urls $file -}}
+  {{- if $page -}}
+    {{- $href = $page -}}
+  {{- else if hasPrefix $file "repo/docs/07-operations/translation/" -}}
+    {{- with resources.Get (strings.TrimPrefix "repo/docs/07-operations/" $file) -}}
+      {{- $href = .RelPermalink -}}
+    {{- else -}}
+      {{- errorf "Missing translation resource %s" $file -}}
+    {{- end -}}
   {{- else -}}
     {{- $kind := cond (or (hasSuffix $url.Path "/") (not (path.Ext $file))) "tree" "blob" -}}
     {{- $href = printf "%s/%s/%s/%s" site.Params.repository $kind site.Params.branch $file -}}

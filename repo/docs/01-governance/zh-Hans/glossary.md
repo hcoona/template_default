@@ -2,6 +2,8 @@
 
 [中文目录](index.md) · [文档指南](README.md)
 
+[机读词表](../../07-operations/translation/terms.tsv) · [消歧规则](../../07-operations/translation/senses.tsv) · [模型提示词](../../07-operations/translation/instructions.json) · [本地翻译流程](../../../../scopes/eng/docs/04-contracts/zh-Hans/translation.md#local-use)
+
 本文档由 Qwen3.5-9B 归纳术语并对照用例，HY-MT1.5-7B 据此结合上下文重译。随后 Qwen3.5-9B 对照原文机审，程序比对 Markdown 结构。请注意，内容未经人工审校，仅供参考。
 
 翻译时优先保留局部定义和完整短语，同一概念统一译名，不同含义依情境区分。代码、命令、标识符及图表定义均保持原样。must、should、may 等模态词强弱有别，若有歧义请对照原文确认。

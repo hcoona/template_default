@@ -16,15 +16,20 @@ internal static class Program
         var planning = PlanRequest.Parse(args);
         var trace = planning != null || args is ["verify", "trace"] or ["trace", _];
         var layout = args is ["verify", "layout"];
+        var translation = args is ["translate", "plan"] or ["translate", "plan", _]
+            or ["translate", "draft" or "review" or "render" or "suggest", _]
+            or ["translate", "draft" or "review" or "render" or "suggest", _, _];
         var includeScopes = layout || args is ["verify", "catalog", "--include-scopes"];
-        if (!status && !execute && !trace && !includeScopes && args is not (["context", _] or ["verify", "catalog"]))
+        if (!translation && !status && !execute && !trace && !includeScopes && args is not (["context", _] or ["verify", "catalog"]))
         {
             const string usage = "Usage: eng context <path> | eng verify catalog [--include-scopes] | eng verify layout"
                 + " | eng verify trace | eng trace <path> | eng impact --snapshot"
                 + " | eng impact --base REV [--prior-stdin] | eng plan --base REV [--prior-stdin]"
                 + " | eng plan --base BASE --head HEAD --candidate MERGE --attempt LABEL"
                 + " | eng execute pytest | eng execute node | eng execute dotnet | eng execute ruby | eng assess"
-                + " | eng agent status --base REV [--handoff DIR] | eng agent hook start | eng agent hook stop";
+                + " | eng agent status --base REV [--handoff DIR] | eng agent hook start | eng agent hook stop"
+                + " | eng translate plan [SOURCE] | eng translate (suggest|draft|review) SOCKET [SOURCE]"
+                + " | eng translate render DIRECTORY [SOURCE]";
             if (args is ["--help"] or ["-h"])
             {
                 Console.WriteLine(usage);
@@ -38,6 +43,7 @@ internal static class Program
         // A sealed native order does not interpret catalog declarations.
         var result = args switch
         {
+            _ when translation => await Translation.RunAsync(args[1..]),
             _ when status => await AgentStatus.RunAsync(args[3], args.Length == 6 ? args[5] : null),
             ["assess"] => await AssessmentCommand.RunAsync(Console.OpenStandardInput()),
             ["execute", "pytest"] => await PytestExecution.RunAsync(Console.OpenStandardInput()),

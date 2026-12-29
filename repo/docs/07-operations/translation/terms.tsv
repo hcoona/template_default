@@ -1,0 +1,244 @@
+kind	English	zh-Hans
+modal	at least	至少
+modal	at most	至多
+modal	can	能够
+modal	may	可以
+modal	must	必须
+modal	must be able to	必须能够
+modal	must not	禁止
+modal	only if	仅当
+modal	should	应当
+modal	should not	不应
+modal	unless	除非
+name	AGENTS.md	AGENTS.md
+name	API	API
+name	APM	APM
+name	Billing	Billing
+name	CI	CI
+name	CLI	CLI
+name	Codex	Codex
+name	eng	eng
+name	Git	Git
+name	GitHub	GitHub
+name	Hugo	Hugo
+name	HY-MT	HY-MT
+name	JavaScript	JavaScript
+name	Linux	Linux
+name	macOS	macOS
+name	Mermaid	Mermaid
+name	MSBuild	MSBuild
+name	Node.js	Node.js
+name	NuGet	NuGet
+name	Orders	Orders
+name	Pkl	Pkl
+name	pnpm	pnpm
+name	PowerShell	PowerShell
+name	pytest	pytest
+name	Python	Python
+name	Qwen	Qwen
+name	RSpec	RSpec
+name	Ruby	Ruby
+name	Ruff	Ruff
+name	Rules	Rules
+name	Rust	Rust
+name	Settlement	Settlement
+name	TLA+	TLA+
+name	TLC	TLC
+name	TypeScript	TypeScript
+name	Vitest	Vitest
+name	Windows	Windows
+phrase	acceptance cases	验收用例
+phrase	acceptance criteria	验收标准
+phrase	agent skill	智能体技能
+phrase	ai agent	AI 智能体
+phrase	build artifact	构建产物
+phrase	build number	构建号
+phrase	candidate file	候选文件
+phrase	candidate revision	候选修订版
+phrase	case-sensitive path	区分大小写的路径
+phrase	check out a branch	检出分支
+phrase	checkout task	检出任务
+phrase	CI job	CI 作业
+phrase	claim a directory	认领目录
+phrase	claim completion	宣称完成
+phrase	code coverage	代码覆盖率
+phrase	command line	命令行
+phrase	command-line tool	命令行工具
+phrase	commit a transaction	提交事务
+phrase	component group	组件组
+phrase	current checkout	当前检出目录
+phrase	dependency group	依赖组
+phrase	direct member	直接成员
+phrase	distributed system	分布式系统
+phrase	document index	文档索引
+phrase	engineering scope	工程作用域
+phrase	evidence assessment	证据评估
+phrase	execution order	执行顺序
+phrase	file owner	文件所有者
+phrase	first attempt	首次尝试
+phrase	git commit	Git 提交
+phrase	git index	Git 索引
+phrase	glossary	术语表
+phrase	host machine	宿主机
+phrase	independent review	独立评审
+phrase	input validation	输入校验
+phrase	issued order	下发的执行指令
+phrase	job attempt	作业尝试
+phrase	link destinations	链接目标
+phrase	model checker	模型检测器
+phrase	model-based testing	基于模型的测试
+phrase	Node.js runtime	Node.js 运行时
+phrase	object property	对象属性
+phrase	package manifest	包声明文件
+phrase	primary project	主项目
+phrase	project catalog	项目总表
+phrase	project id	项目 ID
+phrase	project inventory	项目枚举列表
+phrase	project owner	项目责任主体
+phrase	project registration	项目注册
+phrase	purchase order	采购订单
+phrase	pytest worker	pytest 工作进程
+phrase	repository root	仓库根目录
+phrase	retry	重试
+phrase	root scope	根作用域
+phrase	scope of the review	评审适用范围
+phrase	session receipt	执行回执
+phrase	shared test	共享测试
+phrase	state transition	状态转换
+phrase	test case	测试用例
+phrase	test coverage	测试覆盖范围
+phrase	test discovery	测试发现
+phrase	test fixture	测试夹具
+phrase	test suite	测试套件
+phrase	the Orders example	Orders 示例
+phrase	tla+ specification	TLA+ 规范
+phrase	toolchain	工具链
+phrase	trace a requirement	追溯需求
+phrase	user input	用户输入
+phrase	verification evidence	验证证据
+phrase	worker node	工作节点
+phrase	workflow run	工作流运行
+status	Accepted	已采纳
+status	Deprecated	已弃用
+status	Proposed	已提议
+status	Rejected	已拒绝
+status	Superseded	已被取代
+term	acceptance	验收
+term	adapter	适配层
+term	agent	智能体
+term	agent hook	智能体钩子
+term	assertion	断言
+term	assessment	评估
+term	attempt	执行尝试
+term	baseline	基线
+term	branch	分支
+term	build	构建
+term	bundle	交付包
+term	caller	调用方
+term	candidate	候选版本
+term	case	用例
+term	catalog	项目总表
+term	check	检查
+term	checkout	检出目录
+term	child slot	子槽位
+term	claim	主张
+term	commit	提交
+term	component	组件
+term	composition model	组合模型
+term	constraint	约束
+term	consumer	消费者
+term	contract	契约
+term	counterexample	反例
+term	coverage	覆盖率
+term	decision	决策
+term	declaration	声明
+term	delivery	交付
+term	diagnostic	诊断信息
+term	engineering authority	工程权责
+term	epoch	代次编号
+term	event	事件
+term	evidence	证据
+term	execution trace	执行轨迹
+term	exit code	退出码
+term	exit status	退出状态
+term	fault	故障
+term	fixture	测试夹具
+term	frozen install	冻结安装
+term	git hook	Git 钩子
+term	group	组件组
+term	guarantee	保证
+term	guard	守卫
+term	handoff	交接
+term	harness	测试框架
+term	hook	钩子
+term	human input	人工输入
+term	identifier	标识符
+term	index	索引表
+term	inner build	内层构建
+term	invariant	不变量
+term	inventory	项目枚举列表
+term	job	作业
+term	joint contract	联合契约
+term	lease	租约
+term	liveness	活性
+term	lock	锁定
+term	maintainer	维护者
+term	manifest	声明文件
+term	member	成员
+term	model	模型
+term	model checking	模型检测
+term	native	原生
+term	node	节点
+term	obligation	义务
+term	observation	观测结果
+term	operation	操作
+term	oracle	判定器
+term	order	次序
+term	original input	原始输入
+term	original input protection	原始输入保护
+term	output	输出
+term	owner	责任主体
+term	ownership	归属关系
+term	package	包
+term	participant	参与者
+term	physical slot	物理槽位
+term	predicate	谓词
+term	project	项目
+term	promise	承诺
+term	property	性质
+term	proposal	提议
+term	publication	发布
+term	receipt	执行回执
+term	reference oracle	参考判定器
+term	refinement	精化
+term	registration	注册
+term	replay	重放
+term	repository	仓库
+term	requirement	需求
+term	result	结果
+term	review	评审
+term	revision	修订版
+term	runner	运行器
+term	safety	安全性
+term	schema	模式
+term	scope	作用域
+term	selection	选择集
+term	service	服务
+term	skill	技能
+term	slot	槽位
+term	state	状态
+term	stutter	静默步
+term	suite	测试套件
+term	target	目标
+term	task	任务
+term	trace	追溯
+term	trace validation	轨迹校验
+term	traceability	可追溯性
+term	validation	确认
+term	verification	验证
+term	worker	工作进程
+term	workflow	工作流
+term	working tree	工作树
+term	workspace	工作区
+term	workspace root	工作区根目录
+term	worktree	工作树

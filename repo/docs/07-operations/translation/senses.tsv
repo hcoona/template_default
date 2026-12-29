@@ -1,0 +1,33 @@
+English	context	zh-Hans
+node	(?-i:⟦Node⟧)	Node
+orders	⟦Orders⟧ (must|can|are|should|will|have) (retain|be paid|ship|be refunded)	订单
+orders	\b(paid|customer|purchase|outstanding|cancelled|refunded) (?-i:⟦orders⟧)	订单
+orders	\b(both|stream|completion|execution|processing|observation|invocation|different|possible) (?-i:⟦orders⟧)	顺序
+orders	(?-i:⟦orders⟧).*\b(dispatch|execution|worker)\b|\b(issued|job|admission|dispatch|execution|worker)\b.*(?-i:⟦orders⟧)	执行指令
+orders	(?-i:⟦orders⟧)	-
+rules	(?-i:⟦rules⟧)	-
+billing	(?-i:⟦billing⟧)	-
+settlement	(?-i:⟦settlement⟧)	-
+checkout	(?-i:⟦Checkout⟧).{0,60}(Orders|Billing|Rules|group|component)|Orders.{0,60}⟦Checkout⟧	Checkout
+checkout	⟦checkout⟧ (a|an|the) (branch|revision|commit)|actions/⟦checkout⟧	检出
+order	\b(paid|customer|purchase|refund|payment|cart|billing|charge)\b|⟦orders?⟧ (validation|appears|status)	订单
+order	(in|any|that|the same|execution|completion|argument|byte|dependency|directory|enumeration|reverse|arrival|stage|partial|specified|processing|invocation)[ -]⟦orders?⟧|⟦orders?⟧-independent	顺序
+order	\b(issued?|issuing|sending|sent|send|receive|rejected|refuse[ds]?|closed|admitted|bound|frozen|dispatch|supervisor|serialized|job|command|json|lost|foreign|invalid|prepare)\b	执行指令
+case	⟦case⟧[- ](in)?sensitive|⟦case⟧[- ](folding|collision)|\b(upper|lower|letter|title) ⟦case⟧	大小写
+case	\b(in (this|that|either|some|many|most|any)|in) ⟦cases?⟧|⟦case⟧ of	情况
+trace	⟦traces?⟧ (query|queries|workflow|command|adapter|each|a requirement|the requirement)|\beng ⟦trace⟧|requirements?|acceptance|traceability	追溯
+trace	\b(counterexample|states?|simulation|execution|event|TLC|TLA\+|model checking|replay|behavioral)\b	执行轨迹
+property	\b(MSBuild|Pkl|object|field|XML|JSON|class|attribute)\b	属性
+group	\b(dependency|package|process|resource|capture|project) ⟦groups?⟧|⟦group⟧ by|⟦groups?⟧ of	-
+scope	⟦scope⟧ of|out of ⟦scope⟧|in ⟦scope⟧|\b(review|job|change) ⟦scope⟧	范围
+validation	\b(inputs?|files?|schema|config|paths?|catalog|data|fields?|arguments?|syntax|format|values?|names?|CLI|parameters?|orders?)\b	校验
+worker	\b(server|lease|scheduler|distributed|compute|cluster)\b	工作节点
+test coverage	\b(percentage|metric|ratio|threshold)\b|%	测试覆盖率
+coverage	\b(percentage|metric|ratio|code|line|branch|threshold)\b|%	覆盖率
+coverage	.	覆盖范围
+candidate	⟦candidate⟧ (file|path|project|entry|directory|input|revision|tool|process|owner|scope|package|location)	候选
+attempt	⟦attempts?⟧ to \w+	尝试
+claim	⟦claims?⟧ (the work|ownership|a directory)	认领
+claim	⟦claims?⟧ (that|to|completion|coverage)	宣称
+agent	\b(user|build|CI) ⟦agents?⟧	-
+owner	\bfile ⟦owners?⟧	文件所有者

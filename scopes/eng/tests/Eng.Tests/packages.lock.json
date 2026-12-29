@@ -15,6 +15,11 @@
           "Microsoft.Testing.Extensions.TrxReport": "2.5.3"
         }
       },
+      "Markdig": {
+        "type": "Transitive",
+        "resolved": "1.8.0",
+        "contentHash": "FSbvOVANd1gIM1kPUaMnAQra4kxmvy/OVj3tS7ZpijDH5rk8Hs253y7aMpmQwGy8myOXM/a6VMcACu45hzP/OQ=="
+      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -199,6 +204,7 @@
       "eng": {
         "type": "Project",
         "dependencies": {
+          "Markdig": "[1.*, )",
           "Microsoft.Build": "[18.*, )",
           "Tomlyn": "[2.*, )",
           "YamlDotNet": "[18.*, )"

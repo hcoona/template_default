@@ -101,6 +101,16 @@ def test_documentation_site(tmp_path: Path):
     )
     assert all((ROOT / name).read_bytes() == data for name, data in sources.items())
     check_links(pages)
+    glossary = next(
+        path
+        for path, page in pages.items()
+        if page.source == "repo/docs/01-governance/zh-Hans/glossary.md"
+    )
+    links = {local_path(glossary, link) for link in pages[glossary].links}
+    for name in ("terms.tsv", "senses.tsv", "instructions.json"):
+        copy = tmp_path / "translation" / name
+        assert copy in links
+        assert copy.read_bytes() == (SITE.parent / "translation" / name).read_bytes()
     for page in pages.values():
         text = sources[page.source].decode() if page.source else ""
         if page.source.endswith(".json"):

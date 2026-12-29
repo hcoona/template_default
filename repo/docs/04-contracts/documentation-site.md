@@ -25,7 +25,9 @@ Open [the local preview](http://127.0.0.1:1313/) or the generated
 snapshot, build into an empty destination and keep the HTML, styles,
 scripts and search data together. The build includes original notes and
 conversation text. Review the contents before sharing a snapshot.
-Links to code and repository assets open GitHub on the configured branch.
+The site includes offline copies of the machine-readable glossary, sense
+rules and prompts. Links to code and other repository assets open GitHub
+on the configured branch.
 
 The first build with an empty Hugo cache downloads the pinned Mermaid
 browser bundle from jsDelivr and checks its SHA-256 against the npm
