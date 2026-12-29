@@ -32,6 +32,13 @@ the decision is clear. Do not create human input on the author's behalf.
    back to the model without relying on case labels. Exercise a fault that leaves
    compilation or other tests green. Restore the working case. A model
    pass and a code pass alone are not a conformance comparison.
+   For a changed branch, use the owner's mutation tooling when available.
+   In this template see `repo/tests/README.md` under Mutation feedback.
+   Check that the intended source and relevant tests participated.
+   For a survivor, find an input where the caller would observe a forbidden
+   result. Add that regression, rerun the original and recheck the same
+   replacement. If the tool misses the boundary, try a reversible fault
+   in isolation. Report any gap. Never tighten a contract to improve a score.
 5. Update the owner's requirements, contracts, design, tests and acceptance
    links together. Run the repository's route check and the affected
    consumer and model checks. Inspect actual selected IDs and exits, not

@@ -119,6 +119,10 @@ requirement for a formatting change.
    method guessed from the model's name. A refactor updates the mapping
    without renumbering the guarantee. Check the real implementation against
    independently derived observations, not only another copy of its logic.
+   Exercise a plausible fault and check which observation distinguishes
+   it. Use [mutation feedback](../../tests/README.md#mutation-feedback)
+   where available. Keep a regression for a real gap. A score alone
+   cannot show that the check detects the prohibited outcome.
 5. **Close the loop.** Inspect the [current evidence](../05-design/ci.md#case-evidence).
    Report what was modeled, what ran, what still needs review and which
    assumptions remain untested. A new counterexample, incident or operational

@@ -44,6 +44,10 @@ Run the file and commit checks below and commit the reviewed baseline
 before adding the first project. Revision-dependent checks, including
 the planning tests in the pytest suite, need an existing `HEAD`.
 
+For a new component, [try mutation feedback](repo/tests/README.md#mutation-feedback)
+on a changed comparison. The template includes optional Stryker.NET and
+mutmut tasks. Run the one for the component you are testing.
+
 ## Local checks
 
 From the repository root, review the configuration and run these commands

@@ -50,6 +50,56 @@ the declared file in addition to the target's compile inputs. A delivery
 script has a process exit rather than case IDs. A manual
 obligation has a reason and still needs separate review.
 
+## Mutation feedback
+
+Use a disposable checkout with the [local tools](../../README.md#local-checks).
+Run the ordinary suite first. Pick a changed decision and a caller that
+must distinguish its outcomes. These [tasks](../../mise.toml) run native
+tools on demand. They don't change the required CI plan or set a score
+threshold. Try the [two-run control](../docs/06-acceptance/development.md#dev-001)
+when adopting or upgrading a runner.
+
+**C#** — From the directory containing one MSTest executable project
+with a reference to the production project, run:
+
+```sh
+mise run stryker
+```
+
+The task restores the [local tool](../../.config/dotnet-tools.json) and uses
+the preview MTP runner. Check the selected project and test count, then
+inspect the replacement, status and killing tests in the new
+`StrykerOutput/*/reports/mutation-report.json`. For multiple references
+pass `--project Example.csproj`. Stryker builds in place. A separate
+pytest suite driving the CLI is outside this selection.
+
+**Python** — From the component containing `pyproject.toml`, `src/` and
+`tests/`, import the product by its package name. For a source checkout
+set `pythonpath = ["src"]` under `[tool.pytest]` and import `usage`,
+not `src.usage`. Reserve the component's `mutants/` for generated copies.
+
+```sh
+mise run mutmut run
+mise run mutmut results --all true
+```
+
+Use `mise run mutmut show NAME` on a reported mutant. The task uses
+the root lock and optional `mutation` group in an isolated environment.
+It does not install an independent component's dependencies. For a suite
+needing its own environment use its native locked tooling or exercise
+the fault directly. Report an unavailable run as a gap.
+
+**On a host** — Run [Mutation feedback](../../.github/workflows/mutation.yml)
+manually or call it from a downstream PR job. Pass a checkout-relative
+`directory` as above and `python: true` for Python. Use the Stryker
+artifact or the mutmut job log for that revision. Keep the normal full
+verification job. A successful process can still report survivors.
+
+Compare the exact expression and outcome. If a survivor breaks a
+guarantee, add a caller-visible regression and rerun both checks.
+Explain equivalent behavior against the contract. Report unobserved
+cases separately, including empty selections, timeouts and build errors.
+
 ## Adding a pytest suite
 
 For a suite sharing the root environment, add the owner's test root

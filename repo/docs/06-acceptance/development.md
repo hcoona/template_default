@@ -22,6 +22,15 @@ Predicate: this is a relation between finite inventories at one revision; requir
    and trace an actual bad execution to the property and the test. A
    green check on an irrelevant predicate is a finding, not approval.
 
+For a template consumer, take a fresh component whose contract allows
+values strictly above a limit. The predicate is `value > limit`. The
+order of calls cannot affect it. Run passing tests above and below the
+limit. A change to `>=` should survive. Add only an equality case that
+expects rejection. The original must still pass and the same mutation
+must now fail that assertion. Check the source and the replacement in
+both runs. A crash, an empty selection or a different killed mutant
+cannot demonstrate this distinction.
+
 ## DEV-002
 
 Refines [DEV-002](../03-requirements/development.md#dev-002) via [check](../../scripts/adr_index.py): each accepted record needs a confirmation and two live links in its own index. An index entry is a route, not a verdict.
