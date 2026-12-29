@@ -21,12 +21,25 @@ jobs:
           version: 2026.11.14
           cache: false
           install_args: --locked
+      - name: Prepare the locked workspace
+        id: workspace
+        run: mise exec -- uv sync --locked --all-packages
+      - name: Recover locked dependencies for diagnostics
+        id: recovery
+        if: failure() && steps.workspace.outcome == 'failure'
+        run: >-
+          mise exec -- uv export --frozen --all-packages --no-emit-workspace
+          --quiet --output-file "$RUNNER_TEMP/diagnostic-requirements.txt"
       - name: Verify the merge
+        if: success() || (failure() && steps.recovery.outcome == 'success')
         env:
+          CI_WORKSPACE_RECOVERY: ${{ steps.recovery.outcome == 'success' && format('{0}/diagnostic-requirements.txt', runner.temp) || '' }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: >-
-          mise exec -- uv run --locked -m repo.scripts ci
+          mise exec -- uv run
+          ${{ steps.recovery.outcome == 'success' && '--no-project --isolated --with-requirements "$CI_WORKSPACE_RECOVERY"' || '--locked --all-packages' }}
+          -m repo.scripts ci
           --base "$PR_BASE" --head "$PR_HEAD" --candidate "$GITHUB_SHA"
           --attempt "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
           --report "$RUNNER_TEMP/ci-evidence.json"

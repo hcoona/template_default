@@ -23,6 +23,7 @@
 | Define a joint guarantee without taking ownership of participants | [Joint contracts](03-requirements/joint-contracts.md#joint-001) and [registration](02-architecture/repository-layout.md#registration) |
 | Review ownership of shared requirements, models and tests | [Groups](03-requirements/groups.md), [acceptance scenarios](06-acceptance/groups.md) and [verification coverage](../verification/README.md) |
 | Develop or change a component | [Guarantees and consumer checks](02-architecture/repository-layout.md#developing-a-component) and [acceptance index](02-architecture/documentation-layout.md#acceptance-index) |
+| Refresh workspace members or update a shared dependency | [Root workspaces](02-architecture/workspaces.md) and [maintenance cases](06-acceptance/workspaces.md) |
 | Register a project with its owner | [Repository layout](02-architecture/repository-layout.md#registration) and [catalog](../repoCatalog.pkl) |
 | Check a pytest worker's completion | [Execution and evidence](05-design/pytest.md) and [attempt records](05-design/ci.md#case-evidence) |
 | Inspect a pnpm step or failed Vitest assertion | [Node execution and diagnostics](05-design/node.md) |
@@ -35,6 +36,9 @@
 
 ## Repository guarantees
 
+- repository: [WORKSPACE-001](06-acceptance/workspaces.md#workspace-001) — [test_checkout_workspaces](../tests/test_workspaces.py)
+- repository: [WORKSPACE-002](06-acceptance/workspaces.md#workspace-002) — [test_locked_workspace_suite](../tests/test_native_window.py)
+- repository: [WORKSPACE-003](06-acceptance/workspaces.md#workspace-003) — manual: inspect effective resolutions and compatibility for each affected consumer
 - repository: [CI-001](06-acceptance/ci.md#ci-001) — [test_missing_test_root_with_two_passing_suites](../tests/test_ci.py)
 - repository: [CI-002](06-acceptance/ci.md#ci-002) — [test_attempt_evidence_is_fresh](../tests/test_ci.py)
 - repository: [CI-003](06-acceptance/ci.md#ci-003) — [test_coverage](../tests/test_ci.py)

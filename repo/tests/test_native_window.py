@@ -152,6 +152,69 @@ def test_environment():
     patch.setattr(subprocess, "Popen", include_pytest)
 
 
+def test_locked_workspace_suite(
+    git_worktree: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    eng_assembly: Path,
+) -> None:
+    """WORKSPACE-002: an intervening product manifest must not hide the root lock."""
+    root = git_worktree
+    monkeypatch.setenv("PYTHONPATH", str(ROOT))
+    (root / "pytest.ini").write_text("[pytest]\nmarkers = tlc\n")
+    (root / "repo/tests").mkdir(parents=True)
+    (root / "repo/tests/test_root.py").write_text(
+        "import pytest\ndef test_basic(): pass\n@pytest.mark.tlc\ndef test_model(): pass\n"
+    )
+    add_locked_project(root, monkeypatch)
+    project = root / LOCKED
+    (project.parent / "pyproject.toml").write_text(
+        '[project]\nname="renderer"\nversion="1"\nrequires-python=">=3.12"\n'
+    )
+
+    def lock(members: str) -> None:
+        (root / "pyproject.toml").write_text(
+            '[project]\nname="tools"\nversion="1"\nrequires-python="==3.15.*"\n'
+            f"[tool.uv.workspace]\nmembers = [{members}]\n"
+        )
+        subprocess.run(["uv", "lock", "--offline"], cwd=root, check=True)
+
+    def run(case: str) -> ci.Verdict:
+        verdict = ci.Verdict()
+        work = tmp_path / case
+        work.mkdir()
+        ci.pytest_suites(
+            root, work, verdict, (eng_assembly, ci.build_info(eng_assembly))
+        )
+        return verdict
+
+    lock('"renderer", "renderer/tests"')
+    assert f"pytest selection {LOCKED}" in run("second-lock").gaps
+    (project / "uv.lock").unlink()
+    ok = run("valid")
+    assert not ok.gaps and not ok.failures
+    assert ok.pytest_executions[LOCKED]["admitted"]
+    assert ok.pytest_executions[LOCKED]["order"]["package"] == "isolated-tests"
+    assert list(root.rglob("uv.lock")) == [root / "uv.lock"]
+
+    exchange = pytest_execution.exchange
+
+    def wrong_package(process, payload, during_wait):
+        order = json.loads(payload)
+        if order["project"] == LOCKED:
+            payload = json.dumps({**order, "package": "renderer"}).encode()
+        return exchange(process, payload, during_wait)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(pytest_execution, "exchange", wrong_package)
+        wrong = run("other-package")
+        assert f"pytest execution {LOCKED}" in wrong.gaps
+        assert wrong.exits[f"pytest execution {LOCKED}"] != 0
+
+    lock('"renderer"')
+    assert f"pytest selection {LOCKED}" in run("omitted").gaps
+
+
 def test_unavailable_manifest_keeps_other_projects(
     git_worktree: Path,
     tmp_path: Path,

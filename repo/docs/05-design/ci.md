@@ -44,7 +44,7 @@ share a filename.
 | --- | --- |
 | Files | Run the candidate's `hk check --all` once. |
 | Messages | Enumerate `git rev-list head ^base` over complete history. For each ID, read the bytes after the first blank line of the commit object and run the candidate's `hk run commit-msg` on a temporary file. Keep going after a bad message. |
-| Repository and models | Collect pytest node IDs before execution. In the shared environment, partition by the `tlc` marker and run both selections. A separately locked test project has its own unfiltered selection. The [pytest plugin](../../tests/ci_pytest.py) records [reports](https://docs.pytest.org/en/stable/reference/reference.html#pytest.hookspec.pytest_runtest_logreport) for setup, call and teardown separately, preserving parameter IDs and skipped cases. |
+| Repository and models | Collect pytest node IDs before execution. In the shared environment, partition by the `tlc` marker and run both selections. An isolated test project has its own unfiltered selection. The [pytest plugin](../../tests/ci_pytest.py) records [reports](https://docs.pytest.org/en/stable/reference/reference.html#pytest.hookspec.pytest_runtest_logreport) for setup, call and teardown separately, preserving parameter IDs and skipped cases. |
 | Native: Node.js | For a root pnpm workspace or conventional Node test files, [check the exact committed tree](../../scripts/node.py) in a fresh clone. Include the locked install, selected member commands and any discovered Vitest cases. |
 | Native: Ruby | After the Node check, verify each [gem and its RSpec session](ruby.md) in an independent clone. |
 | Native: .NET | [Build the test projects](../../tests/README.md#native-net-suites) in separate temporary directories. Get target frameworks at locked restore. For each framework build the inner project, inspect its MSBuild test flags and run the selected `TargetPath` with a separate report. |
@@ -117,10 +117,27 @@ When the visible roots of the base history are true parentless commits,
 check the visible incoming messages even if the head history is truncated.
 Otherwise a missing base ancestor could already contain those commits.
 
+Prepare all uv members against the root lock before starting the job.
+If this fails, keep the failed step. A broken member can prevent even
+`uv run --frozen` from starting the driver. For diagnostics only, export
+third-party requirements from the existing lock with `uv export --frozen
+--all-packages --no-emit-workspace`. When export succeeds the workflow
+runs the same driver outside project discovery with `CI_WORKSPACE_RECOVERY`
+pointing to the export. This sets a permanent preparation gap. Strip the
+flag from worker environments. Skip unresolved suites as below and use
+fresh diagnostic runs for known isolated projects, without admitting
+their observations as verified batches. Missing local packages can
+limit diagnostics. A missing or unusable lock can prevent recovery.
+
 [Plan](../../scripts/ci.py) pytest environments from the Git snapshot.
 For a project with pytest settings directly under an owner's `tests/`,
-require a separate lock and run collection and execution with the same
-temporary uv environment. Keep the shared test runner and scripts on
+use the [root workspace lock](../02-architecture/workspaces.md#membership)
+for both collection and execution in the same private uv environment.
+Select the root with `--project` and the declared name with `--package`.
+Compare `uv workspace dir` with the expected directory before collection.
+The [supervisor](../../../scopes/eng/docs/04-contracts/pytest.md#wire-fields)
+repeats the check before worker dispatch. Reject a second lock, an absent
+member or a package pointing to a sibling. Keep shared tests and scripts on
 the repository Python version. Match module paths to the nearest test
 project, and use the shared environment for the remaining modules.
 A failed collection doesn't cancel other environments. Keep modules
@@ -167,7 +184,7 @@ as a non-root Linux user on a filesystem supporting POSIX permissions.
 Permission tests skipped under root cannot establish a complete pass.
 Review and trust the [local configuration](../../../README.md#local-checks),
 install all tools with `mise install --locked` and run
-`mise exec -- uv run --locked -m repo.scripts ci --base BASE --head HEAD --candidate MERGE --attempt LOCAL`.
+`mise exec -- uv run --locked --all-packages -m repo.scripts ci --base BASE --head HEAD --candidate MERGE --attempt LOCAL`.
 Substitute full object IDs and a distinct local run label. Keep the log.
 This exercises the command independently of [host acceptance](../06-acceptance/ci.md#github-integration).
 

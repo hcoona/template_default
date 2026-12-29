@@ -77,7 +77,7 @@ internal sealed partial record VerificationPlan(string Coverage, Dictionary<stri
         ["trace"] = "Qualify all declarations and accepted decisions with the selected tool.",
         ["repository"] = "Collect the complete shared pytest suite, including delivery and installation checks.",
         ["models"] = "Run the TLC partition and account for every configuration.",
-        ["isolated"] = "Resolve test projects and run every isolated pytest environment with its own lock.",
+        ["isolated"] = "Resolve test projects and run every isolated pytest environment with locked dependencies.",
         ["dotnet"] = "Restore all test-tree projects; build every framework and discover cases on test targets.",
         ["node"] = "When present, resolve every runtime, workspace member, declared step and Vitest case.",
         ["ruby"] = "For each gem, require its frozen bundle, StandardRB inputs and executed RSpec examples.",

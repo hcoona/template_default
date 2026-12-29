@@ -31,7 +31,7 @@ local fileChecks = new Mapping<String, Step> {
     }
     ["pyrefly"] {
         glob = pythonFiles
-        check = "uv run --locked pyrefly check"
+        check = "uv run --locked --all-packages pyrefly check"
     }
     ["catalog-schema"] {
         check = new Command {

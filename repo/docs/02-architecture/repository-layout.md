@@ -64,6 +64,7 @@ test project shares that owner.
 Register each project once in [the catalog](../../repoCatalog.pkl) when
 adding it. Include internal helpers, private components' projects and
 test projects. Update the registration when a file moves or changes owner.
+[Regenerate workspace settings](workspaces.md#membership) in the same change.
 
 1. Key standalone components under `components` and groups under `groups`
    by repository-relative directory. A group's key is its Group Path.
@@ -124,9 +125,8 @@ registration. See [adding a pytest suite](../../tests/README.md#adding-a-pytest-
 and the native [.NET](../../tests/README.md#native-net-suites) and
 [Node.js](../../tests/README.md#nodejs-workspaces) checks.
 
-A Python test project with incompatible interpreter or dependency requirements
-can use [its own lock and pytest selection](../../tests/README.md#isolated-python-projects).
-Keep application builds and the shared script environment independent of it.
+A Python test project can use a [private environment and pytest selection](../../tests/README.md#isolated-python-projects)
+within the root workspace. Keep its dependencies compatible with the shared lock.
 
 For a single suite, run the native test command against its test project
 or directory. A group test can reference several members while keeping
