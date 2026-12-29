@@ -34,6 +34,12 @@
           {{ if $zh }}{{ $src = index $catalog.pairs $src }}{{ end }}
           <a href="{{ index $catalog.urls $src }}" {{ if eq $.Params.src $src }}aria-current="page"{{ end }}>{{ cond $zh (index . 1) (index . 2) }}</a>
         {{ end }}
+        {{ if $zh }}
+          {{ $glossary := "repo/docs/01-governance/zh-Hans/glossary.md" }}
+          {{ with index $catalog.urls $glossary }}
+            <a href="{{ . }}" {{ if eq $.Params.src $glossary }}aria-current="page"{{ end }}>术语表</a>
+          {{ end }}
+        {{ end }}
       </nav>
       <div class="actions">
         {{ if .Params.src }}<button class="small-search" data-search aria-label="{{ cond $zh "搜索文档" "Search" }}">{{ partial "icon.html" "search" }}<kbd>Ctrl K</kbd></button>{{ end }}

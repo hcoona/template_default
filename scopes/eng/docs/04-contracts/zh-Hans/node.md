@@ -1,31 +1,31 @@
-# 绑定到指定任务的 Node 命令
+# Bound Node 命令
 
-> [中文目录](../../../../../repo/docs/01-governance/zh-Hans/index.md) · [原文](../node.md) · 简体中文机器译本，请以原文为准。
+> [中文目录](../../../../../repo/docs/01-governance/zh-Hans/index.md) · [原文](../node.md) · [术语表](../../../../../repo/docs/01-governance/zh-Hans/glossary.md) · 简体中文机器译本，请以原文为准。
 
-[ENG-011](../../03-requirements/zh-Hans/node.md#eng-011)在某个选定的成员步骤中使用了 `eng execute node` 命令。对于日常使用而言，建议优先选择[工作区驱动程序](../../../../../repo/docs/06-acceptance/zh-Hans/tests/README.md#nodejs-workspaces)。这种匹配检测目录接口需要一个可靠、稳定的检出目录环境、一个私有的作业目录、Git、Node 以及 pnpm 工具。该接口既不会解析目录清单，也不会接受命令行输入或标准输入中的任意程序指令。初始目标环境为 Linux 作业系统，而包钩子则会执行原生代码。
+[ENG-011](../../03-requirements/zh-Hans/node.md#eng-011) 针对单个选定成员步骤使用 `eng execute node`。常规用途下，建议优先使用 [工作区驱动程序](../../../../../repo/docs/06-acceptance/zh-Hans/tests/README.md#nodejs-workspaces)。该匹配 - 检出接口要求具备可信且稳定的检出目录、私有作业目录、Git、Node 及 pnpm。该接口既不解析项目总表，也不接受命令行输入或标准输入中的任意程序。初始目标为 Linux 作业。包钩子运行原生代码。
 
-## 指令
+## 顺序
 
-从选定的成员处通过 stdin 发送一条 UTF-8 格式的 JSON 数据。其中必须包含以下信息：具体的候选提交版本、执行尝试记录、全新的运行时调用信息、克隆操作的根目录路径及相对路径、所选用的工具路径与汇编摘要、运行时环境版本及 pnpm 版本，以及相关的路径和哈希值。启动程序会在使用这些数据之前对其进行全面验证。该调用方式是针对被冻结的运行时副本而言的。在该副本中，每个成员步骤都只会被执行一次。在派发请求之前，需要先确定实际的原生成员清单、清单内容以及步骤所需的输入参数。每次测试都应该使用新的私有输出路径，切勿重复使用或提交空白的测试 ID。[Unbound 诊断信息](../../../../../repo/docs/05-design/zh-Hans/node.md#dispatch-and-closure)并不能作为验证该步骤有效性的另一种方式。
+从选定成员处通过标准输入发送一条 UTF-8 JSON 顺序。需提供确切的候选提交、首次执行尝试、新的运行时调用、绝对克隆根目录、相对成员、选定工具路径及程序集摘要、运行时和 pnpm 版本、路径及哈希值。启动器在使用前验证完整的 CLI 负载。该调用针对冻结的运行时克隆唯一有效。在该克隆中，每个成员步骤仅执行一次。在分发前绑定实际的原生成员列表、声明文件及步骤输入。新的私有输出位置并非先前的报告。严禁提交重复或空的测试 ID。[未绑定的诊断信息](../../../../../repo/docs/05-design/zh-Hans/node.md#dispatch-and-closure) 不是验证步骤的第二种方式。
 
-| 步骤 | 操作流程 |
+| 步骤 | 操作 |
 | --- | --- |
-| `lint`, `build`, `test:delivery` | 通过 pnpm 运行指定的包脚本。请勿将 “delivery” 替换为 “build”。 |
-| `typecheck` | 运行常规类型检查；当传统测试需要输入覆盖范围时，添加 `--listFiles --pretty false` 选项。 |
-| `test` | 需要使用精确的脚本 `vitest run`。该脚本应与动态生成的列表以及预先选定的用例 ID 相匹配。请求以 JSON 格式提供的数据，且这些数据应存储在新的私有文件中。 |
+| `lint`, `build`, `test:delivery` | 通过 pnpm 运行命名的包脚本。不得以构建替代交付。 |
+| `typecheck` | 执行常规类型检查；当传统测试需要输入覆盖时，添加 `--listFiles --pretty false`。 |
+| `test` | 要求使用精确脚本 `vitest run`。匹配动态列表及预选定用例 ID。在新生成的私有文件中请求 JSON。 |
 
-请检查在 pnm 环境下，以及所选用的 Node 和 pnpm 工具所对应的有效运行环境。这些观测结果仅适用于当前环境，无法用来确定其他环境中包脚本实际使用的是哪些解释器来执行。
+检查 pnpm 环境以及所选用的 Node 和 pnpm 工具下的实际运行环境；上述观测结果仅适用于该环境，无法证明任意包脚本实际使用的是哪种解释器来执行。
 
 ## 结果
 
-请使用[命令进程边界](command-results.md#process-boundary)进行处理。对于无效的指令，应直接拒绝其执行，而无需启动相应的成员脚本。在处理完成后，需要通过 `nodeExecution` 返回相关信息，以标识该指令的处理状态、原生完成的详细信息、数据流的排放情况以及所需的输出摘要。对于那些未能成功启动的指令，应将其记录为“处理缺口”，而不要人为地将其标记为“退出状态”。同时，需要等待子进程及其产生的所有数据流完成处理。需要注意的是，原生日志永远不会被写入标准输出中。
+请使用 [命令流程边界](command-results.md#process-boundary) 进行处理：对于无效的执行指令，应直接拒绝而无需启动相关成员脚本；在调度返回时，需通过 `nodeExecution` 标识该执行指令、原生完成状态、数据流排空情况以及必要的输出摘要；对于缺失的启动，应报告为缺口而不得虚构退出原因；同时需等待子进程及两个数据流；原生日志绝不可写入协议标准输出流。
 
-CLI 退出代码为 0 表示交接过程已完成且一切顺利；而原生程序的非零退出代码则表示存在问题。在 Linux 系统中，实际的子进程退出代码与被映射为 128 加上该进程编号的信号值可能难以区分。因此，对于退出代码大于或等于 128 的情况，应视为交接过程可能被中断，即使文件已经成功传输完毕也是如此。虽然无法获得的证据在地位上更为重要，但这也无法掩盖这一事实。请使用[作业对比功能](../../../../../repo/docs/05-design/zh-Hans/node.md)来核对实际处理的字节数是否与命令要求以及预期覆盖范围相符。无论是摘要信息还是命令的执行结果，都无法真正证明某种情况确实被覆盖了。
+CLI 退出代码为 0 表示交接过程已完成且进程成功；原生退出代码非零则表示发现了问题。在 Linux 上，实际的子进程退出代码与被映射为 128 加上其编号的信号可能无法区分。请将 128 及以上的代码视为可能中断，即使文件完整。缺失的证据虽具有状态优先权，但无法掩盖该发现。请使用 [作业对比功能](../../../../../repo/docs/05-design/zh-Hans/node.md) 将实际字节与命令及所需用例集进行匹配。无论是摘要还是命令退出代码，均不能确立语义覆盖。
 
-## 传输字段
+## Wire fields
 
-- `runtime`：`checkout`、`candidate`（完整的 Git 对象 ID）、`attempt`、`invocation`（新的压缩 UUID），以及 `node` 和 `pnpm` 程序，每个程序都包含 `path`、`version` 和 `digest`。这些内容需要与预先准备好的运行时列表、Git 根目录以及 HEAD 相匹配。同时还需要检查 `pnpm exec node` 下的版本信息。摘要信息则用小写的 SHA-256 表示。
-- `member`: 仓库的相对路径。请使用 `roster.json` 中与 `checkout-INVOCATION` 相对应的序号来指定相应的私有 `reports/INDEX` 目录。需要绑定 `manifestHash`、`step`、`tool` 和 `assemblyHash` 等参数。每个步骤应预留一个启动槽位。
-- `files`：必需的、相对于编译器位置的测试输入文件，否则为空。`cases` 与 `listingHash`：用于测试的 `cases.json` 文件对应的唯一标识符及其摘要，否则分别为空列表和空字符串。比较的是完整的原生发现结果，而非经过过滤后的数据。
-- 可选的 `deliveryFile`：用于[直接交付](../../../../../repo/docs/06-acceptance/zh-Hans/tests/README.md#nodejs-workspaces)的、相对于成员目录而言的文件路径。如果提供了该字段，那么仅 `test:delivery` 这一选项有效。必须确保清单中的代码能够使用 Node 来执行该文件。切勿将此字段设置为可执行的命令参数；如果省略了该字段，将无法实现文件交付的功能。
-- `nodeExecution`: 包括原始的 `order` 值、如果观察到了则包含 `nativeExit` 值；当 `results.json` 或 `types.txt` 文件可用时，还会包含 `drained` 值以及 `outputHash` 值。该作业会仅使用这些数据一次。即使命令本身正常执行完毕，也请查看[保留的数据内容](../../../../../repo/docs/05-design/zh-Hans/node.md#reading-a-report)。
+- `runtime`：`checkout`、`candidate`（完整 Git 对象 ID）、`attempt`、`invocation`（新生成的紧凑 UUID），以及 `node` 和 `pnpm` 程序，各包含 `path`、`version` 和 `digest`。需与已准备的运行时清单、Git 根目录及 HEAD 进行匹配。同时检查 `pnpm exec node` 下的版本信息。摘要值均为小写 SHA-256 格式。
+- `member`：精确的仓库相对路径。使用 `roster.json` 中 `checkout-INVOCATION` 旁的序号来指定对应的私有 `reports/INDEX` 目录。绑定 `manifestHash`、`step`、`tool` 和 `assemblyHash`。每个步骤预留一个槽位。
+- `files`：必需的成员相对路径编译器测试输入，否则为空。`cases` 和 `listingHash`：测试用 `cases.json` 的唯一标识符及摘要，否则为空列表和空字符串。比较完整的原生发现结果，而非过滤后的请求。
+- 可选 `deliveryFile`：用于 [直接交付](../../../../../repo/docs/06-acceptance/zh-Hans/tests/README.md#nodejs-workspaces) 的成员相对文件。若提供该字段，仅 `test:delivery` 有效。必须确保声明文件能用 Node 运行该文件。切勿将该字段作为可执行参数。省略该字段则无法授权文件交付。
+- `nodeExecution`：原始 `order`；若观测到 `nativeExit` 则记录；若有 `results.json` 或 `types.txt` 则记录 `drained` 和 `outputHash`。作业仅消费这些字节一次。即使命令本身正常结束，也需检查 [保留的投影](../../../../../repo/docs/05-design/zh-Hans/node.md#reading-a-report)。

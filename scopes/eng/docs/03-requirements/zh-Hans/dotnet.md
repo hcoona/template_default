@@ -1,11 +1,11 @@
-# 监督 .NET 测试目标项目的执行过程
+# 监督 .NET 测试目标的运行
 
-> [中文目录](../../../../../repo/docs/01-governance/zh-Hans/index.md) · [原文](../dotnet.md) · 简体中文机器译本，请以原文为准。
+> [中文目录](../../../../../repo/docs/01-governance/zh-Hans/index.md) · [原文](../dotnet.md) · [术语表](../../../../../repo/docs/01-governance/zh-Hans/glossary.md) · 简体中文机器译本，请以原文为准。
 
-依据 · [工程权威性](../../../../../repo/docs/02-architecture/zh-Hans/adr/0014-engineering-authority.md#decision)、[锁定的原生测试套件](../../../../../repo/docs/06-acceptance/zh-Hans/tests/README.md#native-net-suites)以及[作业工具的识别机制](first-version.md#eng-004)。
+依据 · [工程权责](../../../../../repo/docs/02-architecture/zh-Hans/adr/0014-engineering-authority.md#decision)、[锁定的原生测试套件](../../../../../repo/docs/06-acceptance/zh-Hans/tests/README.md#native-net-suites) 以及 [作业工具标识](first-version.md#eng-004)。
 
 ## ENG-012
 
-那些已经构建并找到了相应测试目标的开发人员或作业，可以[运行这些目标](../../04-contracts/zh-Hans/dotnet.md)，从而确定它们所执行的具体过程以及产生的数据量。有时，两个不同的框架可能会在具有相同文件名的程序集中发现相同的测试用例，但这两个程序集并不能互相替代。在启动之前，必须确保选定的检出目录、工具、宿主、项目、恢复后的框架、内部构建环境、测试数据包、运行器以及发现机制都已准备就绪。辅助工具不属于测试目标的范围。
+已构建并发现测试目标的人员或作业可 [运行该目标](../../04-contracts/zh-Hans/dotnet.md)，并识别其进程及交付的数据量。两种框架可能在文件名相同的程序集中发现相同的用例，但任一程序集均不可替代另一者。启动前必须确保选定的检出目录、工具、宿主环境、项目、恢复的框架、内层构建、测试负载、运行器及发现机制符合要求。辅助工具不属于测试目标。
 
-在所选时间槽内最多只能执行一次验收操作。成功的交接意味着程序以原生方式退出，同时生成两个数据流以及一个新的 TRX 文件；即使进程失败，仍然可以完成交接操作；但如果缺少输出结果，那么就不能掩盖这一失败事实。回执并不能证明某个案例属于覆盖范围之内，也不能说明某个作业已经通过验收。详见[验收标准](../../06-acceptance/zh-Hans/dotnet.md#eng-012)。
+在选定槽位中最多启动一次。成功的交接意味着进程以原生方式退出，包含两个数据流及一个新的 TRX 文件。失败的进程亦可完成交接。缺失的输出不得掩盖该失败事实。执行回执不主张用例覆盖或作业通过。参见 [验收](../../06-acceptance/zh-Hans/dotnet.md#eng-012)。

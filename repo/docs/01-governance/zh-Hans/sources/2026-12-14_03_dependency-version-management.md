@@ -1,6 +1,6 @@
 # 2026-12-14 依赖版本管理
 
-> [中文目录](../index.md) · [原文](../../../00-human-input/2026-12-14_03_dependency-version-management.md) · 原始资料的简体中文译本，请以原文及原作者的表述为准。
+> [中文目录](../index.md) · [原文](../../../00-human-input/2026-12-14_03_dependency-version-management.md) · [术语表](../glossary.md) · 原始资料的简体中文译本，请以原文及原作者的表述为准。
 
 原则上只声明依赖的稳定版本号，具体的小版本号交给锁文件去处理。
 

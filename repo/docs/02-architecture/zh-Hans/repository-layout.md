@@ -1,12 +1,12 @@
 # 仓库布局
 
-> [中文目录](../../01-governance/zh-Hans/index.md) · [原文](../repository-layout.md) · 简体中文机器译本，请以原文为准。
+> [中文目录](../../01-governance/zh-Hans/index.md) · [原文](../repository-layout.md) · [术语表](../../01-governance/zh-Hans/glossary.md) · 简体中文机器译本，请以原文为准。
 
 <a name="physical-layout"></a>
 
 ## 物理布局
 
-[ADR-0015](adr/0015-use-recursive-scope-slots.md)规定在检出目录的根层选择两个位置进行存储。仓库是逻辑上的根目录 `.`，其自身的资源存储在 `repo/` 目录下；而它的子作用域则存储在 `scopes/` 目录中，而非 `repo/` 目录内。对于任何非根作用域而言，应使用该作用域对应的目录来存放资源，其直接下属作用域则仍存储在 `scopes/` 目录中。未使用的位置应被忽略。
+[ADR-0015](adr/0015-use-recursive-scope-slots.md) 规定在检出目录的根位置选择两个槽位。仓库本身代表逻辑上的根作用域 `.`，其自身的资源存储在 `repo/` 目录下；而它的子作用域则位于 `scopes/` 目录中，而非 `repo/` 下。对于任何非根作用域而言，应使用该作用域对应的目录来存放资源，其直接下属子作用域同样应存储在 `scopes/` 目录中。未使用的槽位应被忽略。
 
 ```text
 ./
@@ -26,90 +26,90 @@
     Settlement/
 ```
 
-在这种情况下，检出目录可以作为一个组件组，订单和规则可以作为它的两个直接成员，而结算则构成一个联合契约。对于每个子节点，无论其责任主体类型如何，都应使用单独的目录段进行存储。不允许存在未注册的中间层，也不允许责任主体位于资产目录内部或子节点所在的文件中。作用域名称应不区分大小写，统一命名为 `scopes`。原生项目的声明并不构成新的作用域；切勿在联合契约中添加子项目，现有的项目与测试部署规则依然有效。同时，也不得使用目录来标识交付类型或目标受众。
+在此情况下，Checkout 可以是一个 group，Orders 和 Rules 是其两个 direct member，而 Settlement 是一个 joint contract。为每个 child 使用一个目录段，且与 owner 的类型无关。不允许存在未注册的中间层、位于 asset 目录内部的 owner 或位于 child slot 本身的文件。不区分大小写地保留 slot 名称并拼写为 `scopes`。native project declaration 不是新的 scope。不得将 child 添加到 joint contract。现有的 project 和 test placement rules 仍然适用。不得使用目录来表示 delivery kind 或 audience。
 
-应将那些对发现过程敏感的文件保存在它们的原生位置。[CLI 契约](../../../../scopes/eng/docs/04-contracts/zh-Hans/layout.md)中明确了相关根目录条目及所需的两项检查步骤。要完成文件放置操作，需运行 `eng verify layout` 命令，并执行[移动检查](../../06-acceptance/zh-Hans/layout.md#layout-001)流程。仅依靠模式检查或目录清单检查是无法确定文件放置是否合法的。
+将与发现机制相关的文件保存在其原生位置。[CLI 契约](../../../../scopes/eng/docs/04-contracts/zh-Hans/layout.md) 明确了根目录项及相关的两项检查。若需调整文件存放位置，请执行 `eng verify layout` 命令及 [移动检查](../../06-acceptance/zh-Hans/layout.md#layout-001)。仅依靠模式检查或项目总表检查，无法判断文件放置位置是否合法。
 
 <a name="component-paths"></a>
 
 ## 组件路径
 
-首先确定[拥有该承诺的组件的作用域](engineering-scopes.md)。应为每个组件、组件组或联合契约创建一个独立的目录。确保同一组件组的各个文件被保存在同一个目录中；联合契约本身并不包含任何成员文件。[repoCatalog.pkl](../../../repoCatalog.pkl)文件用于记录各文件之间的归属关系，目录名称则用于定位文件的位置。主项目会为每个组件分配唯一的[组件 ID](../../01-governance/zh-Hans/component-classification.md#component-identity)。
+首先从[承担该承诺的作用域](engineering-scopes.md)入手。应为每个组件、组件组或联合契约创建一个独立的目录。确保同一组件组的成员文件被存放在同一个目录中；而联合契约本身并不包含任何成员文件。[repoCatalog.pkl](../../../repoCatalog.pkl)文件用于记录各文件之间的归属关系。目录名称用于定位具体的文件位置，而主项目会负责为每个组件分配[组件 ID](../../01-governance/zh-Hans/component-classification.md#component-identity)。
 
-在 `repo/` 目录中，[tests/](../../06-acceptance/zh-Hans/tests/README.md)文件夹存放着测试套件、相应的测试夹具以及通用的 pytest 插件。而[验证所需的数据文件](../../06-acceptance/zh-Hans/verification/README.md)则被保存在每个资产根目录下的 `verification/` 文件夹中，与 `specs/` 文件夹位于同一位置。
+在 `repo/` 目录下，[tests/](../../06-acceptance/zh-Hans/tests/README.md)文件夹存放着仓库测试套件、相应的测试夹具以及通用的 pytest 插件。而[验证所需的数据文件](../../06-acceptance/zh-Hans/verification/README.md)则被保存在每个资产根目录下的 `verification/` 文件夹中，与 `specs/` 文件夹相邻。
 
-[技能包](apm-packages.md#source-and-consumer)与 `review-adr` 测试模块拥有相同的责任主体。只有技能包会被提供给使用方，而[工程 CLI](../../../../scopes/eng/docs/01-governance/zh-Hans/README.md)则关联了两个注册项目：其中主项目提供了组件 ID `eng`，而额外的测试项目也与该责任主体相关联。
+[技能交付包](apm-packages.md#source-and-consumer)与 `review-adr` 测试模块拥有相同的责任主体。其中仅有技能交付包会被提供给消费者使用。而[工程 CLI](../../../../scopes/eng/docs/01-governance/zh-Hans/README.md)注册了两个项目：其主项目为组件分配了 ID`eng`，另一个测试项目也由同一责任主体负责维护。
 
 <a name="registration"></a>
 
 ## 注册
 
-在添加项目时，需在[目录清单](../../../repoCatalog.pkl)中为其进行注册。所有内部辅助工具、私有组件项目以及测试项目都应包含在内。当文件的路径发生变更或责任主体发生调整时，应及时更新相应的注册信息。
+在添加项目时，需在[项目总表](../../../repoCatalog.pkl)中为每个项目进行一次注册。这包括内部辅助工具项目、私有组件项目以及测试项目。当文件的存放位置发生变化或责任主体发生变更时，需及时更新相应的注册信息。
 
-1. 按仓库相对目录对 `components` 中的关键独立组件以及 `groups` 中的组件组进行分类。每个组件组的标识是其组路径。在该组件组的 `components` 映射中，至少列出一个直接成员组件，这些成员组件的键值对应以相对于该组件组的目录位置为键。请确保包含所有的子组件。对于[仅限联合作用域的情况](../../03-requirements/zh-Hans/joint-contracts.md#joint-001)，请使用 `jointContracts`，这些契约按仓库相对路径进行排序。其中的 `participants` 项会引用两个或更多不同的、规范的组件 ID，而不是路径或项目名称。任何其他责任主体都不得在联合契约中创建新的元素。
-2. 将每个组件的 `primaryProject` 设置为用于标识其身份的声明内容，其余部分则填写到 `additionalProjects` 中。组件组与联合契约没有主项目，因此只需将其 `projects` 列表用于验证属于它们自身 `tests/` 下的项目即可。所有项目路径都是相对于其责任主体的根目录而言的；对于空列表，请直接省略。
-3. 在适用的情况下，将针对该组件的[支持承诺](../../01-governance/zh-Hans/component-classification.md#delivery-contract)记录在 `contracts` 中相应的契约中。当某个辅助组件变得独立时，应在同一次修改操作中，将其声明从 `additionalProjects` 中移至新组件的 `primaryProject` 中。
-4. 当 `docs/`、`specs/`、`verification/` 和 `tests/` 目录中包含内容时，需要分别为它们创建相应的目录。请遵循[文档编写指南](documentation-layout.md)，并参考[原生构建与测试要求](#native-build-and-test-inputs)。
+1. 在仓库相对路径下，将独立的组件置于 `components` 目录，将组件组置于 `groups` 目录。组件组的键为其组路径。在组件组的 `components` 映射中，至少列出其直接成员，键为相对于该组的目录路径，并包含所有子槽位。使用 `jointContracts` 管理 [仅限联合的作用域](../../03-requirements/zh-Hans/joint-contracts.md#joint-001)，键为仓库相对路径。其 `participants` 引用两个或更多不同的、规范的组件 ID，而非路径或项目。除责任主体外，其他任何所有者均不得在联合契约内部启动。
+2. 将每个组件的 `primaryProject` 设置为为其提供唯一标识的声明值，其余项目则记录在 `additionalProjects` 中。组件组与联合契约没有主项目，因此其 `projects` 列表仅用于记录其 `tests/` 目录下的验证项目。所有项目路径都是相对于其责任主体的根目录而言的；空列表应被忽略。
+3. 在适用的情况下，将[支持承诺](../../01-governance/zh-Hans/component-classification.md#delivery-contract)记录在 `contracts` 中对应的组件条目下。当某个辅助组件独立成体系时，应在同一版本更新中将其声明从 `additionalProjects` 移至新组件的 `primaryProject` 中。
+4. 当 `docs/`、`specs/`、`verification/` 和 `tests/` 目录中包含内容时，需要分别创建这些目录。请遵循[文档编写指南](documentation-layout.md)，并检查[原生构建与测试要求](#native-build-and-test-inputs)。
 
-在[已处理的目录清单](../../../verification/catalog/example.pkl)中，`Orders` 将其主要项目设置为 `src/Orders.csproj`。该目录清单同时列出了规则库、所有测试项目及其共享工具。`Checkout` 会直接注册这些端到端的项目。`OrderAudit` 会引用 `eng` 和 `Orders`，但仅负责其中包含的验证项目。请确保将主要项目放在 `tests/` 目录之外，而将[测试套件](../../01-governance/zh-Hans/component-classification.md#tests)放在责任主体的 `tests/` 目录中。
+在 [工作目录清单](../../../verification/catalog/example.pkl) 中，`Orders` 选取 `src/Orders.csproj` 作为其主项目，并将规则库、所有测试项目及其共享工具一并列出；`Checkout` 直接注册端到端项目；`OrderAudit` 引用了 `eng` 和 `Orders`，但仅拥有其自身的验证项目。请将主项目保留在 `tests/` 目录之外，并将 [测试套件](../../01-governance/zh-Hans/component-classification.md#tests) 置于责任主体的 `tests/` 目录内。
 
-像 `scopes/review-adr/tests/test_install.py` 这样的测试文件本身并不包含任何项目声明。它属于相应的本地测试套件，无需进行单独的注册操作。[发现规则](../../03-requirements/zh-Hans/groups.md#discovery)也将项目与配置文件及测试夹具区分开来。对于示例清单文件，可以在测试套件中保留一个[模板](../../../tests/fixtures/Project.csproj.in)，并将其以原生文件名保存在临时目录中。[发现检查](../../../../scopes/eng/docs/03-requirements/zh-Hans/first-version.md#copies-and-fixtures)会检查 `tests/fixtures/` 目录下的原生文件名。
+像 `scopes/review-adr/tests/test_install.py` 这样的测试文件本身不包含项目声明。它属于本地测试套件，无需单独注册。[发现规则](../../03-requirements/zh-Hans/groups.md#discovery) 也将项目与配置文件及测试夹具区分开来。对于示例声明文件，请在测试套件中保留一个 [模板](../../../tests/fixtures/Project.csproj.in)，并将其以原生文件名保存在临时目录中。[发现检查](../../../../scopes/eng/docs/03-requirements/zh-Hans/first-version.md#copies-and-fixtures) 会检查位于 `tests/fixtures/` 目录下的原生文件名。
 
 <a name="native-build-and-test-inputs"></a>
 
 ## 原生构建与测试输入参数
 
-从责任主体源代码树旁的 `tests/` 目录开始。嵌套组件也可以采用相同的结构。在[嵌套场景](../../06-acceptance/zh-Hans/groups.md#group-004)中，`Rules` 组件拥有自己的契约文件，因此应将其存储在 `Orders/scopes/Rules/` 目录下，并为其配置独立的 `src/` 和 `tests/` 目录，这些目录应与 `Orders/src/` 和 `Orders/tests/` 分开设置。
+从责任主体的 `tests/` 目录开始，该目录与源代码树并列。嵌套组件也可采用相同的布局结构。在 [嵌套场景](../../06-acceptance/zh-Hans/groups.md#group-004) 中，`Rules` 拥有自己的契约。为其分配 `Orders/scopes/Rules/` 路径，并配置独立的 `src/` 和 `tests/` 目录，使其与 `Orders/src/` 和 `Orders/tests/` 分离。
 
-| 生态系统 | 起点 | 如何让父类保持独立性 |
+| 生态系统 | 起点 | 如何让父级元素保持独立性 |
 | --- | --- | --- |
-| [C#](../../06-acceptance/zh-Hans/verification/component-layout.md#c-compile-inputs) | 将主项目文件放在 `src/` 目录中。为每个测试项目及辅助工具分别创建独立的目录。 | 在需要时，可以从 `repo/build/` 导入共享的构建和打包配置。仅对库项目或其 `src/` 子树生效的修改才会影响库本身。请查看[这两种导入机制](#msbuild-imports)。 |
-| [Python](../../06-acceptance/zh-Hans/verification/component-layout.md#python) | 对于某个具体项目，可以使用组件级别的 `pyproject.toml` 文件以及 `src/` 目录结构。而对于工作区中的库及其依赖项，可以[将多个项目并排部署](../../06-acceptance/zh-Hans/verification/component-layout.md#workspace-dependencies)来进行管理。 | 通过路径来选择相应的测试套件，然后检查轮子文件以及源代码分布情况。 |
-| [TypeScript 与 JavaScript](../../06-acceptance/zh-Hans/verification/component-layout.md#typescript-and-javascript) | 请将 `package.json` 文件放在组件的根目录中。实现代码应存储在 `src/` 目录下，而编译后的包则应保存在单独的输出目录中。 | 明确选择需要执行的本地测试。同时检查测试类型以及源代码类型。确保包的内容仅包含用于交付的输入数据。 |
-| [Ruby](../../06-acceptance/zh-Hans/tests/README.md#ruby-gems) | 在组件根目录下保留一个 gemspec 文件、一个 Gemfile 文件以及一个 lock 文件。文件目录结构应使用 `lib/` 和 `tests/` 来划分。 | 应分别限制 Gem 包的大小以及 RSpec 版本的选择。对于每个 Gem 包，都应使用全新的原生包版本。 |
-| [APM](apm-packages.md#source-and-consumer) | 将相应的技能包放在 `src/<skill-name>/` 目录中。 | 将责任主体对应的测试代码及组件放在使用方所锁定的目录之外。 |
+| [C#](../../06-acceptance/zh-Hans/verification/component-layout.md#c-compile-inputs) | 将主项目文件置于 `src/` 中。为每个测试项目及辅助工具分配各自的目录。 | 在需要时，从 `repo/build/` 导入共享的构建和包默认配置。仅针对库作用域的覆盖应应用于该库项目或其 `src/` 子树。请检查 [这两条导入链](#msbuild-imports)。 |
+| [Python](../../06-acceptance/zh-Hans/verification/component-layout.md#python) | 对于单个项目，使用组件级别的 `pyproject.toml` 和 `src/`。对于工作区库及其依赖示例，请将 [项目并排布置](../../06-acceptance/zh-Hans/verification/component-layout.md#workspace-dependencies)。 | 通过路径选择测试套件，同时检查轮包和源代码发行版。 |
+| [TypeScript 与 JavaScript](../../06-acceptance/zh-Hans/verification/component-layout.md#typescript-and-javascript) | 将 `package.json` 保留在组件根目录。实现代码使用 `src/`，编译后的包使用单独的输出目录。 | 明确选择本地测试用例。需检查测试类型及源代码类型。确保包的内容仅包含用于交付的输入数据。 |
+| [Ruby](../../06-acceptance/zh-Hans/tests/README.md#ruby-gems) | 在组件根目录下保留一个 gemspec 文件、一个 Gemfile 文件以及一个锁定文件。使用 `lib/` 和 `tests/` 目录。 | 应分别限制 Gem 的交付包大小及 RSpec 的选择范围。每个 Gem 都应使用独立的原生交付包。 |
+| [APM](apm-packages.md#source-and-consumer) | 将一个技能交付包放入 `src/<skill-name>/` 目录中。 | 应将责任主体的测试以及子组件放置在消费者锁定的目录之外。 |
 
-在添加测试套件时，需要分别检查其在 CI 中的配置情况以及注册状态。详情请参阅[如何添加 pytest 测试套件](../../06-acceptance/zh-Hans/tests/README.md#adding-a-pytest-suite)，以及针对原生 [.NET](../../06-acceptance/zh-Hans/tests/README.md#native-net-suites)和[Node.js](../../06-acceptance/zh-Hans/tests/README.md#nodejs-workspaces)平台的检测流程。
+在添加测试套件时，需将其在 CI 中的选择与其注册状态分开检查。请参阅 [添加 pytest 测试套件](../../06-acceptance/zh-Hans/tests/README.md#adding-a-pytest-suite)，以及原生 [.NET](../../06-acceptance/zh-Hans/tests/README.md#native-net-suites) 和 [Node.js](../../06-acceptance/zh-Hans/tests/README.md#nodejs-workspaces) 的检查流程。
 
-如果一个 Python 测试项目的解释器或依赖需求与其他项目不兼容，那么它可以使用[自己的锁机制以及 pytest 的选择机制](../../06-acceptance/zh-Hans/tests/README.md#isolated-python-projects)来确保独立性。这样，应用程序的构建过程以及共享的脚本环境就可以与这个测试项目保持独立状态。
+如果 Python 测试项目的解释器或依赖需求不兼容，它可以 [使用自己的锁定文件和 pytest 选择](../../06-acceptance/zh-Hans/tests/README.md#isolated-python-projects)，从而确保应用程序构建与共享脚本环境与其保持独立。
 
-对于单个测试套件，可以直接在其对应的测试项目或目录中运行原生命令来进行测试。组件组测试可以引用多个成员，但这些成员的测试输入文件应保存在该组件组的 `tests/` 目录下。如果某个责任主体没有属于自己的测试套件，可以选择不填写该选项。系统会进行递归搜索，从而包含该责任主体下属的所有测试任务。
+对于单个测试套件，需在其测试项目或目录下运行原生测试命令。组件组测试可引用多个成员，同时将其自身的输入保留在组件组的 `tests/` 目录中。如果责任主体没有测试套件，则保持该选择为空。递归搜索可拾取子组件的测试。
 
 <a name="msbuild-imports"></a>
 
-### MSBuild 导入
+### MSBuild 会导入这些内容
 
-添加或移动 C# 项目时，不要为了获取构建设置而选择组件位置。每项例外只适用于需要它的原生项目。`Directory.Build.props` 和 `Directory.Packages.props` 各有独立的导入链。扩展任意一条链时，先显式 `Import` 上层文件，再应用本地覆盖。要修改继承的版本，请使用 `PackageVersion Update`。
+在添加或移动 C# 项目时，切勿通过选择组件的位置来获取构建配置。这些例外规则仅适用于需要应用它们的原生项目。`Directory.Build.props` 与 `Directory.Packages.props` 属于独立的配置链；在扩展任一配置链时，应用本地覆盖之前，必须显式 `Import` 其包含文件。对于继承版本的情况，请使用 `PackageVersion Update`。
 
-比较受影响的项目、测试用例、辅助工具以及嵌套组件在评估属性、组件版本及编译项方面的差异。[六项目测试夹具](../../06-acceptance/zh-Hans/verification/component-layout.md#shared-properties-and-package-versions)示例展示了正确的作用域界定机制以及潜在的泄漏问题。需要对实际项目和目标框架重复进行此类检查；一个通过测试的测试夹具并不能证明这些项目和框架的导入逻辑是正确的。
+对比受影响的项目、测试、辅助工具及嵌套组件的已评估性质、包版本和编译项。[六项目测试夹具](../../06-acceptance/zh-Hans/verification/component-layout.md#shared-properties-and-package-versions) 展示了正确的范围界定与泄漏问题。请对实际项目和目标框架重复此检查；仅通过夹具测试并不能验证其导入配置的有效性。
 
 ## 嵌套组件
 
-单独存在依赖关系并不会产生归属关系或成员资格。如果某个组件包含一个独立管理的子组件，应将其在相同的直接组件组中单独注册。例如，应将 `scopes/Orders` 以及 `scopes/Orders/scopes/Rules` 注册到同一组件组的 `components` 映射中。如果将 `scopes/Checkout/scopes/Orders/scopes/Rules` 单独注册，那么它就会失去这种成员资格。
+单一的依赖关系并不会产生归属关系或组件组成员资格。如果某个组件包含一个独立管理的子组件，应将其单独注册到相同的直接组件组中（如果存在这样的组的话）。例如，应将 `scopes/Orders` 以及 `scopes/Orders/scopes/Rules` 注册到同一个组中的 `components` 映射中；而如果将 `scopes/Checkout/scopes/Orders/scopes/Rules` 单独注册，它就会失去这种成员资格。
 
-将[整个本地测试树](../../03-requirements/zh-Hans/groups.md#group-004)保留给其责任主体。应将其放在 `Orders/scopes/` 目录下，而非 `Orders/tests/` 目录中。这样，即使明确指定了父测试目录，pytest 也能[收集这两个测试套件](../../06-acceptance/zh-Hans/verification/component-layout.md#python)。需要为该测试套件的责任主体[注册](#registration)辅助工具和测试项目。目录清单目前仅支持一层组件组结构。
+为责任主体保留 [整个本地测试树](../../03-requirements/zh-Hans/groups.md#group-004)。将独立子项置于 `Orders/scopes/` 中，而非 `Orders/tests/`。将其放置于该目录内可能导致 [pytest 同时收集两个测试套件](../../06-acceptance/zh-Hans/verification/component-layout.md#python)，即使显式选择了父测试目录。使用 [注册](#registration) 功能将该套件的负责人与辅助工具及测试项目关联起来。项目总表支持一级组件组。
 
-嵌套组件[会继承外部组件的规则](../../01-governance/zh-Hans/document-governance.md#scope-and-inheritance)。如果子组件的注册无效，那么其归属关系将无法确定。因此，切勿将针对该子组件的测试任务分配给其父组件。
+嵌套组件会[继承外部组件的规则](../../01-governance/zh-Hans/document-governance.md#scope-and-inheritance)。若子组件注册无效，其归属关系将未决；切勿将其测试分配给父组件。
 
 <a name="developing-a-component"></a>
 
-## 开发组件
+## 开发一个组件
 
-对于新的功能开发、维护工作，以及检查规则的调整或替换，都应采用相同的工作流程。评审的基本单位是保证，而不是文件数量或测试用例的数量。
+新功能、维护、迁移、替换或检查规则本身的变更，均适用同一工作流。评审的基本单位是保证，而非文件或测试数量。
 
-1. 根据[eng 背景信息](../../../../scopes/eng/docs/01-governance/zh-Hans/README.md)及目录清单，明确责任主体、继承的指导原则以及受影响的使用方。在可信任的检出目录环境中，利用[eng 追踪功能](../../../../scopes/eng/docs/04-contracts/zh-Hans/trace.md)查找相关的决策与义务内容。将[影响分析及应对计划](../../../../scopes/eng/docs/04-contracts/zh-Hans/planning.md)与基准数据进行对比；任何命令均不得限制评审流程的进行。明确各项需求、能够体现行为成功与否的标志，以及必须能够区分的成功与失败标准。对于现有的功能行为，应参考之前的修订版本，对比其检查项及代码内容；如果存在已知缺陷，应在当前环境中重现该缺陷，并将其与产品的缺陷跟踪系统关联起来进行管理。而对于新添加的功能行为，则应依据规定的验收标准来进行测试。
-2. 在实施之前，[先对相关行为进行建模并细化设计](../../01-governance/zh-Hans/traceability.md#what-is-required)。为具体的实施步骤以及其所对应的保证内容分别命名。在同一次变更中，更新[责任主体的文档](documentation-layout.md#components-and-tests)、注册信息、依赖关系锁定设置以及测试用例的选择。同时检查[Git 中记录的元数据](../../06-acceptance/zh-Hans/verification/component-layout.md#git-derived-metadata)，确保其内容与预期的开发历史相符。辅助工具应与其对应的责任主体保持关联。
-3. 针对每一个[声明的用途](../../01-governance/zh-Hans/component-classification.md#delivery-contract)，都应在其实际应用边界范围内进行测试。根据需要，可以运行相应的命令、在源代码树之外安装软件分发版本、重新构建审查用测试套件，或者加载已冻结的部署环境进行测试。同时，也应当针对可能出现的故障情况编写相应的测试用例。请确保这些用于区分不同测试情况的测试套件被妥善保留；仅进行一次性的实验并不足以起到防止回归错误的作用。此外，应将那些需要实时执行、会产生费用以及需要人工参与的测试与其它测试区分开来进行管理。
-4. 将预期的输入与实际的选择结果进行对比，包括目标变体及反例。如果检查未能发现故障，应立即停止并加以修复，然后重新进行测试以确认故障是否已被消除；只有在确认故障确实得到解决后，才能继续验证正常工作情况。对于每一个发生变化的保证条件，都需要明确之前的检查内容、新的替代方案、目前哪些情况会不再符合要求，以及是否存在任何仍未解决的差距。对于任何[覆盖范围减少的情况](../../01-governance/zh-Hans/repository-checks.md#reviewing-changes-to-checks)，都应提交给相关人员进行评审，并由维护者作出最终决定。工具的变更并不意味着可以放弃原有的保证。
+1. 基于 [工程上下文](../../../../scopes/eng/docs/01-governance/zh-Hans/README.md) 和项目总表，明确责任主体、继承的指引及受影响的消费者。在可信检出目录中，利用 [工程追溯](../../../../scopes/eng/docs/04-contracts/zh-Hans/trace.md) 定位关联决策与义务。对照基准进行 [影响分析与规划](../../../../scopes/eng/docs/04-contracts/zh-Hans/planning.md)，二者均不得限制评审。需明确需求、可观测的成功标准及必须可区分的失败情形。针对现有行为，锁定先前修订版并对比其*检查*与代码；若存在缺陷，在该版本中复现并纳入产品追溯。针对新行为，依据既定验收用例验证。
+2. 实施前，[对行为进行建模与细化](../../01-governance/zh-Hans/traceability.md#what-is-required)。命名具体步骤及其实现的抽象保证。在同一次变更中，同步更新[责任主体的文档](documentation-layout.md#components-and-tests)、注册信息、依赖锁定及测试选择。校验[源自 Git 的元数据](../../06-acceptance/zh-Hans/verification/component-layout.md#git-derived-metadata)是否符合预期历史。辅助工具须与其责任主体保持关联。
+3. 针对每一项 [声明的用途](../../01-governance/zh-Hans/component-classification.md#delivery-contract)，在其实际边界内逐一验证。根据需要，运行构建命令、在源代码树外安装分发版、重新生成评审档案或加载冻结的部署版本。同时，测试具有代表性的故障场景。务必将用于区分场景的检查项保留在测试套件中；一次性实验无法提供回归保护。保持生产环境、计费项及人工检查与常规检查分离。
+4. 将预期输入与实际选择及结果进行对比，包括目标变体及反例。如果检查未能发现故障，请停止当前操作并进行修复，重新执行故障测试，确认用例是否能够正常运行。对于每一项发生变化的保证内容，需明确之前的检查项目、其替代方案、目前哪些用例会因此出现错误，以及是否存在任何其他问题。对于所有[覆盖率下降的情况](../../01-governance/zh-Hans/repository-checks.md#reviewing-changes-to-checks)，都应提交给维护者进行评审和决策。工具的变更并不意味着可以放弃原有的保证要求。
 
 <a name="checking-the-catalog"></a>
 
-## 检查目录清单
+## 查看项目总表
 
-[当前钩子](../../01-governance/zh-Hans/repository-checks.md#before-a-commit)用于检查声明的格式是否正确。需单独运行[`eng verify catalog`](../../../../scopes/eng/docs/03-requirements/zh-Hans/first-version.md#eng-002)来检测所有声明与检出目录中的内容是否一致，包括那些未注册的项目。在评审过程中，当添加或重新使用某些组件时，应使用[发现规则](../../03-requirements/zh-Hans/groups.md#discovery)和[比较各责任主体之间的差异](../../03-requirements/zh-Hans/groups.md#comparing-revisions)来验证相关清单的内容是否正确。
+当前的 [钩子](../../01-governance/zh-Hans/repository-checks.md#before-a-commit) 检查声明的形状。请单独运行 [`eng verify catalog`](../../../../scopes/eng/docs/03-requirements/zh-Hans/first-version.md#eng-002) 以检查声明与检出目录（包括未注册项目）的一致性。在评审期间，当移动或移除组件时，请针对新增或重新利用的 [声明文件](../../03-requirements/zh-Hans/groups.md#discovery) 和 [比较责任主体](../../03-requirements/zh-Hans/groups.md#comparing-revisions) 进行检查。
 
-## 来源
+## 资料来源
 
-- [ADR-0013](adr/0013-separate-joint-contracts-from-groups.md) 将会员资格与联合契约区分开来。
-- [ADR-0005](adr/0005-keep-tests-with-their-owner.md)要求将那些其作用域能够确保预期行为的测试纳入测试范围中。
-- [ADR-0009](adr/0009-distinguish-groups-components-and-projects.md) 规定了会员资格、身份认定、支持承诺以及项目注册的相关事宜。
+- [ADR-0013](adr/0013-separate-joint-contracts-from-groups.md) 将成员资格与联合契约分离。
+- [ADR-0005](adr/0005-keep-tests-with-their-owner.md) 将测试置于其作用域所承诺的行为范围内。
+- [ADR-0009](adr/0009-distinguish-groups-components-and-projects.md) 定义了成员资格、身份、支持承诺及项目注册。

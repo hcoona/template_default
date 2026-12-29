@@ -1,28 +1,28 @@
-# 命令执行结果
+# 命令结果
 
-> [中文目录](../../../../../repo/docs/01-governance/zh-Hans/index.md) · [原文](../command-results.md) · 简体中文机器译本，请以原文为准。
+> [中文目录](../../../../../repo/docs/01-governance/zh-Hans/index.md) · [原文](../command-results.md) · [术语表](../../../../../repo/docs/01-governance/zh-Hans/glossary.md) · 简体中文机器译本，请以原文为准。
 
-[ENG-001 和 ENG-002](../../03-requirements/zh-Hans/first-version.md#command-outcomes)采用相同的验收结果格式。[工作流程讨论](../../01-governance/zh-Hans/README.md#intent-and-constraints)为结构化诊断信息的选取提供了依据。以下示例即为验收测试的预期结果。
+[ENG-001 和 ENG-002](../../03-requirements/zh-Hans/first-version.md#command-outcomes)采用相同的结果格式。[工作流讨论](../../01-governance/zh-Hans/README.md#intent-and-constraints)为结构化诊断信息的选取提供了依据。以下示例为验收测试的预期结果。
 
 <a name="process-boundary"></a>
 
 ## 过程边界
 
-对于普通的、被成功识别的调用，需要将一个 UTF-8 格式的 JSON 对象完整地写入标准输出中，包括在发生错误时也是如此。请不要将进度信息、日志内容或子进程的输出结果写入标准输出。调用方需要获得完整的处理结果以及相应的进程退出状态；如果文档缺失或格式不正确、启动失败或进程退出状态不一致，那么就无法说明调用是成功的。
+对于普通的、被成功识别的调用，需向标准输出写入一个 UTF-8 JSON 对象，即使发生故障时也要包含该对象。请勿将进度信息、日志及子进程输出写入标准输出。调用方需要获取完整的调用结果以及匹配的进程退出状态；若文档缺失或格式错误、启动失败或退出状态不一致，均不能判定为成功。
 
 | `status` | 退出 | 含义 |
 | --- | --- | --- |
-| `ok` | 0 | 该命令提供了完整的本地响应结果，或通过了所有要求的验证检查。 |
-| `failed` | 1 | 现有的证据表明应当予以拒绝，例如某个文件不属于任何实体，或者某个组件 ID 存在重复。 |
-| `incomplete` | 1 | 所需的观测结果或请求得到的答案中包含的部分信息目前无法获取。请列出目前已掌握的所有相关发现。 |
+| `ok` | 0 | 该命令提供了完整的本地响应，且通过了所有要求的验证检查。 |
+| `failed` | 1 | 现有证据足以证明应予以拒绝，例如存在无责任主体的普通文件或重复的组件 ID。 |
+| `incomplete` | 1 | 所需的观测结果或请求答案的某部分不可用。请包含所有已确定的发现。 |
 
-务必包含一个 `diagnostics` 数组。在操作成功时，可使用空数组；任何其他结果都至少需要包含一条诊断信息。只有那些已有明确答案的查询才会包含 `context` 字段。对于不可用的可选字段，应直接忽略它们。路径应使用以 `/` 为分隔符的仓库相对路径，并保持原有的拼写规则，其中 `.` 表示根目录。下面将对这两个与责任主体相关的项目字段进行详细说明。
+必须始终包含一个 `diagnostics` 数组；成功时为空数组，其他结果至少包含一条诊断信息。仅当查询已有确定答案时才包含 `context` 字段；省略不可用的可选字段。路径须使用以 `/` 分隔的仓库相对路径，保持实际拼写，其中 `.` 表示根目录。以下描述两个与责任主体相关的项目相对路径字段。
 
 <a name="context"></a>
 
-## 背景
+## 背景信息
 
-在[参考检出目录](../../06-acceptance/zh-Hans/first-version.md#eng-001)中的 `eng context scopes/review-adr/tests/test_install.py` 文件中，可以找到该测试的负责主体、直接测试目录以及相关的指导信息。
+在[参考检出目录](../../06-acceptance/zh-Hans/first-version.md#eng-001)中的 `eng context scopes/review-adr/tests/test_install.py` 文件中，可以查看到该测试的负责主体、直接测试目录以及相关指导原则。
 
 ```json
 {
@@ -43,20 +43,20 @@
 }
 ```
 
-- `path` 即为解析后的查询结果。当 `role` 为 `owned` 时，需要包含[类型化的责任主体](../../../../../repo/docs/01-governance/zh-Hans/traceability.md#identifiers-and-references)。一个组件拥有一个根节点、组件 ID 以及相对于责任主体的主项目。而一个组件组的 `kind` 属性会被设置为 `group`，其根节点即为该组件组的路径。联合契约的 `kind` 属性被设置为 `joint-contract`，其声明结构包括根节点以及按顺序排列的组件 ID 组成的 `participants` 数组。无论是组件组还是联合契约，都不具备 `id` 或 `primaryProject` 属性。
-- 对于已注册的项目文件，还要包含 `context.project`，其中有相对于责任主体的 `path` 和布尔值 `primary`。查询上面的源清单会得到 `{"path":"src/review-adr/apm.yml","primary":true}`。对于组件组和联合契约的项目，`primary` 始终为 false。
-- 只有本地测试根目录可用时才提供 `tests`。按顺序列出适用的[指引](../../03-requirements/zh-Hans/first-version.md#guidance)，如有适用的测试套件 README，则排在最后。任何一项存在缺口时，`incomplete` 结果中仍可包含已知的责任主体。指出受影响的路径。仅缺少可选文件不会造成缺口。
-- 经过确认的 `configuration` 或 `deployment` 角色会提供 `path`、`role` 以及 `guidance`，但这些信息不包含归属关系字段。在完成目录清单评估后，这些角色的具体配置会依赖于本地证据，且它们不需要组件 ID。
-- 对于普通的、无归属关系的路径、被确认为缺失的路径或被禁止使用的路由，应返回 `failed` 而不提供任何上下文信息；如果该路由本身无法被读取，也应返回 `incomplete` 而不提供任何说明。由于读取失败而导致的身份识别错误也会使归属关系变得不明确。切勿借用他人的答案。
-- 如果责任主体的主键存在明显的格式错误，那么进行普通的源代码查找时会返回错误信息 `missing-identity`，因为该声明中并未提供任何标识符。无论是直接检查该声明本身，还是在进行验证时，都会得到结果 `incomplete` 或 `invalid-declaration`。
+- `path` 表示解析后的查询结果。当 `role` 为 `owned` 时，需包含[指定责任主体](../../../../../repo/docs/01-governance/zh-Hans/traceability.md#identifiers-and-references)。一个组件拥有一个根节点、组件 ID 以及相对于责任主体的主项目。一个组件组的 `kind` 属性被设置为 `group`，其根节点即为该组件组的路径。联合契约的 `kind` 属性被设置为 `joint-contract`，其根节点为声明中各组件 ID 按顺序排列组成的数组 `participants`。无论是组件组还是联合契约，都不具备 `id` 或 `primaryProject` 属性。
+- 对于已注册的项目文件，还需包含 `context.project`，其所有者相对路径为 `path`，布尔值为 `primary`。查询上述源声明文件可得 `{"path":"src/review-adr/apm.yml","primary":true}`。对于组件组和联合契约项目，`primary` 始终为 false。
+- 仅在本地测试根目录可用时提供 `tests`。按顺序列出适用的 [指导原则](../../03-requirements/zh-Hans/first-version.md#guidance)，若存在相关测试套件 README 则置于末尾。任一缺失均可能导致已知责任主体处于 `incomplete` 结果状态，需识别受影响的路径；仅缺失可选文件不会造成此类缺口。
+- 已确认的 `configuration` 或 `deployment` 角色仅提供 `path`、`role` 和 `guidance`，不包含归属字段。经项目总表评估后，这些角色依赖本地证据，且无需组件 ID。
+- 普通的无归属路径、已确认缺失的路径或禁止的路径，若无上下文则返回 `failed`；若路径本身无法读取，则返回 `incomplete` 且无上下文。因读取失败而隐藏的竞争身份也会导致归属不完整。切勿借用父级的结论。
+- 若责任主体的主标识符被确认为格式错误，普通源查找将失败并返回 `missing-identity`。声明未提供任何 ID。直接检查该声明或在验证过程中检查该声明，结果均为 `incomplete` 且带有 `invalid-declaration`。
 
 <a name="verification"></a>
 
 ## 验证
 
-[布局验证](layout.md)会检查元素的位置摆放情况，并生成经过验证的视图。而仅针对目录清单进行的验证则不会检查元素的位置摆放。
+[布局验证](layout.md) 包含位置检查并请求已验证的视图。仅针对项目总表的验证不包含位置检查。
 
-`eng verify catalog` 会直接报告检出目录的结果，而不会附带任何上下文信息。只有[明确要求的与作用域相关的证据](scopes.md)在检测成功时才会添加 `scopes` 字段。对于那些检测不完整的案例，其结果会比那些检测结果明确的案例更具优先性。例如，某个扫描过程可能会先发现一个未注册的客户端，然后才无法继续检测其他目录。
+`eng verify catalog` 报告检出目录的结论，但不包含上下文对象。仅在 [明确要求提供作用域证据](scopes.md) 时，成功才会添加 `scopes` 字段。不完整的检查优先于确定的发现。例如，扫描可能在枚举另一个目录之前发现未注册的客户端。
 
 ```json
 {
@@ -76,47 +76,47 @@
 }
 ```
 
-如果[验证失败](catalog-evaluation.md#evaluation-result)，则所有命令都将无法使用该导出功能；而[扫描遗漏](checkout-access.md#completeness)仅会影响验证过程。如果存在未处理的文件，即使完成全面扫描，最终的验证结果也会不完整。请检查[配对结果](../../06-acceptance/zh-Hans/first-version.md#command-results)是否正确。
+[评估失败](catalog-evaluation.md#evaluation-result) 禁止所有命令使用该导出项；[扫描间隙](checkout-access.md#completeness) 仅影响验证；未解决的文件会使结论不完整，即使扫描已完成。请测试 [配对结果](../../06-acceptance/zh-Hans/first-version.md#command-results)。
 
-## 追溯
+## Trace
 
-[`verify trace` 和 `trace <path>`](trace.md) 仅在操作完全成功后才会添加相应的 `trace` 记录。这两种方法遵循上述相同的进程边界规则，而不适用于局部查找过程中产生的部分结果情况。此外，[trace 诊断信息](trace.md#publication)也属于这些诊断机制的一部分。
+[`verify trace` and `trace <path>`](trace.md) 仅在完全成功后添加 `trace`。它们共享上述进程边界，而非本地查找的部分结果规则。[追溯诊断](trace.md#publication) 除下述内容外还需包含。
 
-[影响分析与规划](planning.md) 会重用该边界条件。成功的 `impact` 会生成 `impact`；成功的 `plan` 会添加 `plan` 并形成完整的 `trace`。只有执行“干净快照”操作时，才会生成 `snapshot`。详见 [请求诊断信息](planning.md#requests)。
+[影响与规划](planning.md) 复用该边界。成功的 `impact` 返回 `impact`；成功的 `plan` 添加 `plan` 并生成完整 `trace`。仅干净的快照操作返回 `snapshot`。参见 [请求诊断信息](planning.md#requests)。
 
 <a name="execution"></a>
 
-## 执行过程
+## 执行
 
-即使某个工作进程出现故障或导致执行中断，[pytest](pytest.md)也会生成一批回执。然而，当测试命令存在错误(`invalid-execution`)或所需依赖条件无法满足(`execution-unavailable`)时，pytest 将不会生成任何回执。如果某个工作进程执行失败，pytest 会返回 `pytest-failed`；而如果相关证据缺失或存在不一致之处，pytest 则会返回 `pytest-incomplete`。这两种方式都应被采用，即同时保留诊断信息，并使用 `incomplete` 状态。原生身份字段包含用于同一作业内部比较的绝对观测结果，而非用于在后续运行中打开的路径信息。
+[Pytest](pytest.md) 即使单个工作进程失败或出现间隙，也会返回整批作业的执行回执。无效顺序 (`invalid-execution`) 和不可用的先决条件 (`execution-unavailable`) 不提供回执。失败的工作进程返回 `pytest-failed`；缺失或不一致的工作进程证据返回 `pytest-incomplete`。若两者并存，保留两项诊断信息并使用 `incomplete`。原生身份字段包含同一作业内用于比较的绝对观测结果，而非后续运行中打开的路径。
 
-[Node 命令](node.md)应使用 `nodeExecution`，而非 pytest 的 `execution` 批处理机制。无效的执行顺序或缺失的先决条件都会导致相同的预分发结果。对于执行失败的脚本，应使用 `node-failed`；而对于缺少进程记录或输出证据的情况，则应使用 `node-incomplete`。需要同时检查操作结果以及原生系统的退出状态。
+[Node 命令](node.md) 使用 `nodeExecution`，而非 pytest 的 `execution` 批次；无效的执行指令或不可用的先决条件具有相同的预调度行为。脚本失败时使用 `node-failed`，缺少进程或输出证据时使用 `node-incomplete`。同时检查操作和原生退出状态。
 
-[.NET 测试目标](dotnet.md)会使用 `dotnetExecution`。如果顺序错误或所需前提条件无法满足，将无法生成回执。当原生测试过程失败时，会返回 `dotnet-failed`；如果相关进程未运行或没有输出证据，则会返回 `dotnet-incomplete`。在适用的情况下，应同时保留这两种状态信息。
+[.NET 测试目标](dotnet.md) 使用 `dotnetExecution`。无效的执行指令或缺失的先决条件无法提供执行回执；原生测试进程失败时返回 `dotnet-failed`，若缺少进程或输出证据则返回 `dotnet-incomplete`；在适用情况下应同时保留这两种结果。
 
-[Ruby 测试套件](ruby.md)使用 `rubyExecution` 进行测试。当 RSpec 测试失败导致非零退出码时，应使用 `ruby-failed`；而当交付证据丢失时，则应使用 `ruby-incomplete`。回执中会明确列出这两种输出结果，但它本身并不代表评估结果。
+[Ruby 测试套件](ruby.md) 使用 `rubyExecution` 执行。当 RSpec 退出码非零时，使用 `ruby-failed` 标记；当交付证据丢失时，使用 `ruby-incomplete` 标识。执行回执识别这两种输出，但它本身并非评估结果。
 
-对于 Node、.NET 和 Ruby 来说，在启动之前，监督程序[预留资源](../../../src/ProcessRunner.cs)会专门读取步骤 `*.started` 中指定的文件内容。该文件应包含以 ASCII 格式表示的、不包含换行符的原始标准输入数据，这些数据由小写字母 SHA-256 表示。而[调用方](../../../../../repo/scripts/process_receipt.py)则需要能够区分拒绝响应与因网络问题导致的响应丢失这两种情况。分派前明确拒绝的指令不产生原生结果，即使存在标记和看似可信的报告也一样。没有可识别的回执时，只有匹配的预留记录才能将新输出与该指令关联，且仅供诊断。它无法证明进程已启动、以何种状态退出或是否通过。已发出的指令绝不能重试。这假设存储环境是私密的且稳定的，调用过程是唯一的，相关进程也是可信赖的；同时，也假设不存在作者模仿监督者来篡改数据的情况。
+对于 Node、.NET 和 Ruby，监督进程 [reserves](../../../src/ProcessRunner.cs) 在启动前独占该步骤的 `*.started` 文件。请以 ASCII 格式写入精确标准输入字节的小写 SHA-256 哈希值，且不含换行符。[caller](../../../../../repo/scripts/process_receipt.py) 必须能够区分拒绝响应与丢失的回复。显式的预分发拒绝不提供任何原生结果，即使存在标记和看似合理的报告。若无可识别的执行回执，仅凭匹配的保留记录才能将新输出与此顺序关联以进行诊断。它无法确立启动、退出或成功。切勿重试已发送的执行指令。此假设基于私有、稳定的存储、唯一的调用以及可信的进程，而非防范写入者模仿监督进程。
 
 <a name="assessment"></a>
 
 ## 评估
 
-对于[评估](assessment.md)，应使用 `assessment`，而非执行回执。在出现故障时需记录 `checks-failed`，在存在时间间隔时需记录 `evidence-incomplete`，这两种情况均需予以保留。只有当所有测试均自动通过时，才能视为 `ok`。无效的输入(`invalid-assessment`)或不可用的操作(`assessment-unavailable`)都无法生成可供使用的决策结果。
+在 [进行评估](assessment.md) 时，应使用 `assessment` 而非执行回执。对于失败情况，应包含 `checks-failed`；对于存在缺口情况，应包含 `evidence-incomplete`，视情况同时保留两者。仅当自动化检查完全通过时，方可判定为 `ok`。无效输入 (`invalid-assessment`) 或不可用操作 (`assessment-unavailable`) 无法提供可用的决策。
 
 ## 完成反馈
 
-[智能体状态](completion.md#reading-the-answer)采用这种格式。只有 `eng agent hook start` 和 `eng agent hook stop` 需要遵循[宿主响应契约](../../../../../repo/docs/04-contracts/zh-Hans/agent-feedback.md#event-interface)。当它们的退出代码为 0 时，表示事件已经得到处理，即使宿主被要求继续执行也是如此。这个退出代码绝不代表验证结果。
+[智能体状态](completion.md#reading-the-answer) 采用此格式。仅 `eng agent hook start` 和 `eng agent hook stop` 适配 [主机响应契约](../../../../../repo/docs/04-contracts/zh-Hans/agent-feedback.md#event-interface)。其退出码 0 表示事件已处理，即使主机被要求继续执行亦如此。这绝非验证结果。
 
 ## 诊断信息
 
-在程序化处理中，可使用 `code` 和 `path`；当具体观测结果、预期条件及故障原因已知时，可使用 `message`；对于存在冲突的声明，应包含 `relatedPaths`，并在解释中明确指出相应的责任主体。对于那些在检出目录之外被拒绝的参数，需在消息中指明出现故障的具体部分。对于那些因缺少注册目标而无法被解析的情况，应在 `path` 中使用完整的注册路径，并在 `relatedPaths` 中列出导致无法解析的缺失祖先路径。当不存在有效的仓库位置时，应省略 `path` 参数。使用方并不需要对查找结果进行特定的排序。
+使用 `code` 和 `path` 进行程序化处理。使用 `message` 描述具体观测结果、预期条件及已知原因。包含 `relatedPaths` 以涵盖冲突声明，并在说明中指明已类型的责任主体。对于检出目录外的被拒参数，在消息中标识失败片段。对于缺失的注册目标，在 `path` 中使用完整注册路径，若缺失的祖先导致解析受阻，则在 `relatedPaths` 中包含该祖先。若无有效仓库位置，则省略 `path`。消费者无需对发现结果进行特定排序。
 
-| 条件 | 代码 |
+| 状态 | 代码 |
 | --- | --- |
 | 工作树、评估工具或扫描程序无法提供所需的输入数据。 | `checkout-unavailable`, `catalog-evaluation`, `incomplete-scan` |
 | 文件系统观测结果 | `missing-path`, `prohibited-path`, `read-failed` |
-| 证据或部署证明 | `invalid-declaration`, `unsupported-format`, `unresolved-evidence` |
+| 声明或证据 | `invalid-declaration`, `unsupported-format`, `unresolved-evidence` |
 | 身份与边界 | `no-owner`, `missing-identity`, `identity-conflict`, `root-conflict`, `invalid-membership`, `invalid-participant`, `invalid-layout` |
-| 注册与分班 | `unregistered-project`, `registration-conflict`, `misplaced-project` |
-| 无法可靠地提供本地测试环境或相应的指导方案。 | `test-root-unavailable`, `guidance-unavailable` |
+| 注册与放置 | `unregistered-project`, `registration-conflict`, `misplaced-project` |
+| 本地测试根目录或指导方案无法可靠提供。 | `test-root-unavailable`, `guidance-unavailable` |

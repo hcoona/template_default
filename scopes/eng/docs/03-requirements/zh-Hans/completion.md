@@ -1,13 +1,13 @@
 # 完成反馈
 
-> [中文目录](../../../../../repo/docs/01-governance/zh-Hans/index.md) · [原文](../completion.md) · 简体中文机器译本，请以原文为准。
+> [中文目录](../../../../../repo/docs/01-governance/zh-Hans/index.md) · [原文](../completion.md) · [术语表](../../../../../repo/docs/01-governance/zh-Hans/glossary.md) · 简体中文机器译本，请以原文为准。
 
-依据 · [智能体的反馈信息](../../../../../repo/docs/03-requirements/zh-Hans/engineering-platform.md#platform-011)、[当前的 CI 证据](../../../../../repo/docs/03-requirements/zh-Hans/ci.md#ci-002)和[独立评审](../../../../../repo/docs/02-architecture/zh-Hans/adr/0012-review-verification-changes-independently.md#decision)。
+依据 · [智能体反馈](../../../../../repo/docs/03-requirements/zh-Hans/engineering-platform.md#platform-011)、[当前 CI 证据](../../../../../repo/docs/03-requirements/zh-Hans/ci.md#ci-002) 和 [独立评审](../../../../../repo/docs/02-architecture/zh-Hans/adr/0012-review-verification-changes-independently.md#decision)。
 
 ## ENG-015
 
-智能体或开发人员需要区分当前正在进行的作业、尚未完成的所有检查项、特定自动执行尝试所产生的观测结果，以及仍需进行的评审工作。对于较早的基线版本而言，仅使用与新 HEAD 版本之间的差异对比是无法满足这些需求的。[计划](planning.md#eng-009)无法用于观察作业的执行情况，而[作业评审结果](assessment.md#eng-013)也无法反映后续所做的修改。
+智能体或开发人员需要区分当前作业、尚待完成的检查项目、特定自动化执行尝试产生的观测结果以及仍需进行的评审工作；针对较早基线版本而言，仅凭新 HEAD 的空差异无法回应这些需求；[计划](planning.md#eng-009)无法观测执行过程，[作业评审结果](assessment.md#eng-013)也无法反映后续修改。
 
-将检出目录与基准版本进行对比，包括其中的提交记录、索引文件、正在编辑的内容以及新增的文件。需要保留所有的计划内容、可能产生的影响、尚未明确的因素以及所需进行的人工操作。对于报告的结果，仅将其与当前源代码及对比对象所对应的独立执行尝试及具体发布版本相关联起来进行分析。需要区分那些执行尝试失败的情况与数据缺失的情况。对于那些已经过时、不完整或存在冲突的数据，或者是因为工作流程退出而导致的失败，以及那些经过再次执行尝试后仍然未能通过评估的数据，都不得将其视为合格结果进行推广。对于这些数据，不得再次进行评估。
+将检出目录与固定基线进行对比，涵盖提交记录、索引表、工作区编辑及可见新增内容。保留完整计划、潜在影响、未知项及需手动完成的工作。仅将报告结果关联至当前源所对应的独立选定尝试及确切发布版本。区分检查失败与缺失项。不得将过时、不完整或冲突的数据、工作流退出状态或另一次尝试提升为当前通过状态。禁止二次评估。
 
-应将与作业证据相对应的评审参考资料单独列出；单纯的参考资料无法证明评估过程的独立性、充分性，也无法证明相关人员已对评估结果进行了人工确认或批准。如果缺少相关证据，意味着该评估过程未被实际执行，但并不一定表示该作业从未被运行过。即使没有宿主记录来支持某项作业，也应当允许进行[人工查询](../../04-contracts/zh-Hans/completion.md)；具体对比情况请参见[对比分析](../../06-acceptance/zh-Hans/completion.md#eng-015)。
+单独识别匹配的评审参考，并将其与作业证据区分；参考项无法证明独立性、充分性、人工确认或批准。缺失证据仅表示未观测到，未必表示未执行。即使无主机支持该事件，仍应支持[手动查询](../../04-contracts/zh-Hans/completion.md)。参见[对比](../../06-acceptance/zh-Hans/completion.md#eng-015)。
