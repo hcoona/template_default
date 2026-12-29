@@ -26,6 +26,13 @@ not a substitute. Manual obligations remain visible even with a passing
 automated baseline. A reviewer must examine omitted behavior and false
 correspondences; the existence of a route does not prove its truth.
 
+**Agent summary, 2026-12-29.** The maintainer asked for a lightweight
+harness that a new repository can inherit. For a changed guarantee,
+show how the check detects a plausible violation or report the gap.
+The [mutation tasks](../../tests/README.md#mutation-feedback) are one
+way to exercise that obligation. They supply feedback for selected
+tests without requiring a registry of generated mutations.
+
 ## DEV-002
 
 **Agent summary of the maintainer's 2026-12-18 architecture discussion.**

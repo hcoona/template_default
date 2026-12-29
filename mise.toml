@@ -23,3 +23,19 @@ dir = "{{config_root}}"
 raw_args = true
 # A regular file cannot contain a bytecode cache. -B alone still reads it.
 run = "uv run --locked --no-sync python -B -X pycache_prefix=mise.toml -m repo.scripts --"
+
+[tasks.stryker]
+description = "Run mutation feedback from the MSTest project directory"
+dir = "{{cwd}}"
+raw_args = true
+run = [
+    "dotnet tool restore",
+    "dotnet tool run dotnet-stryker -- --test-runner mtp --reporter Json --reporter ClearText",
+]
+
+[tasks.mutmut]
+description = "Run mutmut commands from a Python component with src/ and tests/"
+dir = "{{cwd}}"
+env = { UV_PROJECT = "{{config_root}}" }
+raw_args = true
+run = "uv run --locked --isolated --group mutation mutmut"

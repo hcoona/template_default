@@ -1,0 +1,62 @@
+name: Mutation feedback
+
+on:
+  workflow_dispatch:
+    inputs:
+      directory:
+        description: MSTest project directory or Python component root
+        required: true
+        type: string
+      python:
+        description: Run mutmut instead of Stryker.NET
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      directory:
+        required: true
+        type: string
+      artifact_key:
+        description: Unique artifact suffix when calling Stryker more than once per run
+        type: string
+        default: default
+      python:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  feedback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.11.14
+          cache: false
+          install_args: --locked
+      - name: Run Stryker.NET
+        if: ${{ !inputs.python }}
+        working-directory: ${{ inputs.directory }}
+        run: mise run stryker --output "$RUNNER_TEMP/stryker"
+      - name: Retain Stryker.NET results
+        if: ${{ !inputs.python }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stryker-${{ github.run_attempt }}-${{ inputs.artifact_key || 'default' }}
+          path: ${{ runner.temp }}/stryker/**/mutation-report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Run mutmut
+        if: inputs.python
+        working-directory: ${{ inputs.directory }}
+        run: mise run mutmut run
+      - name: List individual mutation outcomes in the job log
+        if: inputs.python
+        working-directory: ${{ inputs.directory }}
+        run: mise run mutmut results --all true
