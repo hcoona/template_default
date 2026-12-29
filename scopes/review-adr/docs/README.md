@@ -1,5 +1,7 @@
 # Architecture decision review
 
+[简体中文](01-governance/zh-Hans/README.md)
+
 Use the [ADR workflow](../../../repo/docs/02-architecture/adr/README.md) with
 the [skill](../src/review-adr/SKILL.md). Check the [review itself](06-acceptance/review.md#review-adr-001)
 separately from the install.

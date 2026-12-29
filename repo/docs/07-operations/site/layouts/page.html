@@ -1,0 +1,29 @@
+{{ define "main" }}
+  {{ if not .Params.src }}
+    {{ partial "landing.html" . }}
+  {{ else }}
+    {{ $zh := eq .Params.language "zh" }}
+    {{ $group := index (where site.Params.groups "key" .Params.group) 0 }}
+    <div class="reader wrap">
+      <aside id="sidebar">
+        <a class="toc-home" href="{{ if $zh }}/index.html{{ else }}/en.html{{ end }}#library">{{ partial "icon.html" "book" }}{{ cond $zh "文档目录" "Library" }}</a>
+        {{ partial "groups.html" . }}
+      </aside>
+      <main id="main">
+        <div class="crumb">
+          {{ if eq .Params.owner "repo" }}{{ cond $zh "仓库" "Repository" }}{{ else }}{{ .Params.owner }}{{ end }}
+          {{ partial "icon.html" "right" }}{{ index $group .Params.language }}
+        </div>
+        <article data-source="{{ .Params.src }}">{{ .Content }}</article>
+        <footer>{{ if $zh }}<p>简体中文译本，请以原文为准。</p>{{ end }}<code>{{ .Params.src }}</code></footer>
+      </main>
+      <aside class="outline">
+        {{ if in .TableOfContents "<li>" }}
+          <h2>{{ cond $zh "本页目录" "On this page" }}</h2>
+          {{ .TableOfContents }}
+        {{ end }}
+        <a href="#main">{{ cond $zh "回到顶部" "Back to top" }} ↑</a>
+      </aside>
+    </div>
+  {{ end }}
+{{ end }}

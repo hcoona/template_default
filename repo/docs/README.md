@@ -1,7 +1,10 @@
 # Documentation guide
 
+[简体中文](01-governance/zh-Hans/README.md) · [中文文档目录](01-governance/zh-Hans/index.md)
+
 | Task | Start here |
 | --- | --- |
+| Read the documentation offline or preview changes | [Build the bilingual site](04-contracts/documentation-site.md#local-use) |
 | Run eng without an installation | [Checkout task](04-contracts/bootstrap.md) and [troubleshooting](07-operations/bootstrap.md) |
 | Add an engineering capability or change a runner | [Who decides what](02-architecture/engineering-platform.md#where-to-add-behavior), [CLI design](../../scopes/eng/docs/02-architecture/platform.md) and [audit cases](../verification/engineering-boundaries.md) |
 | Explain a change and plan full verification | [Impact and planning](../../scopes/eng/docs/04-contracts/planning.md) and [native expansion](05-design/planning.md) |
@@ -66,3 +69,4 @@
 - repository: [PLATFORM-012](06-acceptance/engineering-platform.md#platform-012) — [test_configuration_binding](../tests/test_tlc_inputs.py)
 - repository: [PLATFORM-013](06-acceptance/engineering-platform.md#platform-013) — [test_window_oracle](../tests/test_native_window.py)
 - repository: [PLATFORM-014](06-acceptance/engineering-platform.md#platform-014) — [test_ruby_delivery](../tests/test_ruby.py)
+- repository: [SITE-001](06-acceptance/documentation-site.md#site-001) — [test_documentation_site](../tests/test_documentation_site.py)

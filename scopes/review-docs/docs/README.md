@@ -1,5 +1,7 @@
 # Documentation review
 
+[简体中文](01-governance/zh-Hans/README.md)
+
 Use the [governance rules](../../../repo/docs/01-governance/document-governance.md)
 with the [skill](../src/review-docs/SKILL.md). Check [review behavior](06-acceptance/review.md#review-docs-001)
 separately from the install.

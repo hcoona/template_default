@@ -1,5 +1,7 @@
 # Behavior development
 
+[简体中文](01-governance/zh-Hans/README.md)
+
 Use [the workflow](../../../repo/docs/01-governance/traceability.md#what-is-required)
 when following this [skill](../src/develop-behavior/SKILL.md).
 

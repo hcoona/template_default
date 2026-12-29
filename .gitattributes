@@ -3,6 +3,11 @@ SKILL.md text eol=lf
 *.cfg text eol=lf
 *.cs text eol=auto
 *.csproj text eol=auto
+*.css text eol=lf
+*.gotmpl text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.svg text eol=lf
 *.in text eol=auto
 *.json text eol=auto
 # Unified diff context prefixes a tab-indented line with a space.

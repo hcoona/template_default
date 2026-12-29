@@ -1,0 +1,14 @@
+{{- $href := .Destination -}}
+{{- $url := urls.Parse $href -}}
+{{- if and $url.Path (not $url.IsAbs) (not $url.Host) -}}
+  {{- $file := path.Join (path.Dir .Page.Params.src) $url.Path -}}
+  {{- $catalog := partialCached "catalog.html" site -}}
+  {{- with index $catalog.urls $file -}}
+    {{- $href = . -}}
+  {{- else -}}
+    {{- $kind := cond (or (hasSuffix $url.Path "/") (not (path.Ext $file))) "tree" "blob" -}}
+    {{- $href = printf "%s/%s/%s/%s" site.Params.repository $kind site.Params.branch $file -}}
+  {{- end -}}
+  {{- with $url.Fragment }}{{ $href = print $href "#" . }}{{ end -}}
+{{- end -}}
+<a href="{{ $href }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text }}</a>{{- /* no whitespace after inline links */ -}}

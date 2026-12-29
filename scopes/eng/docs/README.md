@@ -1,5 +1,7 @@
 # Engineering CLI
 
+[简体中文](01-governance/zh-Hans/README.md)
+
 From a Git worktree with a [matching installation or build](04-contracts/execution.md),
 run these commands with Git and the checkout's Pkl CLI on the search path.
 

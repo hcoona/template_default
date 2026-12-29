@@ -1,0 +1,26 @@
+{{ $lang := .Params.language | default "zh" }}
+{{ $zh := eq $lang "zh" }}
+{{ $pages := where (partialCached "catalog.html" site).pages "Params.language" $lang }}
+<div class="groups">
+  {{ range site.Params.groups }}
+    {{ $members := where $pages "Params.group" .key }}
+    {{ if $members }}
+      <details {{ if eq $.Params.group .key }}open{{ end }}>
+        <summary>
+          {{ partial "icon.html" .icon }}
+          {{ index . $lang }}
+          <span class="count">{{ len $members }}</span>
+          {{ partial "icon.html" "right" }}
+        </summary>
+        <div class="entries">
+          {{ range $members }}
+            <a href="{{ .RelPermalink }}" data-owner="{{ .Params.owner }}" {{ if eq .Params.src $.Params.src }}aria-current="page"{{ end }}>
+              {{ .Title }}
+              <small>{{ if eq .Params.owner "repo" }}{{ cond $zh "仓库" "repo" }}{{ else }}{{ .Params.owner }}{{ end }}</small>
+            </a>
+          {{ end }}
+        </div>
+      </details>
+    {{ end }}
+  {{ end }}
+</div>

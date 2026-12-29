@@ -1,4 +1,7 @@
 AGENTS.local.md
+/.site/
+/repo/docs/07-operations/site/.hugo_build.lock
+/repo/docs/07-operations/site/resources/
 /.venv/
 **/tests/.venv/
 node_modules/

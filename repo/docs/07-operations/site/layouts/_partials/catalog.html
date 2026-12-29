@@ -1,0 +1,12 @@
+{{- $catalog := newScratch -}}
+{{- $pages := where site.RegularPages "Params.src" "ne" nil -}}
+{{- range $pages -}}
+  {{- $catalog.SetInMap "urls" .Params.src .RelPermalink -}}
+  {{- $catalog.SetInMap "documents" .Params.src . -}}
+  {{- if ne .Params.src .Params.original -}}
+    {{- $catalog.SetInMap "pairs" .Params.src .Params.original -}}
+    {{- $catalog.SetInMap "pairs" .Params.original .Params.src -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "pages" (sort $pages "Params.original") "documents" ($catalog.Get "documents")
+    "urls" ($catalog.Get "urls") "pairs" ($catalog.Get "pairs")) -}}

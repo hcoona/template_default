@@ -1,6 +1,10 @@
 # template_default
 
+[简体中文](repo/docs/01-governance/zh-Hans/overview.md) · [中文文档目录](repo/docs/01-governance/zh-Hans/index.md)
+
 A template for repositories with independent components and shared requirements.
+
+Build the [bilingual documentation site](repo/docs/04-contracts/documentation-site.md) with `mise run docs`.
 
 ## Overview
 
@@ -51,7 +55,7 @@ with [mise](https://mise.jdx.dev/) installed.
 
 ```sh
 mise trust mise.toml
-mise install --locked apm dotnet hk pkl python shfmt uv
+mise install --locked apm dotnet hk hugo pkl python shfmt uv
 mise exec -- uv sync --locked
 mise exec -- hk check --all
 ```

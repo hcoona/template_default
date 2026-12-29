@@ -1,0 +1,12 @@
+{{ define "main" }}
+  {{/* A local script also works on file://. */}}
+  {{ $records := slice }}
+  {{ range (partialCached "catalog.html" site).pages }}
+    {{ $path := strings.TrimPrefix "/" .RelPermalink }}
+    {{ $records = $records | append (dict "source" .Params.src "url" $path "lang" .Params.language
+       "title" .Title "text" (replaceRE `\s+` " " .Plain) "owner" .Params.owner "ids" .Fragments.Identifiers) }}
+  {{ end }}
+  {{ $index := resources.FromString "search-index.js" (printf "window.docsIndex=%s;" (jsonify $records)) }}
+  {{ $index.Publish }}
+  {{ partial "landing.html" . }}
+{{ end }}

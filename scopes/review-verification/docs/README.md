@@ -1,5 +1,7 @@
 # Verification review
 
+[简体中文](01-governance/zh-Hans/README.md)
+
 [Repository rules](../../../repo/docs/01-governance/repository-checks.md#reviewing-changes-to-checks)
 apply to the [review skill](../src/review-verification/SKILL.md).
 Evaluate [review behavior](06-acceptance/review.md#review-verification-002)

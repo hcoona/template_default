@@ -1,0 +1,57 @@
+{{- $catalog := partialCached "catalog.html" site -}}
+{{- $zh := ne .Params.language "en" -}}
+{{- $home := cond $zh "/index.html" "/en.html" -}}
+{{- $alternate := cond $zh "/en.html" "/index.html" -}}
+{{- $shared := slice -}}
+{{- with .Params.src -}}
+  {{- with index $catalog.pairs . -}}
+    {{- $other := index $catalog.documents . -}}
+    {{- $alternate = $other.RelPermalink -}}
+    {{- $shared = intersect $.Fragments.Identifiers $other.Fragments.Identifiers -}}
+  {{- end -}}
+{{- end -}}
+<!doctype html>
+<html lang="{{ if $zh }}zh-Hans{{ else }}en{{ end }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ if .Params.src }}{{ .Title }}{{ else }}{{ cond $zh "工程文档中心" "Documentation" }}{{ end }} · {{ site.Title }}</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("docs-theme") || "light" } catch {}</script>
+  <script src="/site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">{{ cond $zh "跳转到正文" "Skip to content" }}</a>
+  <header class="top">
+    <div class="wrap bar">
+      {{ if .Params.src }}<button class="mobile" id="toggle" aria-label="{{ cond $zh "文档目录" "Contents" }}" aria-expanded="false" aria-controls="sidebar">{{ partial "icon.html" "menu" }}</button>{{ end }}
+      <a class="brand" href="{{ $home }}"><img src="/mark.svg" width="32" height="32" alt="">{{ site.Title }}</a>
+      <nav aria-label="{{ cond $zh "主导航" "Main" }}">
+        <a href="{{ $home }}" {{ if not .Params.src }}aria-current="page"{{ end }}>{{ cond $zh "首页" "Home" }}</a>
+        {{ range slice (slice "repo/docs/README.md" "文档指南" "Guide") (slice "repo/docs/02-architecture/adr/README.md" "架构决策" "Decisions") (slice "scopes/eng/docs/README.md" "工程 CLI" "CLI") }}
+          {{ $src := index . 0 }}
+          {{ if $zh }}{{ $src = index $catalog.pairs $src }}{{ end }}
+          <a href="{{ index $catalog.urls $src }}" {{ if eq $.Params.src $src }}aria-current="page"{{ end }}>{{ cond $zh (index . 1) (index . 2) }}</a>
+        {{ end }}
+      </nav>
+      <div class="actions">
+        {{ if .Params.src }}<button class="small-search" data-search aria-label="{{ cond $zh "搜索文档" "Search" }}">{{ partial "icon.html" "search" }}<kbd>Ctrl K</kbd></button>{{ end }}
+        <a class="language" href="{{ $alternate }}" hreflang="{{ cond $zh "en" "zh-Hans" }}" data-shared="{{ delimit $shared " " }}">{{ partial "icon.html" "globe" }}{{ cond $zh "English" "中文" }}</a>
+        <button id="theme" aria-label="{{ cond $zh "切换明暗主题" "Toggle theme" }}">{{ partial "icon.html" "moon" }}{{ partial "icon.html" "sun" }}</button>
+        <a class="github" href="{{ site.Params.repository }}" aria-label="GitHub">{{ partial "icon.html" "github" }}</a>
+      </div>
+    </div>
+  </header>
+  {{ block "main" . }}{{ end }}
+  <dialog id="search" aria-label="{{ cond $zh "搜索文档" "Search documentation" }}">
+    <div class="query">
+      {{ partial "icon.html" "search" }}
+      <input type="search" autofocus autocomplete="off" aria-label="{{ cond $zh "关键词" "Keywords" }}" placeholder="{{ cond $zh "输入标题、关键词或编号…" "Type a title, keyword or ID…" }}">
+      <button aria-label="{{ cond $zh "关闭" "Close" }}">{{ partial "icon.html" "close" }}</button>
+    </div>
+    <p id="search-status" role="status"></p>
+    <div id="results"></div>
+  </dialog>
+</body>
+</html>

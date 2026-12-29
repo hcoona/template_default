@@ -1,0 +1,48 @@
+{{ range resources.Match "input/**" }}
+  {{ $src := strings.TrimPrefix "/input/" .Name }}
+  {{ $body := replace .Content "\r\n" "\n" }}
+  {{ if eq (path.Ext $src) ".json" }}
+    {{ $log := transform.Unmarshal $body }}
+    {{ $body = printf "# %s\n\n[Original conversation](%s)\n" $log.title $log.source_url }}
+    {{ range $i, $message := $log.messages }}
+      {{ $body = printf "%s\n## %d · %s · %s\n\n`%s`\n\n%s\n" $body (add $i 1) $message.role ($message.channel | default "message") $message.id $message.text }}
+    {{ end }}
+  {{ end }}
+
+  {{ $language := "en" }}
+  {{ $original := $src }}
+  {{ if in $src "/zh-Hans/" }}
+    {{ $language = "zh" }}
+    {{ with findRESubmatch `(?m)^> .*?\[原文\]\(([^)]+)\)` $body 1 }}
+      {{ $original = path.Join (path.Dir $src) (index . 0 1) }}
+    {{ end }}
+  {{ end }}
+  {{ $owner := "repo" }}
+  {{ if hasPrefix $original "scopes/" }}
+    {{ $owner = index (split $original "/") 1 }}
+  {{ end }}
+  {{ $group := "guide" }}
+  {{ if in $original "/adr/" }}
+    {{ $group = "adr" }}
+  {{ else if or (in $original "/verification/") (in $original "/tests/") }}
+    {{ $group = "tests" }}
+  {{ else if findRE `/docs/(\d\d)-` $original }}
+    {{ $group = replaceRE `^.*?/docs/(\d\d)-.*` "$1" $original }}
+  {{ end }}
+
+  {{ $title := path.Base $src }}
+  {{ with findRESubmatch `(?m)^# (.+)$` $body 1 }}
+    {{ $title = replace (index . 0 1) "`" "" }}
+  {{ end }}
+  {{/* Retain the source fragments without enabling arbitrary raw HTML. */}}
+  {{ $body = replaceRE `(?m)^<a name="([^"]+)"></a>\s*\n(#{1,6} .+)$` "$2 {#$1}" $body }}
+  {{ $body = replaceRE `(?m)^<summary>(.+)</summary>$` "### $1" $body }}
+  {{ $body = replaceRE `(?m)^</?details>$` "" $body }}
+  {{ $body = replaceRE `(?m)^(> \[中文目录\]|\[简体中文\]).*\n` "" $body 1 }}
+  {{ $params := dict "src" $src "original" $original "language" $language "group" $group "owner" $owner }}
+  {{ $slug := replaceRE `/index\.md$` "/library.md" $src }}
+  {{ $slug = strings.TrimSuffix (path.Ext $slug) $slug }}
+  {{ $.AddPage (dict "path" (print "read/" $slug) "title" $title "params" $params
+     "content" (dict "mediaType" "text/markdown" "value" $body)) }}
+{{ end }}
+{{ .AddPage (dict "path" "en" "title" "Documentation" "params" (dict "language" "en")) }}

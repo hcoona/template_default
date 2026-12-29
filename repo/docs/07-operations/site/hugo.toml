@@ -1,0 +1,44 @@
+baseURL = "/"
+title = "template_default"
+publishDir = "../../../../.site"
+relativeURLs = true
+uglyURLs = true
+disableKinds = ["taxonomy", "term", "RSS", "sitemap", "404", "section"]
+
+[markup.tableOfContents]
+endLevel = 3
+
+[markup.highlight]
+style = "github-dark"
+
+[params]
+repository = "https://github.com/hcoona/template_default"
+branch = "main"
+groups = [
+  { key = "guide", zh = "导读与概览", en = "Guides", icon = "book" },
+  { key = "01", zh = "仓库治理", en = "Governance", icon = "shield" },
+  { key = "02", zh = "架构", en = "Architecture", icon = "layers" },
+  { key = "adr", zh = "架构决策记录", en = "Architecture decisions", icon = "branch" },
+  { key = "03", zh = "需求", en = "Requirements", icon = "list" },
+  { key = "04", zh = "契约", en = "Contracts", icon = "file" },
+  { key = "05", zh = "设计", en = "Design", icon = "layout" },
+  { key = "06", zh = "验收", en = "Acceptance", icon = "check" },
+  { key = "07", zh = "运维", en = "Operations", icon = "terminal" },
+  { key = "tests", zh = "测试与验证", en = "Tests and verification", icon = "flask" },
+  { key = "00", zh = "原始资料", en = "Original inputs", icon = "archive" }
+]
+
+# Mount as assets only. No raw source directory is served.
+[[module.mounts]]
+source = "../../../../README.md"
+target = "assets/input/README.md"
+
+[[module.mounts]]
+source = "../../../../repo"
+target = "assets/input/repo"
+files = ["{docs,tests,verification}/*.md", "{docs,tests,verification}/**/*.md", "docs/00-human-input/*-workflow.json", "! **/.venv/**", "! **/node_modules/**"]
+
+[[module.mounts]]
+source = "../../../../scopes"
+target = "assets/input/scopes"
+files = ["**/{docs,tests,verification}/*.md", "**/{docs,tests,verification}/**/*.md", "! **/node_modules/**", "! **/.venv/**", "! **/bin/**", "! **/obj/**"]

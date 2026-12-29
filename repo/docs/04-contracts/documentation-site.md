@@ -1,0 +1,36 @@
+# Building the documentation site
+
+## Request and scope
+
+**Agent summary of the maintainer's request, 2026-12-28.** Generate a
+static site from the documentation after translating it into Simplified
+Chinese. Hugo, Chinese as the default, full-text search and local preview
+are implementation choices. This request does not authorize publishing.
+
+## Local use
+
+From a trusted checkout with mise configured, run the following commands.
+
+```sh
+mise install --locked hugo
+mise run docs
+mise run docs server --renderToMemory --disableFastRender --bind 127.0.0.1 --port 1313
+```
+
+Open [the local preview](http://127.0.0.1:1313/) or the generated
+`.site/index.html`. The preview command builds its own copy. For a portable
+snapshot, build into an empty destination and keep the HTML, styles,
+scripts and search data together. The build includes original notes and
+conversation text. Review the contents before sharing a snapshot.
+Links to code and repository assets open GitHub on the configured branch.
+
+## Rendering
+
+For [SITE-001](../03-requirements/documentation-site.md#site-001), Hugo
+mounts the documentation as read-only build inputs. Its content adapter
+maps each source path to a page and pairs translations using their
+original links. The link hook resolves paths relative to the **source**
+document. A translated heading can retain the original fragment via
+an explicit anchor. Browser search reads a generated local index.
+No translation service or application backend is required at read time.
+See the [acceptance cases](../06-acceptance/documentation-site.md#site-001).

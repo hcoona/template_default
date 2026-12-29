@@ -1,5 +1,7 @@
 # Original input hook
 
+[简体中文](01-governance/zh-Hans/README.md)
+
 The [repository requirements](../../../repo/docs/03-requirements/original-inputs.md)
 own the input rules. This package delivers the
 [pre-tool declaration](../src/protect-inputs/.apm/hooks/originals.json).

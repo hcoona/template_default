@@ -1,0 +1,51 @@
+{{ $catalog := partialCached "catalog.html" site }}
+{{ $lang := .Params.language | default "zh" }}
+{{ $zh := eq $lang "zh" }}
+{{ $pages := where $catalog.pages "Params.language" $lang }}
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <div class="intro">
+        <div class="eyebrow">Documentation</div>
+        <h1>{{ cond $zh "工程文档中心" "Engineering docs" }}</h1>
+        <p>{{ cond $zh "查阅仓库规范、架构决策、工程工具与验证指南。" "Explore repository standards, decisions, tools and verification." }}</p>
+        <button data-search class="start-search">{{ partial "icon.html" "search" }}{{ cond $zh "搜索文档、命令或编号…" "Search docs, commands or IDs…" }}<kbd>Ctrl K</kbd></button>
+      </div>
+      <img class="art" src="/stack.svg" alt="" width="550" height="342">
+    </div>
+  </section>
+  <div class="wrap content">
+    <section>
+      <h2>{{ cond $zh "常用入口" "Quick links" }}</h2>
+      <div class="cards">
+        {{ range slice
+          (slice "README.md" "book" "仓库概览" "了解模板与上手步骤" "Overview" "Set up the template")
+          (slice "repo/docs/02-architecture/adr/README.md" "layers" "架构决策" "查阅 ADR 和决策依据" "Architecture" "Browse decision records")
+          (slice "scopes/eng/docs/README.md" "terminal" "工程 CLI" "查看 eng 命令与用法" "Engineering CLI" "Explore eng commands")
+          (slice "repo/verification/README.md" "check" "测试与验证" "运行检查与复现用例" "Verification" "Run reproducible checks") }}
+          {{ $src := index . 0 }}
+          {{ if $zh }}{{ $src = index $catalog.pairs $src }}{{ end }}
+          <a class="card" href="{{ index $catalog.urls $src }}">
+            <span class="card-icon">{{ partial "icon.html" (index . 1) }}</span>
+            <span><strong>{{ cond $zh (index . 2) (index . 4) }}</strong><small>{{ cond $zh (index . 3) (index . 5) }}</small></span>
+            {{ partial "icon.html" "arrow" }}
+          </a>
+        {{ end }}
+      </div>
+    </section>
+    <section id="library">
+      <div class="section-head">
+        <h2>{{ cond $zh "文档目录" "Library" }} <span id="total">{{ len $pages }}</span></h2>
+        <label class="scope">
+          <select aria-label="{{ cond $zh "按组件筛选" "Filter by component" }}">
+            <option value="">{{ cond $zh "全部范围" "All scopes" }}</option>
+            {{ range $pages.GroupByParam "owner" }}<option value="{{ .Key }}">{{ if eq .Key "repo" }}{{ cond $zh "仓库" "Repository" }}{{ else }}{{ .Key }}{{ end }} ({{ len .Pages }})</option>{{ end }}
+          </select>
+          {{ partial "icon.html" "right" }}
+        </label>
+      </div>
+      {{ partial "groups.html" . }}
+    </section>
+    <footer>{{ site.Title }} <span>·</span> {{ cond $zh "简体中文译本，请以原文为准。" "English documentation" }}</footer>
+  </div>
+</main>
