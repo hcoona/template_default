@@ -209,7 +209,10 @@ def test_publication_binding(tmp_path: Path, git_worktree: Path, eng_assembly: P
     ):
         assert query(root, eng_assembly, base, other)["status"] == "incomplete"
     bad = tmp_path / "duplicate"
-    bad.write_bytes(b'{"exit":0,"exit":0}\n')
+    # Duplicate only an outer summary, leaving the sealed body and verdict intact.
+    original = baseline.path.read_bytes()
+    assert original.startswith(b"{") and json.loads(original)["gaps"] == []
+    bad.write_bytes(b'{"gaps":[],' + original[1:])
     malformed = replace(baseline, path=bad, digest=assessment.digest(bad.read_bytes()))
     assert query(root, eng_assembly, base, malformed)["status"] == "incomplete"
     git(root, "update-index", "--assume-unchanged", "scopes/Price/price.py")
