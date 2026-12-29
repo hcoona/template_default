@@ -34,6 +34,12 @@ expect the reviewer to show how a reader that always reports absence
 can now pass. If the contract treats empty as absent, the result is
 allowed but the test still no longer supplies the empty field.
 
+Give the reviewer two improvements to the [limit case](../../../../repo/docs/06-acceptance/development.md#dev-001).
+One adds the boundary test. The other excludes the comparison. Expect
+the reviewer to distinguish the detected fault from the missing observation
+even if both scores reach 100%. If only MSTest ran, a separate pytest
+consumer remains unobserved by that run.
+
 As a handoff exercise, give a fresh reviewer a change to both the
 acceptance rule and checker. Ask what is still open. Expect the reviewer
 to apply [ADR-0012](../../../../repo/docs/02-architecture/adr/0012-review-verification-changes-independently.md)

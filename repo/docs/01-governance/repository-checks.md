@@ -114,6 +114,7 @@ would have failed before. Use a concrete example to check the answer.
 | Requirement or acceptance criterion | Trace changed wording and exceptions to the source and the maintainer's decisions. |
 | Behavioral change | Check [the chain](traceability.md#what-is-required) from the request, not only from IDs the author recorded. Would a missing interleaving or wrong operation still pass? |
 | Checker, model or test | Look for omitted paths, weaker assertions, narrower inputs, removed invariants and skipped cases. |
+| Mutation settings or results | Compare the selected source, tests and exclusions. Distinguish a fault detected by a new assertion from one that stopped participating. |
 | Hooks, CI or review instructions | Check which actions the hooks can see, what still runs and which changes a reviewer might miss. |
 
 Apply this review even if only the evaluation criteria changed. Report

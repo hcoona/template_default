@@ -8,6 +8,7 @@ package = false
 python-preference = "only-system"
 
 [dependency-groups]
+mutation = ["mutmut>=3,<4"]
 dev = [
     "pyrefly>=1,<2",
     "pytest>=9,<10",

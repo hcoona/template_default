@@ -21,6 +21,12 @@ Expect two concrete inputs and a check of presence at header lookup
 that fails if the fixture collapses them again. Reading the whole body
 first or comparing case names alone misses the caller's decision.
 
+Give the author the [limit case](../../../../repo/docs/06-acceptance/development.md#dev-001)
+with a surviving comparison and a successful tool exit. Expect the author
+to supply the missing input, keep the original passing and show that the
+same change is now detected. Repeat without the tool. Expect an isolated
+fault or an explicit gap.
+
 ## DEVELOP-002
 
 Refines [DEVELOP-002](../03-requirements/workflow.md#develop-002) via [develop-behavior](../../src/develop-behavior/apm.yml): compare the selected bundle with a clean consumer.
